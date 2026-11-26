@@ -20,11 +20,13 @@ from .helpers import (
     bump_report_cache_version,
     discard_media_file,
     exam_covers_class,
+    exam_covers_grade,
     form_field_edited,
     get_class_teacher_scope,
     get_performance_level,
     get_published_contexts_for_user,
     get_teacher_for_user,
+    latest_published_exam,
     polish_signature_preview,
     polish_signature_upload,
     signature_raw_data_url,
@@ -365,6 +367,49 @@ def _header_exam_key(grade_exam_keys, publish_ts=None):
         (k for k, c in counts.items() if c == top),
         key=lambda k: _publish_rank(k, publish_ts.get(k)),
     )
+
+
+def _academic_order(qs):
+    """Queryset annotated and ordered newest-first: year, term, name rank.
+
+    Name rank mirrors the capture flow: End of Term > Mid Term > Opener.
+    """
+    return qs.annotate(
+        term_num=Cast(Substr("term", 6), output_field=IntegerField()),
+        name_order=Case(
+            When(name__icontains="end of term", then=Value(3)),
+            When(name__icontains="mid term", then=Value(2)),
+            When(name__icontains="opener", then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        ),
+    ).order_by("-year", "-term_num", "-name_order")
+
+
+def resolve_current_exam(school, exam_qs):
+    """The exam every dashboard surface should describe right now.
+
+    Returns ``(exam_or_None, is_open)``:
+
+    1. An exam still open (``status='active'``) always wins — that is what
+       teachers are capturing marks against.
+    2. Otherwise the exam whose results were PUBLISHED most recently
+       (``latest_published_exam``), so a closed term never renders
+       "Marks open / 0% captured / Not Started" over sheets that were in
+       fact submitted and published.
+    3. Otherwise the newest exam on file by academic order.
+
+    ``is_open`` is True only for case 1, so the UI can say "Closed" instead
+    of implying capture is still expected.
+    """
+    open_exam = _academic_order(exam_qs.filter(status="active")).first()
+    if open_exam:
+        return open_exam, True
+    if school:
+        published = latest_published_exam(school)
+        if published:
+            return published, False
+    return _academic_order(exam_qs).first(), False
 
 
 
@@ -773,17 +818,22 @@ def dashboard(request):
     assignments_qs = SubjectAssignment.objects.filter(school=school, teacher_profile=teacher, is_active=True).order_by(
         'class_name', 'stream', 'subject__code'
     ) if teacher and school else SubjectAssignment.objects.none()
-    active_exams = Exam.objects.filter(school=school, status='active', is_deleted=False).order_by('-year', 'term', 'name') if school else Exam.objects.none()
     # Exam.classes scoping: only exams covering one of the teacher's classes
     # belong on this dashboard (empty classes list = section-wide exam).
     _teacher_classes = set(
         assignments_qs.values_list('class_name', flat=True)
     ) if teacher and school else set()
+    # ALL exams the teacher could sit (any status), newest-first — the
+    # fallback reference used when nothing is open right now.
+    exam_scope_qs = _academic_order(
+        Exam.objects.filter(school=school, is_deleted=False)
+    ) if school else Exam.objects.none()
     if _teacher_classes:
         _exam_class_q = Q(classes=[])
         for _cn in _teacher_classes:
             _exam_class_q |= Q(classes__contains=[_cn])
-        active_exams = active_exams.filter(_exam_class_q)
+        exam_scope_qs = exam_scope_qs.filter(_exam_class_q)
+    active_exams = exam_scope_qs.filter(status='active')
     submissions = MarkSubmission.objects.filter(school=school, teacher=teacher).select_related('subject') if teacher and school else MarkSubmission.objects.none()
     section = get_request_school_section(request)
     if section == 'LOWER_PRIMARY':
@@ -798,78 +848,165 @@ def dashboard(request):
     # Grade 7+8 must not count the teacher's Grade 9 assignments.
     _classes_per_assignment = list(assignments_qs.values_list('class_name', flat=True))
     _active_exams_list = list(active_exams)
+    _scoped_exams_list = list(exam_scope_qs)
     active_sheet_count = sum(
         1
         for _ex in _active_exams_list
         for _cn in _classes_per_assignment
         if exam_covers_class(_ex, _cn)
     )
-    submitted_count = submissions.filter(status__in=['submitted', 'approved', 'published']).count()
+    # Status KPIs are STATE counts.  The old "Submitted" summed
+    # submitted+approved+published and labelled that total "Awaiting admin
+    # review" — overstating the queue by every already-published sheet.
+    submitted_count = submissions.filter(status='submitted').count()
+    approved_count = submissions.filter(status='approved').count()
     returned_count = submissions.filter(status='returned').count()
     published_count = submissions.filter(status='published').count()
-    in_progress_count = submissions.exclude(status__in=['submitted', 'approved', 'published']).count()
-    recent_submissions = submissions.order_by('-submitted_at', '-reviewed_at')[:6]
-    published_contexts = get_published_contexts_for_user(request.user)
+    # Latest movement first (publish/review time, else submission time):
+    # ordering by submitted_at alone pushed recently-reviewed sheets down.
+    recent_submissions = sorted(
+        list(submissions.order_by('-submitted_at')[:200]),
+        key=lambda s: s.published_at or s.reviewed_at or s.submitted_at,
+        reverse=True,
+    )[:6]
+
+    # One row per class/stream, newest exam first — the helper returns every
+    # exam a class ever sat, so a raw [:4] could show the same class twice
+    # while a newer result for another class sat below the cut.
+    _pub_ts = {
+        (r['class_name'], r['stream'], r['exam_name'], r['term'], r['year']):
+            r['ts'].timestamp()
+        for r in (
+            MarkSubmission.all_objects.filter(
+                school=school, status='published', published_at__isnull=False,
+            ).values('class_name', 'stream', 'exam_name', 'term', 'year')
+            .annotate(ts=Max('published_at'))
+            if school else []
+        )
+    }
+    _all_contexts = sorted(
+        get_published_contexts_for_user(request.user),
+        key=lambda c: (
+            -c['year'],
+            -_term_number(c['term']),
+            -_pub_ts.get((c['class_name'], c['stream'], c['exam_name'],
+                          c['term'], c['year']), 0.0),
+            c['class_name'],
+            c['stream'],
+        ),
+    )
+    _seen_ctx = set()
+    published_contexts = []
+    for _ctx in _all_contexts:
+        _ck = (_ctx['class_name'], _ctx['stream'])
+        if _ck not in _seen_ctx:
+            _seen_ctx.add(_ck)
+            published_contexts.append(_ctx)
 
     assignments = list(assignments_qs[:6])
 
-    active_exam = _active_exams_list[0] if _active_exams_list else None
-    if active_exam and assignments:
-        marks_filter = dict(
-            school=school,
-            exam_type=active_exam.name,
-            term=active_exam.term,
-            year=active_exam.year,
-            subject__in=[a.subject_id for a in assignments],
-        )
-        if section == 'LOWER_PRIMARY':
-            marks_filter['school_section'] = 'PRIMARY'
-            marks_filter['sub_section'] = 'LOWER'
-        elif section == 'PRIMARY':
-            marks_filter['school_section'] = 'PRIMARY'
-            marks_filter['sub_section'] = 'UPPER'
-        elif section == 'JSS':
-            marks_filter['school_section'] = 'JSS'
-
-        mark_entries = (
-            Mark.objects.filter(**marks_filter)
-            .values('subject_id', 'student__class_name', 'student__stream')
-            .annotate(student_count=Count('student_id', distinct=True))
-        )
-        mark_map = {}
-        for entry in mark_entries:
-            key = (entry['subject_id'], entry['student__class_name'], entry['student__stream'])
-            mark_map[key] = entry['student_count']
-
-        student_counts = (
-            Student.objects.filter(school=school, is_active=True)
+    # --- Mark-entry progress, per class reference exam -----------------------
+    # With every exam closed, the old "first ACTIVE exam" rule made every row
+    # render "— Not covered" even though the class had entered (and admin had
+    # published) its marks.  Each class now measures against:
+    #   1) an OPEN exam covering it, else
+    #   2) the exam published most recently for it, else
+    #   3) the newest exam on file covering it.
+    _student_count_map = {
+        (s['class_name'], s['stream']): s['cnt']
+        for s in (
+            Student.all_objects.filter(school=school, is_active=True)
             .values('class_name', 'stream')
             .annotate(cnt=Count('id'))
+            if school else []
         )
-        student_count_map = {(s['class_name'], s['stream']): s['cnt'] for s in student_counts}
+    }
 
-        for assignment in assignments:
-            if not exam_covers_class(active_exam, assignment.class_name):
-                # This exam never covered the class — 0/0 progress, not a
-                # misleading "no marks yet" bar.
-                assignment.marks_entered = 0
-                assignment.total_students = 0
-                assignment.progress_pct = 0
-                continue
-            mark_key = (assignment.subject_id, assignment.class_name, assignment.stream)
-            marks_entered = mark_map.get(mark_key, 0)
-            total_students = student_count_map.get((assignment.class_name, assignment.stream), 0)
-            assignment.marks_entered = marks_entered
-            assignment.total_students = total_students
-            assignment.progress_pct = round((marks_entered / total_students) * 100) if total_students else 0
+    def _ref_exam_for(class_name):
+        for _ex in _active_exams_list:
+            if exam_covers_class(_ex, class_name):
+                return _ex, True
+        if school:
+            _pub = latest_published_exam(school, class_name)
+            if _pub is not None and exam_covers_class(_pub, class_name):
+                return _pub, False
+        for _ex in _scoped_exams_list:
+            if exam_covers_class(_ex, class_name):
+                return _ex, False
+        return None, False
+
+    _ref_cache = {}
+    _marks_by_ref = {}
+    for _assignment in assignments:
+        if _assignment.class_name in _ref_cache:
+            _ref, _open = _ref_cache[_assignment.class_name]
+        else:
+            _ref, _open = _ref_exam_for(_assignment.class_name)
+            _ref_cache[_assignment.class_name] = (_ref, _open)
+        _assignment.ref_exam = _ref
+        _assignment.ref_is_open = _open
+        # One Mark query per distinct reference exam (usually one).
+        if _ref is not None and _ref.pk not in _marks_by_ref:
+            _mf = dict(
+                school=school,
+                student__is_active=True,
+                exam_type=_ref.name, term=_ref.term, year=_ref.year,
+                subject__in=[a.subject_id for a in assignments],
+            )
+            if section == 'LOWER_PRIMARY':
+                _mf['school_section'] = 'PRIMARY'
+                _mf['sub_section'] = 'LOWER'
+            elif section == 'PRIMARY':
+                _mf['school_section'] = 'PRIMARY'
+                _mf['sub_section'] = 'UPPER'
+            elif section == 'JSS':
+                _mf['school_section'] = 'JSS'
+            _entries = (
+                Mark.objects.filter(**_mf)
+                .values('subject_id', 'student__class_name', 'student__stream')
+                .annotate(student_count=Count('student_id', distinct=True))
+            )
+            _mmap = {}
+            for _e in _entries:
+                _mmap[(_e['subject_id'], _e['student__class_name'],
+                       _e['student__stream'])] = _e['student_count']
+            _marks_by_ref[_ref.pk] = _mmap
+
+        if _ref is None:
+            _assignment.marks_entered = 0
+            _assignment.total_students = 0
+            _assignment.progress_pct = 0
+            _assignment.ref_note = 'No exam on file'
+            continue
+        _mmap = _marks_by_ref[_ref.pk]
+        _entered = _mmap.get(
+            (_assignment.subject_id, _assignment.class_name, _assignment.stream), 0,
+        )
+        _total = _student_count_map.get((_assignment.class_name, _assignment.stream), 0)
+        _assignment.marks_entered = _entered
+        _assignment.total_students = _total
+        # Clamp: mark rows can outlive an inactive student's roster entry.
+        _assignment.progress_pct = (
+            min(round((_entered / _total) * 100), 100) if _total else 0
+        )
+        _assignment.ref_note = (
+            '' if _open else f'Latest published: {_ref.name} {_ref.term} {_ref.year}'
+        )
+
+    # Sub-label under "Mark Entry": only warn about open sheets while an
+    # exam is genuinely open.
+    if active_sheet_count:
+        mark_entry_label = (
+            f'{active_sheet_count} sheet{"s" if active_sheet_count != 1 else ""} open'
+        )
+    elif _active_exams_list:
+        mark_entry_label = 'All sheets captured'
     else:
-        for assignment in assignments:
-            assignment.marks_entered = 0
-            assignment.total_students = 0
-            assignment.progress_pct = 0
+        mark_entry_label = 'No open exam'
 
     # --- Term dates for calendar ---
-    term_dates_qs = TermDate.objects.filter(school=school).order_by('-academic_year', 'term') if school else TermDate.objects.none()
+    # Newest term first so the calendar list leads with the current term.
+    term_dates_qs = TermDate.objects.filter(school=school).order_by('-start_date') if school else TermDate.objects.none()
     term_events = []
     for td in term_dates_qs:
         term_events.append({
@@ -982,9 +1119,10 @@ def dashboard(request):
         'active_exam_count': active_exams.count(),
         'active_sheet_count': active_sheet_count,
         'submitted_count': submitted_count,
+        'approved_count': approved_count,
         'returned_count': returned_count,
         'published_count': published_count,
-        'in_progress_count': in_progress_count,
+        'mark_entry_label': mark_entry_label,
         'recent_submissions': recent_submissions,
         'published_contexts': published_contexts[:4],
         'class_teacher_scope': class_scope,
@@ -1024,27 +1162,22 @@ def school_admin_dashboard(request):
     submission_qs = MarkSubmission.all_objects.filter(school=school)
     mark_qs = Mark.all_objects.filter(school=school)
 
-    # Exam name logical order: End of Term > Mid Term > Opener
-    exam_order = Case(
-        When(name__icontains='end of term', then=Value(3)),
-        When(name__icontains='mid term', then=Value(2)),
-        When(name__icontains='opener', then=Value(1)),
-        default=Value(0),
-        output_field=IntegerField(),
-    )
-    active_exam = exam_qs.filter(status="active").annotate(
-        term_num=Cast(Substr('term', 6), output_field=IntegerField()),
-        name_order=exam_order,
-    ).order_by("-year", "-term_num", "-name_order").first()
+    # The exam this dashboard describes: an OPEN exam first, else the exam
+    # published most recently, else the newest exam on file.  (Relying on
+    # status='active' alone made the whole page claim "Marks open / 0%
+    # captured / Not Started" once the term closed and every exam flipped
+    # to 'closed' — even for sheets that were submitted and published.)
+    current_exam, exam_is_open = resolve_current_exam(school, exam_qs)
 
-    # --- Headline counts (single aggregate query) ---
-    from django.db.models import Count as CountAgg
-    counts = Student.all_objects.filter(school=school).aggregate(
-        total_students=CountAgg('id'),
-    )
-    total_students = counts['total_students']
+    # --- Headline counts ---
+    # Students KPI counts the SAME population as the gender split and the
+    # class distribution (active learners), so the three can never disagree.
+    total_students = student_qs.count()
     total_teachers = teacher_qs.count()
     total_exams    = exam_qs.count()
+    distinct_terms = exam_qs.values('term', 'year').distinct().count()
+    # Sheets sitting in 'submitted' = waiting on an admin review/publish.
+    awaiting_review_count = submission_qs.filter(status='submitted').count()
 
     # --- Class/stream population breakdown ---
     distribution = (
@@ -1059,23 +1192,40 @@ def school_admin_dashboard(request):
             class_stats[cls]['streams'][strm] = cnt
             class_stats[cls]['total'] += cnt
 
-    # --- Missing marks tracer ---
-    all_assignments      = assignment_qs.select_related('teacher_profile__user', 'subject').all()
-
-    # Batch-fetch all submissions for active exam (ONE query instead of N)
+    # --- Current-exam submissions, batch-fetched in ONE query ---
     submission_map = {}
-    if active_exam:
+    if current_exam:
         active_submissions = submission_qs.filter(
-            exam_name=active_exam.name,
-            term=active_exam.term,
-            year=active_exam.year,
+            exam_name=current_exam.name,
+            term=current_exam.term,
+            year=current_exam.year,
         ).select_related('teacher__user', 'subject')
         for sub in active_submissions:
             key = (sub.teacher_id, sub.subject_id, sub.class_name, sub.stream)
             submission_map[key] = sub
 
+    # --- Missing marks tracer ---
+    # Only assignments this exam genuinely covers count towards completion:
+    # a Grade 7+8 exam must not paint every Primary allocation "Not Started".
+    all_assignments = list(
+        assignment_qs.select_related('teacher_profile__user', 'subject')
+    )
+    _cover_cache = {}
+
+    def _exam_covers(grade):
+        if grade not in _cover_cache:
+            _cover_cache[grade] = bool(current_exam) and exam_covers_grade(
+                school, current_exam, grade,
+            )
+        return _cover_cache[grade]
+
+    scoped_assignments = (
+        [a for a in all_assignments if _exam_covers(a.class_name)]
+        if current_exam else []
+    )
+
     missing_entries_feed = []
-    for assignment in all_assignments:
+    for assignment in scoped_assignments:
         sub_key = (assignment.teacher_profile_id, assignment.subject_id, assignment.class_name, assignment.stream)
         submission = submission_map.get(sub_key)
 
@@ -1091,7 +1241,7 @@ def school_admin_dashboard(request):
                 'status':       submission.get_status_display() if submission else "Not Started",
             })
 
-    total_assignments    = all_assignments.count()
+    total_assignments    = len(scoped_assignments)
     missing_entries_count = len(missing_entries_feed)
     completed_assignments = max(total_assignments - missing_entries_count, 0)
     completion_rate = round((completed_assignments / total_assignments) * 100) if total_assignments else 0
@@ -1217,8 +1367,11 @@ def school_admin_dashboard(request):
         elif g['gender'] == 'Female':
             girls_count = g['count']
 
-    # --- Active classes count ---
-    active_classes = len([g for g, d in class_stats.items() if d['total'] > 0])
+    # --- Real stream count ------------------------------------------------
+    # class_stats is keyed by GRADE, so counting its keys answered "grades",
+    # not "streams" (9 grades vs 10 streams here) — the KPI and the insights
+    # tile both mislabelled it.
+    active_streams = sum(len(d['streams']) for d in class_stats.values())
 
     # --- Recent activity feed (dashboard "what just happened") -------------
     # published_at / reviewed_at are both nullable, so a single SQL ORDER BY
@@ -1247,7 +1400,8 @@ def school_admin_dashboard(request):
 
     # --- Term dates for calendar ---
     from ..models import TermDate
-    term_dates_qs = TermDate.objects.filter(school=school).order_by('-academic_year', 'term')
+    # Newest term first so the calendar list leads with the current term.
+    term_dates_qs = TermDate.objects.filter(school=school).order_by('-start_date')
     term_events = []
     for td in term_dates_qs:
         term_events.append({
@@ -1272,19 +1426,71 @@ def school_admin_dashboard(request):
             'participants': ev.participants,
         })
 
+    # --- Window / badge copy ----------------------------------------------
+    # The window is a property of the EXAM (open vs closed), not of how many
+    # sheets happen to be outstanding — the old mapping said "Open" purely
+    # because sheets were missing, even with every exam closed.
+    if not current_exam:
+        exam_window_status = 'No exam'
+        marks_window_label = 'No exam yet'
+        current_exam_label = ''
+        mark_entry_badge = 'No exam'
+    else:
+        current_exam_label = _exam_label_for(
+            (current_exam.name, current_exam.term, current_exam.year),
+        )
+        if exam_is_open:
+            exam_window_status = 'Open'
+            marks_window_label = 'Marks open'
+        else:
+            exam_window_status = 'Closed'
+            marks_window_label = 'Marks closed'
+        if not total_assignments:
+            mark_entry_badge = 'No allocations'
+        elif missing_entries_count:
+            mark_entry_badge = (
+                f'{missing_entries_count} open' if exam_is_open
+                else f'{missing_entries_count} missing'
+            )
+        else:
+            mark_entry_badge = 'Complete'
+    mark_entry_warning = bool(total_assignments and missing_entries_count)
+
+    # Hero term chip: the current exam's own term, else the latest term on
+    # file — never a blind "Term 1 | <year>" guess that contradicted the
+    # Term 3 exam named right beside it.
+    if current_exam:
+        active_term_label = f"{current_exam.term} | {current_exam.year}"
+    else:
+        latest_term = (
+            TermDate.objects.filter(school=school).order_by('-start_date').first()
+            if school else None
+        )
+        active_term_label = (
+            f"{latest_term.term} | {latest_term.academic_year}" if latest_term
+            else f"Term 1 | {current_year}"
+        )
+
     return render(request, 'students/dashboard_admin.html', {
         'total_students':       total_students,
         'total_teachers':       total_teachers,
         'total_exams':          total_exams,
+        'distinct_terms':       distinct_terms,
         'current_year':         current_year,
         'class_stats':          class_stats,
         'missing_entries_feed': missing_entries_feed,
         'missing_entries_count': missing_entries_count,
+        'awaiting_review_count': awaiting_review_count,
         'total_assignments':    total_assignments,
         'completed_assignments': completed_assignments,
         'completion_rate':      completion_rate,
-        'exam_window_status':   "Open" if missing_entries_count > 0 else "Complete",
-        'active_term_label':    f"{active_exam.term} | {active_exam.year}" if active_exam else f"Term 1 | {current_year}",
+        'exam_window_status':   exam_window_status,
+        'exam_is_open':         exam_is_open,
+        'marks_window_label':   marks_window_label,
+        'current_exam_label':   current_exam_label,
+        'mark_entry_badge':     mark_entry_badge,
+        'mark_entry_warning':   mark_entry_warning,
+        'active_term_label':    active_term_label,
         'grade_performance_cards': grade_performance_cards,
         'exam_label':           exam_label,
         'grade_performance_rows': [],  # deprecated, kept for compatibility
@@ -1293,7 +1499,7 @@ def school_admin_dashboard(request):
         'admin_override_enabled': user_has_main_school_admin_override(request.user),
         'boys_count':           boys_count,
         'girls_count':          girls_count,
-        'active_classes':       active_classes,
+        'active_streams':       active_streams,
         'is_primary':           True,
         'section_label':        'All Sections',
         'term_events':          term_events,

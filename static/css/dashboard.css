@@ -1222,7 +1222,7 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
 }
 
 .cal-day-cell.outside {
-    background-color: #c8cdd6;
+    background-color: #f4f6fa;
 }
 
 .cal-day-cell.outside .cal-day-num {
@@ -1230,13 +1230,29 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
 }
 
 .cal-day-cell.today {
-    background-color: var(--dash-green-tint);
+    background-color: rgba(76, 175, 80, 0.10);
 }
 
-.cal-day-cell.today .cal-day-num {
-    color: #1e293b;
-    font-weight: 700;
+.cal-day-cell.today:hover {
+    background-color: rgba(76, 175, 80, 0.16);
 }
+
+/* Today = a solid green chip behind the date, the single strongest mark on
+   the sheet — a plain bold number was too easy to miss. */
+.cal-day-cell.today .cal-day-num {
+    color: #fff;
+    font-weight: 700;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: var(--dash-green);
+    box-shadow: 0 2px 6px rgba(76, 175, 80, 0.35);
+    display: grid;
+    place-items: center;
+}
+
+.cal-day-cell.today .cal-dot-term   { background: #fff; }
+.cal-day-cell.today .cal-dot-school { background: #d1fae5; }
 
 .cal-day-num {
     font-size: 15px;
@@ -1265,7 +1281,26 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
 }
 
 .cal-week-row.today {
-    background-color: #fef9c3;
+    background-color: rgba(76, 175, 80, 0.08);
+    box-shadow: inset 3px 0 0 var(--dash-green);
+}
+
+.cal-week-row.today .cal-week-day,
+.cal-week-row.today .cal-week-date {
+    color: var(--dash-green-deep);
+    font-weight: 800;
+}
+
+.cal-week-today {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--dash-green);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .cal-week-day {
@@ -1294,6 +1329,19 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
     font-weight: 700;
     color: var(--en-navy);
     margin-bottom: var(--space-3);
+}
+
+.cal-day-today-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--dash-green);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: 2px;
 }
 
 .cal-day-event-badge {
@@ -1336,9 +1384,32 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
 
 .cal-list-status {
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     margin-top: 2px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
+
+/* Status tones — the list reads as a timeline: what's running leads,
+   what's next follows, finished terms recede. */
+.cal-list-item.is-active {
+    background: rgba(76, 175, 80, 0.10);
+    box-shadow: inset 3px 0 0 var(--dash-green);
+}
+.cal-list-item.is-active .cal-list-status { color: var(--dash-green-deep); }
+
+.cal-list-item.is-upcoming {
+    background: var(--dash-blue-tint);
+    box-shadow: inset 3px 0 0 var(--dash-blue);
+}
+.cal-list-item.is-upcoming .cal-list-status { color: var(--dash-blue); }
+
+.cal-list-item.is-past {
+    background: #f8fafc;
+    box-shadow: inset 3px 0 0 #cbd5e1;
+}
+.cal-list-item.is-past .cal-list-label  { color: #64748b; }
+.cal-list-item.is-past .cal-list-status { color: #94a3b8; }
 
 .cal-list-item {
     position: relative;
@@ -1658,8 +1729,13 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
     margin: 0 auto;
 }
 .edp-day:hover { background: #f1f5f9; }
-.edp-day.today { background: #fef08a; font-weight: 700; }
-.edp-day.selected { background: var(--dash-green); color: #fff; font-weight: 700; }
+.edp-day.today {
+    background: rgba(76, 175, 80, 0.12);
+    color: var(--dash-green-deep);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--dash-green);
+}
+.edp-day.selected { background: var(--dash-green); color: #fff; font-weight: 700; box-shadow: none; }
 .edp-day.outside { color: #cbd5e1; }
 
 .edp-time {
@@ -1990,8 +2066,3 @@ a.dash-kpi:hover .dash-kpi-arrow { color: var(--dash-green); transform: translat
 
 .cal-dot-term   { background: var(--dash-blue); }
 .cal-dot-school { background: var(--dash-green); }
-
-.cal-day-cell.today .cal-day-num {
-    background: var(--dash-green);
-    color: #fff;
-}

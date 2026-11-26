@@ -20,7 +20,7 @@
 {% block title %}School Dashboard · EDUNEXUS{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=4">
 {% endblock %}
 
 {% block sub_tabs %}
@@ -50,9 +50,9 @@
             <div class="dash-hero-meta">
                 <span class="dash-chip"><i class="ph ph-calendar-blank"></i> {{ active_term_label }}</span>
                 <span class="dash-chip"><i class="ph ph-stack"></i> {{ section_label }}</span>
-                {% if exam_label %}<span class="dash-chip"><i class="ph ph-clipboard-text"></i> {{ exam_label }}</span>{% endif %}
-                <span class="dash-chip {% if missing_entries_count %}is-warning{% else %}is-success{% endif %}">
-                    <i class="ph ph-dot-outline"></i> Marks {{ exam_window_status|lower }}
+                {% if current_exam_label %}<span class="dash-chip"><i class="ph ph-clipboard-text"></i> {{ current_exam_label }}</span>{% endif %}
+                <span class="dash-chip {% if exam_is_open and missing_entries_count %}is-warning{% elif current_exam_label %}is-success{% endif %}">
+                    <i class="ph ph-dot-outline"></i> {{ marks_window_label }}
                 </span>
             </div>
         </div>
@@ -87,8 +87,8 @@
         <article class="dash-kpi tone-green">
             <div class="dash-kpi-top">
                 <span class="dash-kpi-icon"><i class="ph ph-check-circle"></i></span>
-                <span class="dash-badge {% if missing_entries_count %}is-warning{% else %}is-neutral{% endif %}">
-                    {{ missing_entries_count }} open
+                <span class="dash-badge {% if mark_entry_warning and exam_is_open %}is-warning{% else %}is-neutral{% endif %}">
+                    {{ mark_entry_badge }}
                 </span>
             </div>
             <div>
@@ -119,7 +119,7 @@
             <div>
                 <span class="dash-kpi-label">Students</span>
                 <strong class="dash-kpi-value">{{ total_students }}</strong>
-                <span class="dash-kpi-note">Enrolled across <b>{{ active_classes }}</b> streams</span>
+                <span class="dash-kpi-note">Enrolled across <b>{{ active_streams }}</b> streams</span>
             </div>
         </a>
 
@@ -176,10 +176,13 @@
                 <div class="dash-panel-head">
                     <div>
                         <h2 class="dash-panel-title"><i class="ph ph-check-square"></i> Mark Entry</h2>
-                        <p class="dash-panel-sub">{{ active_term_label }} · {{ total_assignments }} assignments allocated</p>
+                        <p class="dash-panel-sub">
+                            {% if current_exam_label %}{{ current_exam_label }}{% else %}{{ active_term_label }}{% endif %}
+                            · {{ total_assignments }} assignment{{ total_assignments|pluralize }} allocated
+                        </p>
                     </div>
                     <div class="dash-panel-tools">
-                        <span class="dash-badge {% if missing_entries_count %}is-warning{% else %}is-neutral{% endif %}">
+                        <span class="dash-badge {% if exam_is_open %}is-warning{% else %}is-neutral{% endif %}">
                             {{ exam_window_status }}
                         </span>
                     </div>
@@ -219,8 +222,16 @@
                     {% empty %}
                     <li class="dash-empty">
                         <span class="dash-empty-icon"><i class="ph ph-check-circle"></i></span>
+                        {% if total_assignments %}
                         <p class="dash-empty-title">All marks captured</p>
-                        <p class="dash-empty-desc">Every allocated subject has a submitted sheet for this exam.</p>
+                        <p class="dash-empty-desc">
+                            Every allocation covered by {% if current_exam_label %}{{ current_exam_label }}{% else %}this exam{% endif %}
+                            has a submitted sheet.
+                        </p>
+                        {% else %}
+                        <p class="dash-empty-title">No allocations for this exam</p>
+                        <p class="dash-empty-desc">No subject allocation sits inside this exam's grades.</p>
+                        {% endif %}
                     </li>
                     {% endfor %}
                 </ul>
@@ -294,18 +305,24 @@
                         </div>
                         <div class="dash-insight">
                             <span class="dash-insight-label">Active streams</span>
-                            <strong class="dash-insight-value">{{ active_classes }}</strong>
+                            <strong class="dash-insight-value">{{ active_streams }}</strong>
                             <span class="dash-insight-note">With learners enrolled</span>
                         </div>
                         <div class="dash-insight">
                             <span class="dash-insight-label">Exams on file</span>
                             <strong class="dash-insight-value">{{ total_exams }}</strong>
-                            <span class="dash-insight-note">{{ active_term_label }}</span>
+                            <span class="dash-insight-note">Across {{ distinct_terms }} term{{ distinct_terms|pluralize }}</span>
                         </div>
                         <div class="dash-insight">
                             <span class="dash-insight-label">Exam window</span>
                             <strong class="dash-insight-value is-text">{{ exam_window_status }}</strong>
-                            <span class="dash-insight-note">{{ missing_entries_count }} sheets outstanding</span>
+                            <span class="dash-insight-note">
+                                {% if exam_is_open %}
+                                    {{ missing_entries_count }} sheet{{ missing_entries_count|pluralize }} outstanding
+                                {% else %}
+                                    {{ awaiting_review_count }} sheet{{ awaiting_review_count|pluralize }} awaiting review
+                                {% endif %}
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -537,5 +554,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/dashboard_calendar.js' %}?v=1"></script>
+<script src="{% static 'js/dashboard_calendar.js' %}?v=3"></script>
 {% endblock %}

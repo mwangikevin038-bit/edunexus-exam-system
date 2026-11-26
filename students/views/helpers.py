@@ -762,7 +762,9 @@ def get_published_contexts_for_user(user, require_class_teacher=False, sub_secti
     contexts = list(
         qs.values("year", "term", "exam_name", "class_name", "stream")
         .annotate(subject_count=Count("subject", distinct=True))
-        .order_by("-year", "term", "class_name", "stream", "exam_name")
+        # Newest term first: 'Term 3' > 'Term 2' > 'Term 1' lexicographically,
+        # so the latest results lead every list instead of the oldest term.
+        .order_by("-year", "-term", "class_name", "stream", "exam_name")
     )
     for item in contexts:
         item["context_key"] = (

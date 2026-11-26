@@ -21,7 +21,7 @@
 {% block title %}Teacher Dashboard · EDUNEXUS{% endblock %}
 
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=4">
 {% endblock %}
 
 {% block sub_tabs %}
@@ -57,7 +57,9 @@
             </p>
             <div class="dash-hero-meta">
                 <span class="dash-chip"><i class="ph ph-books"></i> {{ assignment_count }} allocation{{ assignment_count|pluralize }}</span>
-                <span class="dash-chip"><i class="ph ph-clipboard-text"></i> {{ active_exam_count }} active exam{{ active_exam_count|pluralize }}</span>
+                <span class="dash-chip {% if active_exam_count %}is-success{% endif %}"><i class="ph ph-clipboard-text"></i>
+                    {% if active_exam_count %}{{ active_exam_count }} active exam{{ active_exam_count|pluralize }}{% else %}No open exam{% endif %}
+                </span>
                 {% if exam_label %}<span class="dash-chip"><i class="ph ph-chart-bar"></i> {{ exam_label }}</span>{% endif %}
                 {% if class_teacher_scope %}
                 <span class="dash-chip is-success"><i class="ph ph-chalkboard"></i> Class teacher · {{ class_teacher_scope.0 }} {{ class_teacher_scope.1 }}</span>
@@ -108,7 +110,7 @@
             <div>
                 <span class="dash-kpi-label">Open sheets</span>
                 <strong class="dash-kpi-value">{{ active_sheet_count }}</strong>
-                <span class="dash-kpi-note"><b>{{ in_progress_count }}</b> still in progress</span>
+                <span class="dash-kpi-note">{{ mark_entry_label }}</span>
             </div>
         </a>
 
@@ -121,6 +123,18 @@
                 <span class="dash-kpi-label">Submitted</span>
                 <strong class="dash-kpi-value">{{ submitted_count }}</strong>
                 <span class="dash-kpi-note">Awaiting admin review</span>
+            </div>
+        </a>
+
+        <a class="dash-kpi tone-amber" href="{{ capture_url }}">
+            <div class="dash-kpi-top">
+                <span class="dash-kpi-icon"><i class="ph ph-seal-check"></i></span>
+                <i class="ph ph-arrow-right dash-kpi-arrow"></i>
+            </div>
+            <div>
+                <span class="dash-kpi-label">Approved</span>
+                <strong class="dash-kpi-value">{{ approved_count }}</strong>
+                <span class="dash-kpi-note">Cleared, awaiting publish</span>
             </div>
         </a>
 
@@ -159,7 +173,7 @@
                 <div class="dash-panel-head">
                     <div>
                         <h2 class="dash-panel-title"><i class="ph ph-check-square"></i> Mark Entry</h2>
-                        <p class="dash-panel-sub">{% if exam_label %}{{ exam_label }} · {% endif %}{{ assignments|length }} of {{ assignment_count }} allocations shown</p>
+                        <p class="dash-panel-sub">{{ mark_entry_label }} · {{ assignments|length }} of {{ assignment_count }} allocations shown</p>
                     </div>
                     <div class="dash-panel-tools">
                         <a class="dash-btn dash-btn-primary" href="{{ capture_url}">
@@ -181,8 +195,11 @@
                             <div class="dash-progress-meta">
                                 {% if a.total_students %}
                                 <span><i class="ph ph-users"></i> {{ a.marks_entered }} of {{ a.total_students }} learners</span>
+                                {% if a.ref_note %}
+                                <span class="dash-progress-hint"><i class="ph ph-clock"></i> {{ a.ref_note }}</span>
+                                {% endif %}
                                 {% else %}
-                                <span><i class="ph ph-minus-circle"></i> Not covered by this exam</span>
+                                <span><i class="ph ph-minus-circle"></i> {{ a.ref_note|default:"No exam on file" }}</span>
                                 {% endif %}
                             </div>
                         </li>
@@ -404,5 +421,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/dashboard_calendar.js' %}?v=1"></script>
+<script src="{% static 'js/dashboard_calendar.js' %}?v=3"></script>
 {% endblock %}

@@ -56,6 +56,26 @@
     var view = 'month';
     var offset = 0;
 
+    /* ── Text helpers ────────────────────────────────────────────────────
+       Event names are operator-entered; they are escaped on the way out of
+       every innerHTML write so a name can never inject markup.  (These two
+       were lost when the four inline calendar copies were consolidated into
+       this file — the list and day views threw "escapeHtml is not defined"
+       and silently kept the previous view's markup on screen.) */
+    function escapeHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function capitalize(s) {
+        s = String(s || '');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
     /* ── Element lookups (all scoped to this one card) ─────────────────── */
     var viewport = root.querySelector('[data-cal-viewport]');
     var mainEls = root.querySelectorAll('[data-cal-main]');
@@ -90,12 +110,24 @@
         return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     }
 
+    /* "YYYY-MM-DD" travels as a plain string.  new Date() parses that as
+       UTC midnight, which lands on the PREVIOUS local day west of Greenwich
+       and pushes term windows a day late east of it — so today's dot, the
+       "active term" status and every date label could all drift by one day.
+       Parse the parts into a LOCAL midnight instead. */
+    function parseLocal(s) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+        if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+        var d = new Date(s);
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
     /* The term windows a given calendar day falls inside. */
     function termDates() {
         var map = {};
         termEvents.forEach(function (te) {
-            var sd = new Date(te.start);
-            var ed = new Date(te.end);
+            var sd = parseLocal(te.start);
+            var ed = parseLocal(te.end);
             var cur = new Date(sd);
             while (cur <= ed) {
                 map[keyOf(cur)] = { term: te.term, year: te.year, start: sd, end: ed };
@@ -108,16 +140,33 @@
     function schoolEventsOn(d) {
         var day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
         return schoolEvents.filter(function (ev) {
-            var sd = new Date(ev.start);
-            var ed = new Date(ev.end);
-            return day >= new Date(sd.getFullYear(), sd.getMonth(), sd.getDate()) &&
-                   day <= new Date(ed.getFullYear(), ed.getMonth(), ed.getDate());
+            var sd = parseLocal(ev.start);
+            var ed = parseLocal(ev.end);
+            return day >= sd && day <= ed;
         });
     }
 
     function statusOf(sd, ed, now) {
         if (now >= sd && now <= ed) return 'active';
         return now < sd ? 'upcoming' : 'past';
+    }
+
+    /* Active → upcoming → past; inside a band the nearest date leads,
+       finished items keep the newest first.  Drives the list view so the
+       sheet never opens on a term that ended a year ago. */
+    function byStatusThenDate(a, b) {
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        return a.rank === 2 ? b.sd - a.sd : a.sd - b.sd;
+    }
+
+    function ranked(sd, ed) {
+        var status = statusOf(sd, ed, today0());
+        return {
+            sd: sd,
+            ed: ed,
+            status: status,
+            rank: status === 'active' ? 0 : (status === 'upcoming' ? 1 : 2),
+        };
     }
 
     /* ── Viewport: month grid ─────────────────────────────────────────── */
@@ -147,7 +196,8 @@
             if (!inMonth) cls.push('outside');
             if (isToday) cls.push('today');
 
-            html += '<div class="' + cls.join(' ') + '">';
+            html += '<div class="' + cls.join(' ') + '"' +
+                    (isToday ? ' aria-current="date" title="Today"' : '') + '>';
             if (inMonth) {
                 html += '<span class="cal-day-num">' + cellDate.getDate() + '</span>';
                 if (terms[keyOf(cellDate)] || schoolEventsOn(cellDate).length) {
@@ -177,6 +227,7 @@
             html += '<div class="cal-week-row' + (isToday ? ' today' : '') + '">' +
                     '<span class="cal-week-day">' + DAYS[d.getDay() === 0 ? 6 : d.getDay() - 1] + '</span>' +
                     '<span class="cal-week-date">' + d.getDate() + ' ' + MONTHS[d.getMonth()] + '</span>' +
+                    (isToday ? '<span class="cal-week-today">Today</span>' : '') +
                     '</div>';
             d.setDate(d.getDate() + 1);
         }
@@ -198,6 +249,8 @@
                    '<div class="cal-day-detail-date">' +
                    DAYS[ref.getDay() === 0 ? 6 : ref.getDay() - 1] + ', ' +
                    ref.getDate() + ' ' + MONTHS[ref.getMonth()] + ' ' + ref.getFullYear() +
+                   (ref.getTime() === now.getTime()
+                       ? ' <span class="cal-day-today-pill">Today</span>' : '') +
                    '</div>';
 
         if (term) {
@@ -217,7 +270,6 @@
 
     /* ── Viewport: list ───────────────────────────────────────────────── */
     function renderList() {
-        var now = today0();
         if (!termEvents.length && !schoolEvents.length) {
             viewport.innerHTML = '<p class="empty-events-text">No events yet</p>';
             return;
@@ -225,38 +277,49 @@
 
         var html = '<div class="cal-list-view">';
 
-        termEvents.forEach(function (te) {
-            var sd = new Date(te.start);
-            var ed = new Date(te.end);
-            var status = statusOf(sd, ed, now);
-            var tone = status === 'active' ? 'active' : (status === 'upcoming' ? 'upcoming' : 'past');
-            html += '<div class="cal-list-item is-' + tone + '">' +
-                    '<div class="cal-list-label">' + escapeHtml(te.term + ' ' + te.year) + '</div>' +
-                    '<div class="cal-list-dates">' + sd.getDate() + ' ' + MONTHS[sd.getMonth()] +
-                    ' – ' + ed.getDate() + ' ' + MONTHS[ed.getMonth()] + ' ' + ed.getFullYear() + '</div>' +
-                    '<span class="cal-list-status">' + capitalize(status) + '</span>' +
+        var termRows = termEvents.map(function (te) {
+            var r = ranked(parseLocal(te.start), parseLocal(te.end));
+            r.label = te.term + ' ' + te.year;
+            r.dates = r.sd.getDate() + ' ' + MONTHS[r.sd.getMonth()] +
+                      ' – ' + r.ed.getDate() + ' ' + MONTHS[r.ed.getMonth()] +
+                      ' ' + r.ed.getFullYear();
+            return r;
+        }).sort(byStatusThenDate);
+
+        termRows.forEach(function (r) {
+            html += '<div class="cal-list-item is-' + r.status + '">' +
+                    '<div class="cal-list-label">' + escapeHtml(r.label) + '</div>' +
+                    '<div class="cal-list-dates">' + r.dates + '</div>' +
+                    '<span class="cal-list-status">' + capitalize(r.status) + '</span>' +
                     '</div>';
         });
 
-        schoolEvents.forEach(function (ev) {
-            var sd = new Date(ev.start);
-            var ed = new Date(ev.end);
-            var status = statusOf(sd, ed, now);
-            var tone = status === 'active' ? 'active' : (status === 'upcoming' ? 'upcoming' : 'past');
-            var dateStr = ev.date_mode === 'range'
+        var eventRows = schoolEvents.map(function (ev) {
+            var sd = parseLocal(ev.start);
+            var ed = parseLocal(ev.end);
+            var r = ranked(sd, ed);
+            r.name = ev.name;
+            r.time = ev.time;
+            r.id = ev.id;
+            r.participants = ev.participants;
+            r.dates = ev.date_mode === 'range'
                 ? sd.getDate() + ' ' + MONTHS[sd.getMonth()] + ' – ' + ed.getDate() + ' ' +
                   MONTHS[ed.getMonth()] + ' ' + ed.getFullYear()
                 : sd.getDate() + ' ' + MONTHS[sd.getMonth()] + ' ' + sd.getFullYear();
-            var timeStr = ev.time ? ' at ' + ev.time : '';
+            return r;
+        }).sort(byStatusThenDate);
 
-            html += '<div class="cal-list-item is-' + tone + '">' +
-                    '<div class="cal-list-label">' + escapeHtml(ev.name) + '</div>' +
-                    '<div class="cal-list-dates">' + escapeHtml(dateStr + timeStr + ' — ' + ev.participants) + '</div>' +
-                    '<span class="cal-list-status">' + capitalize(status) + '</span>';
+        eventRows.forEach(function (r) {
+            var timeStr = r.time ? ' at ' + r.time : '';
+            html += '<div class="cal-list-item is-' + r.status + '">' +
+                    '<div class="cal-list-label">' + escapeHtml(r.name) + '</div>' +
+                    '<div class="cal-list-dates">' +
+                    escapeHtml(r.dates + timeStr + ' — ' + r.participants) + '</div>' +
+                    '<span class="cal-list-status">' + capitalize(r.status) + '</span>';
             /* Delete is only wired up when the host page offered an endpoint. */
             if (deletePattern) {
-                html += '<button class="cal-list-delete" type="button" data-delete-id="' + ev.id +
-                        '" title="Delete event" aria-label="Delete ' + escapeHtml(ev.name) + '">' +
+                html += '<button class="cal-list-delete" type="button" data-delete-id="' + r.id +
+                        '" title="Delete event" aria-label="Delete ' + escapeHtml(r.name) + '">' +
                         '<i class="ph ph-trash"></i></button>';
             }
             html += '</div>';
@@ -515,6 +578,17 @@
             root.setAttribute('data-selected-datetime', value);
             var popup = document.getElementById('datePickerPopup');
             if (popup) popup.classList.remove('open');
+            return;
+        }
+
+        /* Clicking away from an open picker dismisses it: the popup floats
+           over the modal's header, so without this the only exits would be
+           Cancel, Set or Esc. */
+        var pop = document.getElementById('datePickerPopup');
+        if (pop && pop.classList.contains('open') &&
+            !e.target.closest('#datePickerPopup') &&
+            !e.target.closest('[data-edp-open]')) {
+            pop.classList.remove('open');
         }
     });
 
