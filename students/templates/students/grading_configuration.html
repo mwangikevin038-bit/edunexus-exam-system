@@ -95,18 +95,39 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
     .scale-row:hover { background: var(--en-surface); }
 
     .level-badge {
-        min-width: 52px;
-        padding: 6px 12px;
+        min-width: 72px;
+        padding: 6px 8px;
         border-radius: var(--radius-md);
         font-size: var(--text-sm);
         font-weight: var(--weight-bold);
         text-align: center;
         color: white;
     }
-    .level-badge.ee { background: linear-gradient(135deg, #22c55e, #16a34a); }
-    .level-badge.me { background: linear-gradient(135deg, #3b82f6, #2563eb); }
-    .level-badge.ae { background: linear-gradient(135deg, #f59e0b, #d97706); }
-    .level-badge.be { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    /* Flat tints — the neon gradients were killed system-wide. */
+    .level-badge.ee { background: #4CAF50; }
+    .level-badge.me { background: #2563eb; }
+    .level-badge.ae { background: #d97706; }
+    .level-badge.be { background: #dc2626; }
+
+    /* Level names are editable inline — previously a new row was stuck
+       calling itself "NEW" with no way to rename it. */
+    .level-badge input {
+        width: 58px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: var(--text-sm);
+        font-weight: var(--weight-bold);
+        text-align: center;
+        outline: none;
+        border-radius: var(--radius-sm);
+    }
+    .level-badge input::placeholder { color: rgba(255, 255, 255, 0.7); }
+    .level-badge input:focus {
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+    }
 
     .scale-range {
         flex: 1;
@@ -129,7 +150,7 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
     .scale-range input:focus {
         outline: none;
         border-color: var(--en-green);
-        box-shadow: 0 0 0 3px rgba(155, 232, 22, 0.15);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
     }
     .scale-range-sep {
         color: var(--en-text-muted);
@@ -182,7 +203,7 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
     }
     .btn-save:hover {
         transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(155, 232, 22, 0.3);
+        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
     }
     .btn-reset {
         display: inline-flex;
@@ -268,7 +289,29 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
             gap: var(--space-2);
         }
         .scale-range { width: 100%; }
-        .scale-range input { flex: 1; }
+        .scale-range input { flex: 1; min-width: 0; }
+
+        /* Tester stacks vertically so nothing is squeezed off-screen. */
+        .score-tester {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .score-tester input,
+        .score-tester select { width: 100%; }
+        .score-tester .test-btn { width: 100%; padding: 10px 14px; }
+        .score-tester .test-result { text-align: center; }
+        .score-tester .test-unit { display: none; }
+
+        /* Action row: add on its own line, reset + save share the next. */
+        .scale-actions { flex-wrap: wrap; }
+        .scale-actions .btn-add { flex: 1 1 100%; justify-content: center; }
+        .scale-actions .btn-reset,
+        .scale-actions .btn-save { flex: 1 1 calc(50% - var(--space-2)); justify-content: center; }
+        .scale-actions .spacer { display: none; }
+
+        .points-badge { min-width: auto; }
+        .section-tabs { gap: 8px; }
+        .section-tab { padding: 9px 14px; }
     }
 
     /* ── Section Tabs (chip-style) ──────────────────────────── */
@@ -295,10 +338,10 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
     }
     .section-tab:hover { border-color: #94a3b8; }
     .section-tab.active {
-        background: #ecfdf5;
-        border-color: #10b981;
-        color: #065f46;
-        box-shadow: 0 4px 10px rgba(16,185,129,.12);
+        background: rgba(76, 175, 80, 0.08);
+        border-color: #4CAF50;
+        color: #2e6b31;
+        box-shadow: 0 4px 10px rgba(76, 175, 80, .14);
     }
     .section-tab .tab-badge {
         background: rgba(0,0,0,.08);
@@ -308,7 +351,7 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
         font-size: 10px;
         font-weight: 800;
     }
-    .section-tab.active .tab-badge { background: rgba(16,185,129,.2); }
+    .section-tab.active .tab-badge { background: rgba(76,175,80,.2); }
 
     /* ── In-use card ────────────────────────────────────────── */
     .in-use-card {
@@ -329,41 +372,64 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
     .score-tester {
         display: flex;
         align-items: center;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 10px 12px;
         padding: 12px 16px;
-        background: linear-gradient(135deg, #f0fdf4, #ecfeff);
-        border: 1px solid #86efac;
+        background: rgba(76, 175, 80, 0.06);
+        border: 1px solid rgba(76, 175, 80, 0.35);
         border-radius: 12px;
         margin-bottom: 18px;
     }
     .score-tester label {
         font-size: 13px;
         font-weight: 700;
-        color: #065f46;
+        color: #2e6b31;
     }
+    .score-tester select,
     .score-tester input {
-        width: 90px;
         padding: 8px 10px;
-        border: 1px solid #86efac;
+        border: 1px solid rgba(76, 175, 80, 0.4);
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
-        text-align: center;
         background: #fff;
+        color: var(--en-text);
+        transition: border-color var(--duration-fast) var(--ease-out);
+    }
+    .score-tester select:focus,
+    .score-tester input:focus {
+        outline: none;
+        border-color: var(--en-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
+    }
+    .score-tester select {
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .score-tester input {
+        width: 96px;
+        text-align: center;
+    }
+    .score-tester .test-unit {
+        color: var(--en-text-muted);
+        font-weight: 700;
+        font-size: 13px;
     }
     .score-tester .test-btn {
         padding: 8px 14px;
-        background: #10b981;
+        background: #4CAF50;
         color: #fff;
         border: none;
         border-radius: 8px;
         font-weight: 700;
         font-size: 12px;
         cursor: pointer;
+        transition: background var(--duration-fast) var(--ease-out);
     }
+    .score-tester .test-btn:hover { background: #43A047; }
     .score-tester .test-result {
         font-size: 13px;
-        color: #065f46;
+        color: #2e6b31;
         font-weight: 600;
     }
     .score-tester .test-result .result-level {
@@ -373,6 +439,34 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
         margin: 0 6px;
         font-weight: 800;
         color: #fff;
+    }
+
+    /* ── Flash messages ────────────────────────────────────── */
+    .flash-msg {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        border: 1px solid;
+        border-radius: var(--radius-lg);
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+    .flash-msg i { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+    .flash-msg.success { background: rgba(76,175,80,.08); border-color: rgba(76,175,80,.4); color: #2e6b31; }
+    .flash-msg.error   { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .flash-msg.warning { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .flash-msg.info    { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+
+    /* ── Empty scale state ──────────────────────────────────── */
+    .scale-empty {
+        padding: 20px 16px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--en-text-muted);
+        background: var(--en-surface);
     }
 
     /* ── Overlap warning ───────────────────────────────────── */
@@ -412,13 +506,31 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
         width: 36px; height: 36px;
         border-radius: 10px;
         display: flex; align-items: center; justify-content: center;
-        background: #ecfdf5; color: #10b981;
+        background: rgba(76,175,80,.12); color: #4CAF50;
         font-size: 16px;
     }
     .scale-section-icon.total-icon { background: #dbeafe; color: #1d4ed8; }
 </style>
 
 <div class="grading-page">
+    <!-- FLASH MESSAGES (save / reset / access errors) -->
+    {% if messages %}
+    {% for message in messages %}
+    <div class="flash-msg {{ message.tags|default:'info' }}" role="alert">
+        {% if message.tags == 'success' %}
+        <i class="bi bi-check-circle-fill"></i>
+        {% elif message.tags == 'error' %}
+        <i class="bi bi-x-circle-fill"></i>
+        {% elif message.tags == 'warning' %}
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        {% else %}
+        <i class="bi bi-info-circle-fill"></i>
+        {% endif %}
+        <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+
     <!-- HEADER -->
     <div class="page-header">
         <h1>Grading <span>Configuration</span></h1>
@@ -469,9 +581,13 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
 
     <!-- SCORE TESTER -->
     <div class="score-tester">
-        <label>Test a score:</label>
+        <label for="testScore">Test a score:</label>
+        <select id="testKind" onchange="switchTestKind()" title="Which scale to test against">
+            <option value="subject">Subject mark</option>
+            <option value="total">Total marks</option>
+        </select>
         <input type="number" id="testScore" min="0" max="100" placeholder="e.g. 75">
-        <span style="color:#64748b">%</span>
+        <span class="test-unit" id="testUnit">%</span>
         <button type="button" class="test-btn" onclick="testScore()">
             <i class="bi bi-lightning-charge"></i> Check
         </button>
@@ -499,14 +615,19 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         <div>
                             <strong>Overlapping ranges detected!</strong>
-                            Row pairs {{ subject_overlaps|length }} overlap. Each score should map to exactly one level.
-                            Fix by adjusting the min/max values so ranges don't share any score.
+                            {% for pair in subject_overlaps|slice:':4' %}
+                            <div>'{{ pair.a }}' and '{{ pair.b }}' both cover the same score(s).</div>
+                            {% endfor %}
+                            {% if subject_overlaps|length > 4 %}
+                            <div>…and {{ subject_overlaps|length|add:'-4' }} more conflict{{ subject_overlaps|length|add:'-4'|pluralize }}.</div>
+                            {% endif %}
+                            Each score must map to exactly one level — adjust the min/max values so the ranges don't touch.
                         </div>
                     </div>
                     {% endif %}
                     {% for entry in active_config.subject_scale %}
                     <div class="scale-row" data-index="{{ forloop.counter0 }}">
-                        <span class="level-badge {% if 'EE' in entry.level %}ee{% elif 'ME' in entry.level %}me{% elif 'AE' in entry.level %}ae{% else %}be{% endif %}">{{ entry.level }}</span>
+                        <span class="level-badge {% if 'EE' in entry.level %}ee{% elif 'ME' in entry.level %}me{% elif 'AE' in entry.level %}ae{% else %}be{% endif %}"><input type="text" class="level-name" data-field="level" value="{{ entry.level }}" maxlength="10" aria-label="Level name" oninput="syncLevelBadge(this)"></span>
                         <div class="scale-range">
                             <input type="number" class="range-min" value="{{ entry.min_score }}" min="0" max="100" data-field="min_score">
                             <span class="scale-range-sep">to</span>
@@ -521,6 +642,10 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
+                    {% empty %}
+                    <div class="scale-empty">
+                        No subject levels yet. Add your first level below, then save.
+                    </div>
                     {% endfor %}
                 </div>
 
@@ -528,7 +653,7 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                     <button type="button" class="btn-add" onclick="addScaleRow('subject')">
                         <i class="bi bi-plus-lg"></i> Add Level
                     </button>
-                    <div style="flex:1"></div>
+                    <div class="spacer" style="flex:1"></div>
                     <button type="button" class="btn-reset" onclick="resetScale('subject')">
                         <i class="bi bi-arrow-counterclockwise"></i> Reset
                     </button>
@@ -561,13 +686,19 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                         <i class="bi bi-exclamation-triangle-fill"></i>
                         <div>
                             <strong>Overlapping ranges detected!</strong>
-                            {{ total_overlaps|length }} range pair(s) overlap. Each total mark should map to exactly one level.
+                            {% for pair in total_overlaps|slice:':4' %}
+                            <div>'{{ pair.a }}' and '{{ pair.b }}' both cover the same total.</div>
+                            {% endfor %}
+                            {% if total_overlaps|length > 4 %}
+                            <div>…and {{ total_overlaps|length|add:'-4' }} more conflict{{ total_overlaps|length|add:'-4'|pluralize }}.</div>
+                            {% endif %}
+                            Each total must map to exactly one level.
                         </div>
                     </div>
                     {% endif %}
                     {% for entry in active_config.total_scale %}
                     <div class="scale-row" data-index="{{ forloop.counter0 }}">
-                        <span class="level-badge {% if 'EE' in entry.level %}ee{% elif 'ME' in entry.level %}me{% elif 'AE' in entry.level %}ae{% else %}be{% endif %}">{{ entry.level }}</span>
+                        <span class="level-badge {% if 'EE' in entry.level %}ee{% elif 'ME' in entry.level %}me{% elif 'AE' in entry.level %}ae{% else %}be{% endif %}"><input type="text" class="level-name" data-field="level" value="{{ entry.level }}" maxlength="10" aria-label="Level name" oninput="syncLevelBadge(this)"></span>
                         <div class="scale-range">
                             <input type="number" class="range-min" value="{{ entry.min_marks }}" min="0" max="1000" data-field="min_marks">
                             <span class="scale-range-sep">to</span>
@@ -582,6 +713,10 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                             <i class="bi bi-x-lg"></i>
                         </button>
                     </div>
+                    {% empty %}
+                    <div class="scale-empty">
+                        No total-marks levels yet. Add your first level below, then save.
+                    </div>
                     {% endfor %}
                 </div>
 
@@ -589,7 +724,7 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
                     <button type="button" class="btn-add" onclick="addScaleRow('total')">
                         <i class="bi bi-plus-lg"></i> Add Level
                     </button>
-                    <div style="flex:1"></div>
+                    <div class="spacer" style="flex:1"></div>
                     <button type="button" class="btn-reset" onclick="resetScale('total')">
                         <i class="bi bi-arrow-counterclockwise"></i> Reset
                     </button>
@@ -603,17 +738,56 @@ function getItem(obj, key) { return (obj && key in obj) ? obj[key] : ''; }
 </div>
 
 <script>
+function levelClassOf(name) {
+    const n = (name || '').toUpperCase();
+    if (n.indexOf('EE') !== -1) return 'ee';
+    if (n.indexOf('ME') !== -1) return 'me';
+    if (n.indexOf('AE') !== -1) return 'ae';
+    return 'be';
+}
+
+/* Keep the badge colour in sync while a level is being renamed. */
+function syncLevelBadge(input) {
+    const badge = input.closest('.level-badge');
+    if (!badge) return;
+    badge.classList.remove('ee', 'me', 'ae', 'be');
+    badge.classList.add(levelClassOf(input.value));
+}
+
+function switchTestKind() {
+    const kind = document.getElementById('testKind').value;
+    const input = document.getElementById('testScore');
+    const unit = document.getElementById('testUnit');
+    document.getElementById('testResult').innerHTML = '';
+    if (kind === 'total') {
+        input.max = {{ tester_total_max|default:1000 }};
+        input.placeholder = 'e.g. 540';
+        unit.textContent = 'marks';
+    } else {
+        input.max = 100;
+        input.placeholder = 'e.g. 75';
+        unit.textContent = '%';
+    }
+    input.value = '';
+    input.focus();
+}
+
 function testScore() {
     const scoreInput = document.getElementById('testScore');
     const result = document.getElementById('testResult');
+    const kind = document.getElementById('testKind').value;
+    const max = parseInt(scoreInput.max, 10) || 100;
     const score = parseFloat(scoreInput.value);
-    if (isNaN(score) || score < 0 || score > 100) {
-        result.innerHTML = '<span style="color:#dc2626">Enter a score 0-100</span>';
+
+    if (isNaN(score) || score < 0 || score > max) {
+        result.innerHTML = '<span style="color:#dc2626">Enter a score 0-' + max + '</span>';
         return;
     }
+
     const fd = new FormData();
     fd.append('action', 'test_score');
     fd.append('score', score);
+    fd.append('kind', kind);
     fd.append('section', '{{ active_section|escapejs }}');
     fd.append('sub_section', '{% if active_section == "PRIMARY" %}UPPER{% elif active_section == "LOWER_PRIMARY" %}LOWER{% endif %}');
     fetch(window.location.pathname, {
@@ -625,13 +799,10 @@ function testScore() {
             result.innerHTML = '<span style="color:#dc2626">' + data.error + '</span>';
         } else {
             const lvl = (data.level || '').toString();
-            let cls = 'be';
-            if (lvl.indexOf('EE') !== -1) cls = 'ee';
-            else if (lvl.indexOf('ME') !== -1) cls = 'me';
-            else if (lvl.indexOf('AE') !== -1) cls = 'ae';
-            result.innerHTML = score + '%  ->  <span class="result-level" style="background: var(--level-' + cls + ', ' + ({
-                'ee':'#22c55e','me':'#3b82f6','ae':'#f59e0b','be':'#ef4444'
-            }[cls]) + '">' + data.level + '</span>  ' + data.points + ' pts';
+            const cls = levelClassOf(lvl);
+            const colors = {'ee': '#4CAF50', 'me': '#2563eb', 'ae': '#d97706', 'be': '#dc2626'};
+            const suffix = kind === 'total' ? ' marks' : '%';
+            result.innerHTML = score + suffix + '  →  <span class="result-level" style="background: ' + colors[cls] + '">' + data.level + '</span>  ' + data.points + ' pts';
         }
     }).catch(e => {
         result.innerHTML = '<span style="color:#dc2626">Error: ' + e.message + '</span>';
@@ -644,17 +815,17 @@ function collectScaleData(type) {
     const data = [];
 
     rows.forEach(row => {
-        const level = row.querySelector('.level-badge').textContent.trim();
-        const inputs = row.querySelectorAll('input');
-        const entry = { level: level };
-
-        inputs.forEach(input => {
+        const entry = {};
+        row.querySelectorAll('input').forEach(input => {
             const field = input.dataset.field;
-            if (field) {
-                entry[field] = parseInt(input.value) || 0;
+            if (!field) return;
+            if (field === 'level') {
+                entry.level = (input.value || '').trim();
+            } else {
+                const parsed = parseInt(input.value, 10);
+                entry[field] = isNaN(parsed) ? null : parsed;
             }
         });
-
         data.push(entry);
     });
 
@@ -663,11 +834,59 @@ function collectScaleData(type) {
 
 function saveScale(type) {
     const data = collectScaleData(type);
-    const inputId = type === 'subject' ? 'subjectScaleData' : 'totalScaleData';
-    document.getElementById(inputId).value = JSON.stringify(data);
+    const minField = type === 'subject' ? 'min_score' : 'min_marks';
+    const maxField = type === 'subject' ? 'max_score' : 'max_marks';
 
-    const formId = type === 'subject' ? 'subjectScaleForm' : 'totalScaleForm';
-    document.getElementById(formId).submit();
+    if (!data.length) {
+        alert('Add at least one level before saving.');
+        return;
+    }
+
+    // Same rules the server enforces — fail fast, with a message that names
+    // the offending row instead of a silent round-trip.
+    for (let i = 0; i < data.length; i++) {
+        const e = data[i];
+        const row = i + 1;
+        if (!e.level) {
+            alert('Level name missing on row ' + row + ' — give every level a name.');
+            return;
+        }
+        if (e[minField] === null || e[maxField] === null) {
+            alert('Row ' + row + ' (' + e.level + '): enter both a minimum and a maximum.');
+            return;
+        }
+        if (e[minField] > e[maxField]) {
+            alert('Row ' + row + ' (' + e.level + '): minimum ' + e[minField] + ' is above maximum ' + e[maxField] + '.');
+            return;
+        }
+        if (e.points === null || e.points < 0) {
+            alert('Row ' + row + ' (' + e.level + '): enter a valid points value.');
+            return;
+        }
+    }
+
+    // Ranges are inclusive: two levels may not share a score.
+    const clashes = [];
+    for (let i = 0; i < data.length; i++) {
+        for (let j = i + 1; j < data.length; j++) {
+            if (data[i][minField] <= data[j][maxField] && data[j][minField] <= data[i][maxField]) {
+                clashes.push("'" + data[i].level + "' and '" + data[j].level + "'");
+            }
+        }
+    }
+    if (clashes.length) {
+        alert(
+            'Overlapping ranges: ' + clashes.slice(0, 3).join(', ') +
+            (clashes.length > 3 ? ' …' : '') +
+            '\n\nEach score must map to exactly one level — adjust the ranges before saving.'
+        );
+        return;
+    }
+
+    document.getElementById(type === 'subject' ? 'subjectScaleData' : 'totalScaleData')
+        .value = JSON.stringify(data);
+    document.getElementById(type === 'subject' ? 'subjectScaleForm' : 'totalScaleForm')
+        .submit();
 }
 
 function resetScale(type) {
@@ -682,7 +901,7 @@ function resetScale(type) {
 function addScaleRow(type) {
     const containerId = type === 'subject' ? 'subjectScaleRows' : 'totalScaleRows';
     const container = document.getElementById(containerId);
-    const index = container.children.length;
+    const index = container.querySelectorAll('.scale-row').length;
 
     const isSubject = type === 'subject';
     const minField = isSubject ? 'min_score' : 'min_marks';
@@ -692,11 +911,11 @@ function addScaleRow(type) {
 
     const html = `
         <div class="scale-row" data-index="${index}">
-            <span class="level-badge be">NEW</span>
+            <span class="level-badge be"><input type="text" class="level-name" data-field="level" value="" placeholder="NEW" maxlength="10" aria-label="Level name" oninput="syncLevelBadge(this)" onfocus="this.select()"></span>
             <div class="scale-range">
                 <input type="number" class="range-min" value="0" min="0" max="${maxVal}" data-field="${minField}">
                 <span class="scale-range-sep">to</span>
-                <input type="number" class="range-max" value="${maxVal}" min="0" max="${maxVal}" data-field="${maxField}">
+                <input type="number" class="range-max" value="0" min="0" max="${maxVal}" data-field="${maxField}">
                 <span class="scale-range-sep">${unit}</span>
             </div>
             <div class="points-badge">
@@ -710,13 +929,19 @@ function addScaleRow(type) {
     `;
 
     container.insertAdjacentHTML('beforeend', html);
+    const added = container.lastElementChild;
+    const nameInput = added.querySelector('.level-name');
+    if (nameInput) nameInput.focus();
 }
 
 function removeScaleRow(btn, type) {
     const row = btn.closest('.scale-row');
     const container = row.parentElement;
-    if (container.children.length <= 1) {
-        alert('You must have at least one level.');
+    // Count rows only — the overlap warning banner also lives in this
+    // container and used to make a single-row scale look like it had two.
+    const rows = container.querySelectorAll('.scale-row');
+    if (rows.length <= 1) {
+        alert('You must have at least one level — add another level before removing this one.');
         return;
     }
     row.remove();

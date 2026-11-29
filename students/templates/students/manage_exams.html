@@ -10,7 +10,14 @@
 
 <style>
     :root {
-        --oraimo-green: #8fea00;
+        /* System palette — one green everywhere (matches --dash-green). */
+        --ex-green: #4CAF50;
+        --ex-green-hover: #43A047;
+        --ex-green-deep: #2e6b31;
+        --ex-blue: #2563eb;
+        --ex-blue-hover: #1d4ed8;
+        --ex-amber: #f97316;
+        --ex-red: #dc2626;
         --deep-navy: #0f172a;
         --text-main: #0f172a;
         --text-soft: #64748b;
@@ -95,10 +102,18 @@
         letter-spacing: -0.4px;
     }
 
+    .page-header p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-soft);
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
     .message-alert {
         background: #f0fdf4;
         color: #166534;
-        border-left: 5px solid var(--oraimo-green);
+        border-left: 5px solid var(--ex-green);
         border-radius: 10px;
         padding: 14px 16px;
         margin-bottom: 18px;
@@ -125,9 +140,9 @@
     .year-filter-card select {
         width: 100%;
         height: 36px;
-        border: 1px solid #4169E1;
-        border-radius: 4px;
-        background: #f7fef2;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #ffffff;
         color: #1e293b;
         font-size: 14px;
         font-weight: 500;
@@ -145,8 +160,8 @@
 
     .year-filter-card select:focus {
         outline: none;
-        border-color: #2548b5;
-        box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.2);
+        border-color: var(--ex-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
     }
 
     .exam-list-card {
@@ -361,7 +376,7 @@
         align-items: center;
         gap: 4px;
         padding: 6px 12px;
-        background: #2563eb;
+        background: var(--ex-blue);
         color: #fff;
         border: none;
         border-radius: 6px;
@@ -372,7 +387,7 @@
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
     .btn-reopen:hover {
-        background: #1d4ed8;
+        background: var(--ex-blue-hover);
     }
     .btn-reopen i {
         font-size: 14px;
@@ -404,7 +419,7 @@
     }
     .auto-close-banner i {
         font-size: 14px;
-        color: #16a34a;
+        color: var(--ex-green-deep);
         flex-shrink: 0;
     }
     .auto-close-btn {
@@ -413,7 +428,7 @@
         margin: 0;
         background: none;
         border: none;
-        color: #16a34a;
+        color: var(--ex-green-deep);
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
@@ -421,7 +436,7 @@
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
     .auto-close-btn:hover {
-        color: #15803d;
+        color: var(--ex-green-hover);
     }
 
     .action-btns {
@@ -467,33 +482,35 @@
     }
 
     .exam-list-table .btn-subject-papers {
-        background: #e0f2fe;
-        color: #0369a1;
-        border: 1px solid #7dd3fc;
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
     }
 
     .exam-list-table .btn-subject-papers:hover {
-        background: #bae6fd;
+        background: #dbeafe;
     }
 
     .exam-list-table .btn-publish-results {
-        background: #0f172a;
+        background: var(--ex-green);
         color: #ffffff;
-        border: 1px solid #0f172a;
+        border: 1px solid var(--ex-green);
     }
 
     .exam-list-table .btn-publish-results:hover {
-        background: #1e293b;
+        background: var(--ex-green-hover);
+        border-color: var(--ex-green-hover);
     }
 
     .exam-list-table .btn-analyze {
-        background: #0ea5e9;
+        background: var(--ex-blue);
         color: #ffffff;
-        border: 1px solid #0ea5e9;
+        border: 1px solid var(--ex-blue);
     }
 
     .exam-list-table .btn-analyze:hover {
-        background: #0284c7;
+        background: var(--ex-blue-hover);
+        border-color: var(--ex-blue-hover);
     }
 
     .exam-list-table .btn-withdraw {
@@ -636,7 +653,7 @@
             padding: 16px 18px !important;
             border-radius: var(--dm-radius, 16px) var(--dm-radius, 16px) 0 0 !important;
             border-bottom: 1px solid var(--dm-separator, rgba(60,60,67,0.06)) !important;
-            background: linear-gradient(135deg, rgba(36,229,94,0.04) 0%, rgba(25,158,65,0.02) 100%) !important;
+            background: rgba(76,175,80,0.06) !important;
         }
 
         .exam-list-card-header h3 {
@@ -673,12 +690,13 @@
 
         .exam-mobile-card:active { transform: scale(0.985); }
 
-        /* Header row: name + pill */
+        /* Header row: name on its own line, pills wrap below (never overflow) */
         .exam-mob-header {
             display: flex !important;
-            align-items: flex-start !important;
-            justify-content: space-between !important;
-            gap: 10px !important;
+            flex-wrap: wrap !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 6px 6px !important;
             margin-bottom: 8px !important;
         }
 
@@ -687,8 +705,9 @@
             font-weight: 700 !important;
             color: var(--dm-text, #1C1C1E) !important;
             line-height: 1.3 !important;
-            flex: 1 !important;
+            flex: 1 1 100% !important;
             min-width: 0 !important;
+            overflow-wrap: anywhere !important;
             letter-spacing: -0.01em !important;
         }
 
@@ -703,6 +722,11 @@
             flex-shrink: 0 !important;
         }
 
+        .exam-section-pill,
+        .lifecycle-pill {
+            flex-shrink: 0 !important;
+        }
+
         .status-not-started { background: var(--dm-bg, #F2F2F7) !important; color: var(--dm-text-secondary, #6B7280) !important; }
         .status-in-progress  { background: var(--dm-amber-subtle, rgba(245,158,11,0.08)) !important; color: #92400e !important; }
         .status-pending,
@@ -710,7 +734,7 @@
         .status-returned     { background: rgba(239,68,68,0.08) !important; color: #991b1b !important; }
         .status-approved,
         .status-published,
-        .status-Released     { background: linear-gradient(135deg, rgba(36,229,94,0.12) 0%, rgba(25,158,65,0.08) 100%) !important; color: var(--dm-green-dark, #15803D) !important; }
+        .status-released     { background: rgba(76,175,80,0.14) !important; color: var(--ex-green-deep) !important; }
         .status-closed       { background: rgba(239,68,68,0.08) !important; color: #991b1b !important; }
         .status-draft        { background: var(--dm-bg, #F2F2F7) !important; color: var(--dm-text-secondary, #6B7280) !important; }
 
@@ -778,54 +802,54 @@
             grid-column: 1 / -1 !important;
         }
 
-        /* Button variants — all solid, clearly visible */
+        /* Button variants — flat, clearly visible */
         .btn-edit {
-            background: linear-gradient(135deg, #64748B 0%, #475569 100%) !important;
+            background: #475569 !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 2px 8px rgba(100,116,139,0.25) !important;
+            box-shadow: 0 2px 8px rgba(71,85,105,0.25) !important;
         }
-        .btn-edit:active { background: linear-gradient(135deg, #475569 0%, #334155 100%) !important; }
+        .btn-edit:active { background: #334155 !important; }
 
         .btn-subject-papers {
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
+            background: var(--ex-blue) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 2px 8px rgba(59,130,246,0.25) !important;
+            box-shadow: 0 2px 8px rgba(37,99,235,0.25) !important;
         }
-        .btn-subject-papers:active { background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important; }
+        .btn-subject-papers:active { background: var(--ex-blue-hover) !important; }
 
         .btn-publish-results {
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: var(--ex-green) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
         }
-        .btn-publish-results:active { background: linear-gradient(135deg, #199E41 0%, #0F8A34 100%) !important; }
+        .btn-publish-results:active { background: var(--ex-green-hover) !important; }
 
         .btn-analyze {
-            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%) !important;
+            background: var(--ex-blue) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(59,130,246,0.22), 0 8px 32px rgba(59,130,246,0.12) !important;
+            box-shadow: 0 4px 16px rgba(37,99,235,0.22), 0 8px 32px rgba(37,99,235,0.12) !important;
         }
-        .btn-analyze:active { background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important; }
+        .btn-analyze:active { background: var(--ex-blue-hover) !important; }
 
         .btn-withdraw {
-            background: linear-gradient(135deg, #F97316 0%, #EA580C 100%) !important;
+            background: var(--ex-amber) !important;
             color: #fff !important;
             border: none !important;
             box-shadow: 0 2px 8px rgba(249,115,22,0.25) !important;
         }
-        .btn-withdraw:active { background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%) !important; }
+        .btn-withdraw:active { background: #ea580c !important; }
 
         .btn-delete-exam {
-            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%) !important;
+            background: var(--ex-red) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 2px 8px rgba(239,68,68,0.25) !important;
+            box-shadow: 0 2px 8px rgba(220,38,38,0.25) !important;
         }
-        .btn-delete-exam:active { background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%) !important; }
+        .btn-delete-exam:active { background: #b91c1c !important; }
 
         /* ═══ CREATE EXAM — Premium Mobile ═══ */
         .create-exam-card {
@@ -876,8 +900,8 @@
 
         .ce-field input:focus,
         .ce-field select:focus {
-            border-color: var(--dm-green, #22C55E) !important;
-            box-shadow: 0 0 0 3px rgba(34,197,94,0.12) !important;
+            border-color: var(--ex-green) !important;
+            box-shadow: 0 0 0 3px rgba(76,175,80,0.16) !important;
             outline: none !important;
         }
 
@@ -924,10 +948,10 @@
             font-size: 15px !important;
             font-weight: 700 !important;
             justify-content: center !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: var(--ex-green) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
         }
 
         /* ═══ GRADING TAB — Premium Mobile ═══ */
@@ -958,10 +982,10 @@
             font-size: 14px !important;
             font-weight: 700 !important;
             justify-content: center !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: var(--ex-green) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
         }
 
         .gs-card {
@@ -1050,8 +1074,8 @@
         }
 
         .gs-grid-input:focus {
-            border-color: var(--dm-green, #22C55E) !important;
-            box-shadow: 0 0 0 2px rgba(34,197,94,0.1) !important;
+            border-color: var(--ex-green) !important;
+            box-shadow: 0 0 0 2px rgba(76,175,80,0.14) !important;
             outline: none !important;
         }
 
@@ -1125,8 +1149,8 @@
         }
 
         .gs-form-input:focus {
-            border-color: var(--dm-green, #22C55E) !important;
-            box-shadow: 0 0 0 3px rgba(34,197,94,0.12) !important;
+            border-color: var(--ex-green) !important;
+            box-shadow: 0 0 0 3px rgba(76,175,80,0.14) !important;
         }
 
         .gs-card[style*="32px"] > form > div[style*="grid"] {
@@ -1173,10 +1197,10 @@
             justify-content: center !important;
             font-size: 15px !important;
             font-weight: 700 !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: var(--ex-green) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
+            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
         }
 
         .gs-back-btn {
@@ -1264,13 +1288,13 @@
             font-size: 12px !important;
             font-weight: 600 !important;
             white-space: nowrap !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: var(--ex-green) !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 2px 8px rgba(34,197,94,0.18) !important;
+            box-shadow: 0 2px 8px rgba(76,175,80,0.18) !important;
         }
 
-        .btn-recover:active { background: rgba(34,197,94,0.16) !important; }
+        .btn-recover:active { background: var(--ex-green-hover) !important; }
 
         .deleted-empty {
             padding: 40px 18px !important;
@@ -1366,9 +1390,9 @@ document.addEventListener('DOMContentLoaded', function() {
     .ce-field select {
         width: 100%;
         height: 35px;
-        border: 1px solid #4169E1;
+        border: 1px solid #d1d5db;
         border-radius: 6px;
-        background: #f0fdf4;
+        background: #ffffff;
         color: #1f2937;
         font-size: 14px;
         font-weight: 500;
@@ -1388,8 +1412,8 @@ document.addEventListener('DOMContentLoaded', function() {
     .ce-field input:focus,
     .ce-field select:focus {
         outline: none;
-        border-color: #84cc16;
-        box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.12);
+        border-color: var(--ex-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.16);
     }
     .ce-field input::placeholder {
         color: #9ca3af;
@@ -1412,7 +1436,7 @@ document.addEventListener('DOMContentLoaded', function() {
     .ce-select-all input[type="checkbox"] {
         width: 16px;
         height: 16px;
-        accent-color: #5b7a2e;
+        accent-color: #4CAF50;
         cursor: pointer;
         margin: 0;
     }
@@ -1443,7 +1467,7 @@ document.addEventListener('DOMContentLoaded', function() {
     .ce-class-row input[type="checkbox"] {
         width: 16px;
         height: 16px;
-        accent-color: #5b7a2e;
+        accent-color: #4CAF50;
         cursor: pointer;
         margin: 0;
         flex-shrink: 0;
@@ -1486,7 +1510,7 @@ document.addEventListener('DOMContentLoaded', function() {
         align-items: center;
         gap: 8px;
         padding: 10px 28px;
-        background: #16a34a;
+        background: var(--ex-green);
         color: #ffffff;
         border: none;
         border-radius: 6px;
@@ -1497,7 +1521,7 @@ document.addEventListener('DOMContentLoaded', function() {
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
     .ce-btn-create:hover {
-        background: #15803d;
+        background: var(--ex-green-hover);
     }
     .ce-btn-create i {
         font-size: 16px;
@@ -1534,6 +1558,8 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="create-exam-page">
     <div class="create-exam-shell">
         <div class="create-exam-card">
+
+            <h1 class="create-exam-title">Create Assessment</h1>
 
             <form method="POST" id="createForm" novalidate>
                 {% csrf_token %}
@@ -1616,9 +1642,9 @@ document.addEventListener('DOMContentLoaded', function() {
     .gs-page{min-height:100vh;background:#f6f8fb;padding:34px}
     .gs-shell{max-width:1100px;margin:0 auto}
     .gs-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
-    .gs-header h2{font-size:24px;font-weight:800;color:#1a1a2e;margin:0;font-family:'Inter','Plus Jakarta Sans',sans-serif}
-    .gs-btn-create{display:inline-flex;align-items:center;gap:6px;padding:12px 28px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:all .15s;box-shadow:0 2px 8px rgba(22,163,74,.25)}
-    .gs-btn-create:hover{background:#15803d;box-shadow:0 4px 12px rgba(22,163,74,.35)}
+    .gs-header h1,.gs-header h2{font-size:24px;font-weight:800;color:#1a1a2e;margin:0;font-family:'Inter','Plus Jakarta Sans',sans-serif}
+    .gs-btn-create{display:inline-flex;align-items:center;gap:6px;padding:12px 28px;background:var(--ex-green);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:all .15s;box-shadow:0 2px 8px rgba(76,175,80,.25)}
+    .gs-btn-create:hover{background:var(--ex-green-hover);box-shadow:0 4px 12px rgba(76,175,80,.35)}
     .gs-card{background:#fff;border-radius:14px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
     .gs-list-table{width:100%;border-collapse:collapse}
     .gs-list-table th{background:#fff;color:#1e293b;padding:16px 24px;text-align:left;font-size:15px;font-weight:700;border-bottom:2px solid #e5e7eb;font-family:'Inter','Plus Jakarta Sans',sans-serif}
@@ -1631,8 +1657,8 @@ document.addEventListener('DOMContentLoaded', function() {
     .gs-action-cell{display:inline-flex;gap:10px;justify-content:flex-end;align-items:center}
     .gs-btn-view{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#e5e7eb;color:#374151;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
     .gs-btn-view:hover{background:#d1d5db}
-    .gs-btn-delete{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#f97316;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
-    .gs-btn-delete:hover{background:#ea580c}
+    .gs-btn-delete{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:var(--ex-red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
+    .gs-btn-delete:hover{background:#b91c1c}
     .gs-scale-card{background:#fff;border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
     .gs-scale-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #f3f4f6}
     .gs-scale-name{font-size:16px;font-weight:700;color:#111827;font-family:'Inter','Plus Jakarta Sans',sans-serif}
@@ -1647,30 +1673,30 @@ document.addEventListener('DOMContentLoaded', function() {
     .gs-form-group label{display:block;font-size:14px;font-weight:600;color:#1e293b;margin-bottom:6px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
     .gs-form-group .required{color:#ef4444}
     .gs-form-input{width:100%;height:44px;border:1.5px solid #d1d5db;border-radius:6px;background:#fff;color:#1f2937;font-size:14px;font-weight:500;padding:0 14px;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:border-color .15s}
-    .gs-form-input:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 2px rgba(22,163,74,.12)}
+    .gs-form-input:focus{outline:none;border-color:var(--ex-green);box-shadow:0 0 0 3px rgba(76,175,80,.15)}
     .gs-form-input::placeholder{color:#9ca3af}
-    .gs-hint-italic{font-size:14px;font-weight:600;color:#5b7a2e;font-style:italic;margin:8px 0 16px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
-    .gs-hint-green{font-size:13px;color:#16a34a;font-style:italic;margin:12px 0 4px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
+    .gs-hint-italic{font-size:14px;font-weight:600;color:#64748b;font-style:italic;margin:8px 0 16px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
+    .gs-hint-green{font-size:13px;color:var(--ex-green-deep);font-style:italic;margin:12px 0 4px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
     .gs-grid-wrap{overflow-x:auto;margin-bottom:8px}
     .gs-grid-table{width:100%;border-collapse:collapse;min-width:650px}
     .gs-grid-table th{background:#f9fafb;color:#6b7280;padding:10px 14px;text-align:left;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid #e5e7eb;font-family:'Inter','Plus Jakarta Sans',sans-serif;white-space:nowrap}
     .gs-grid-table td{padding:8px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle;font-family:'Inter','Plus Jakarta Sans',sans-serif}
     .gs-grid-table td:first-child{color:#6b7280;font-weight:600;font-size:13px;text-align:center;width:40px}
     .gs-grid-input{width:100%;height:38px;border:1.5px solid #d1d5db;border-radius:6px;background:#fff;color:#1f2937;font-size:14px;font-weight:500;padding:0 12px;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:border-color .15s}
-    .gs-grid-input:focus{outline:none;border-color:#16a34a;box-shadow:0 0 0 2px rgba(22,163,74,.1)}
+    .gs-grid-input:focus{outline:none;border-color:var(--ex-green);box-shadow:0 0 0 2px rgba(76,175,80,.12)}
     .gs-grid-input.grade-input{background:#fff;border-color:#e2e8f0;color:#1e293b;font-weight:600}
     .gs-grid-input.pts-input{background:#fff;border-color:#e2e8f0;color:#1e293b;font-weight:600;text-align:center;width:70px}
     .gs-actions-cell{white-space:nowrap;display:flex;gap:6px;align-items:center}
-    .gs-btn-add{display:inline-flex;align-items:center;gap:3px;padding:6px 12px;background:#16a34a;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;white-space:nowrap;transition:background .15s}
-    .gs-btn-add:hover{background:#15803d}
+    .gs-btn-add{display:inline-flex;align-items:center;gap:3px;padding:6px 12px;background:var(--ex-green);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;white-space:nowrap;transition:background .15s}
+    .gs-btn-add:hover{background:var(--ex-green-hover)}
     .gs-btn-remove{display:inline-flex;align-items:center;gap:3px;padding:6px 12px;background:#ef4444;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;white-space:nowrap;transition:background .15s}
     .gs-btn-remove:hover{background:#dc2626}
     .gs-sample-toggle{display:inline-block;font-size:14px;font-weight:600;color:#1e293b;cursor:pointer;margin:8px 0 16px;font-family:'Inter','Plus Jakarta Sans',sans-serif;user-select:none}
-    .gs-sample-toggle:hover{color:#16a34a}
+    .gs-sample-toggle:hover{color:var(--ex-green)}
     .gs-sample-tabs{display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:16px}
     .gs-sample-tab{padding:10px 18px;font-size:14px;font-weight:600;color:#64748b;background:none;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:all .15s}
     .gs-sample-tab:hover{color:#1e293b}
-    .gs-sample-tab.active{color:#16a34a;border-bottom-color:#16a34a}
+    .gs-sample-tab.active{color:var(--ex-green);border-bottom-color:var(--ex-green)}
     .gs-sample-table{width:100%;border-collapse:collapse}
     .gs-sample-table th{background:#f8fafc;color:#374151;padding:12px 20px;text-align:left;font-size:14px;font-weight:700;border-bottom:2px solid #e5e7eb;font-family:'Inter','Plus Jakarta Sans',sans-serif}
     .gs-sample-table td{padding:12px 20px;border-bottom:1px solid #f1f5f9;color:#1f2937;font-size:14px;font-weight:500;font-family:'Inter','Plus Jakarta Sans',sans-serif}
@@ -1678,8 +1704,8 @@ document.addEventListener('DOMContentLoaded', function() {
     .gs-btn-row{display:flex;justify-content:flex-end;margin-top:16px;gap:12px}
     .gs-btn-autofill{display:inline-flex;align-items:center;gap:6px;padding:10px 22px;background:#1e293b;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s}
     .gs-btn-autofill:hover{background:#334155}
-    .gs-btn-save{display:inline-flex;align-items:center;gap:6px;padding:10px 28px;background:#16a34a;color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s}
-    .gs-btn-save:hover{background:#15803d}
+    .gs-btn-save{display:inline-flex;align-items:center;gap:6px;padding:10px 28px;background:var(--ex-green);color:#fff;border:none;border-radius:6px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s}
+    .gs-btn-save:hover{background:var(--ex-green-hover)}
     .gs-save-row{display:flex;justify-content:flex-end;margin-top:24px}
     .gs-hidden{display:none}
     .gs-empty{padding:48px 24px;text-align:center;color:#9ca3af;font-size:14px;font-family:'Inter','Plus Jakarta Sans',sans-serif}
@@ -1694,7 +1720,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <!-- ====== LIST VIEW ====== -->
         <div id="gsListView">
             <div class="gs-header">
-                <h2>Grading Systems</h2>
+                <h1>Grading Systems</h1>
                 <button class="gs-btn-create" onclick="gsShowForm()">+ Create Grading System</button>
             </div>
 
@@ -2088,7 +2114,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 .deleted-exams-wrap { padding: 30px 40px; max-width: 1100px; }
 .deleted-exams-title {
     font-size: 20px; font-weight: 700; color: #1e293b;
-    margin-bottom: 24px; padding-bottom: 16px;
+    margin: 0 0 24px; padding-bottom: 16px;
     border-bottom: 1px solid #e2e8f0;
 }
 .deleted-year-label {
@@ -2139,7 +2165,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 </style>
 
 <div class="deleted-exams-wrap">
-    <div class="deleted-exams-title">Deleted Exams</div>
+    <h1 class="deleted-exams-title">Deleted Assessments</h1>
 
     <label class="deleted-year-label">Select Academic Year</label>
     <select class="deleted-year-select" id="deletedYearSelect" onchange="window.location.href='?tab=deleted&year='+this.value">
@@ -2210,6 +2236,11 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 
 <div class="manage-exams-page">
     <div class="manage-exams-shell">
+
+        <div class="page-header">
+            <h1>Manage Assessments</h1>
+            <p>Track teacher submissions, publish results and close assessments for {{ selected_year }}.</p>
+        </div>
 
         <div class="year-filter-card">
             <label>Academic Year</label>

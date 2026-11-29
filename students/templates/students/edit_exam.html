@@ -40,11 +40,18 @@
         border-bottom: 1px solid var(--en-border);
     }
 
+    .edit-exam-card-header h1,
     .edit-exam-card-header h2 {
         margin: 0;
         font-size: 18px;
         font-weight: 700;
         color: var(--en-text);
+    }
+
+    .edit-exam-card-header p {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--en-text-muted);
     }
 
     .edit-exam-card-body {
@@ -75,11 +82,40 @@
         outline: none;
     }
 
+    /* Editable state uses the system green (#4CAF50), never the old lime. */
     .edit-exam-input.editable {
-        background: #f0fdf4;
+        background: rgba(76, 175, 80, 0.05);
         color: var(--en-text);
-        border-color: #84cc16;
-        box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.15);
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.15);
+    }
+
+    .edit-exam-input.invalid {
+        border-color: #dc2626;
+        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+    }
+
+    .edit-exam-field-error {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #dc2626;
+    }
+
+    .edit-exam-field-error.show {
+        display: flex;
+    }
+
+    .edit-exam-field-error.neutral {
+        color: var(--en-text-muted);
+        font-weight: 500;
+    }
+
+    .edit-exam-field-error.neutral i {
+        color: var(--en-text-muted);
     }
 
     .edit-exam-btn-row {
@@ -108,13 +144,18 @@
     }
 
     .edit-exam-btn.active {
-        background: #0ea5e9;
+        background: #2563eb;
         color: white;
-        border-color: #0ea5e9;
+        border-color: #2563eb;
     }
 
     .edit-exam-btn.active:hover {
-        background: #0284c7;
+        background: #1d4ed8;
+    }
+
+    .edit-exam-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
     }
 
     .edit-exam-btn i {
@@ -154,7 +195,7 @@
         position: fixed;
         top: 80px;
         right: 32px;
-        background: #22c55e;
+        background: #4CAF50;
         color: white;
         padding: 12px 20px;
         border-radius: 4px;
@@ -168,6 +209,45 @@
         animation: toastSlideIn 0.3s ease, toastFadeOut 0.3s ease 2.7s forwards;
     }
 
+    /* Inline flash banner for error / warning messages. The toast above only
+       covers success — without this, failed saves look like no-ops. */
+    .edit-exam-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 14px;
+        margin-bottom: 16px;
+        border: 1px solid;
+        border-radius: 4px;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.45;
+    }
+
+    .edit-exam-alert i {
+        font-size: 16px;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+
+    .edit-exam-alert-error {
+        background: #fef2f2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+
+    .edit-exam-alert-warning {
+        background: #fffbeb;
+        border-color: #fcd34d;
+        color: #92400e;
+    }
+
+    .edit-exam-alert-info {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+    }
+
     @keyframes toastSlideIn {
         from { transform: translateX(100px); opacity: 0; }
         to { transform: translateX(0); opacity: 1; }
@@ -177,27 +257,79 @@
         from { transform: translateX(0); opacity: 1; }
         to { transform: translateX(100px); opacity: 0; }
     }
+
+    /* ── Mobile ─────────────────────────────────────────────── */
+    @media (max-width: 640px) {
+        .edit-exam-page {
+            padding: 16px;
+        }
+
+        .edit-exam-card-header {
+            padding: 16px;
+        }
+
+        .edit-exam-card-body {
+            padding: 16px;
+        }
+
+        .edit-exam-btn-row .edit-exam-btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .edit-exam-toast {
+            right: 16px;
+            left: 16px;
+            top: 72px;
+            justify-content: center;
+        }
+    }
 </style>
 
 <div class="edit-exam-page">
     <div class="edit-exam-card">
         <div class="edit-exam-card-header">
-            <h2>Edit Exam</h2>
+            <h1>Edit Assessment</h1>
+            <p>Rename an assessment. Marks, remarks and results follow the new name automatically.</p>
         </div>
         <div class="edit-exam-card-body">
-            <form method="POST" id="editExamForm">
+            {% if messages %}
+            {% for message in messages %}
+            {% if message.tags != 'success' %}
+            <div class="edit-exam-alert {% if message.tags == 'error' %}edit-exam-alert-error{% elif message.tags == 'warning' %}edit-exam-alert-warning{% else %}edit-exam-alert-info{% endif %}" role="alert">
+                {% if message.tags == 'error' %}
+                <i class="ph ph-x-circle"></i>
+                {% elif message.tags == 'warning' %}
+                <i class="ph ph-warning"></i>
+                {% else %}
+                <i class="ph ph-info"></i>
+                {% endif %}
+                <span>{{ message }}</span>
+            </div>
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            <form method="POST" id="editExamForm" novalidate>
                 {% csrf_token %}
                 <input type="hidden" name="exam_id" value="{{ exam.id }}">
 
-                <label class="edit-exam-label">Exam Name</label>
+                <label class="edit-exam-label" for="examNameInput">Exam Name</label>
                 <input
                     type="text"
                     name="exam_name"
                     class="edit-exam-input"
                     value="{{ exam.name }}"
                     required
+                    maxlength="150"
                     id="examNameInput"
+                    autocomplete="off"
                 >
+
+                <p class="edit-exam-field-error" id="examNameError">
+                    <i class="ph ph-warning"></i>
+                    <span id="examNameErrorText">Enter a name for the assessment.</span>
+                </p>
 
                 <div class="edit-exam-btn-row">
                     <button type="submit" class="edit-exam-btn" id="updateBtn">
@@ -235,8 +367,30 @@ document.addEventListener('DOMContentLoaded', function() {
     const input = document.getElementById('examNameInput');
     const updateBtn = document.getElementById('updateBtn');
     const form = document.getElementById('editExamForm');
+    const fieldError = document.getElementById('examNameError');
+    const fieldErrorText = document.getElementById('examNameErrorText');
     const originalName = input.value;
     let isEditing = false;
+
+    function showFieldError(text, neutral) {
+        fieldErrorText.textContent = text;
+        fieldError.classList.toggle('neutral', !!neutral);
+        fieldError.classList.add('show');
+        input.classList.toggle('invalid', !neutral);
+    }
+
+    function clearFieldError() {
+        fieldError.classList.remove('show');
+        input.classList.remove('invalid');
+    }
+
+    function resetToReadonly() {
+        isEditing = false;
+        input.setAttribute('readonly', true);
+        input.classList.remove('editable');
+        updateBtn.classList.remove('active');
+        updateBtn.innerHTML = '<i class="ph ph-pencil-simple"></i> Update Name';
+    }
 
     // Start in disabled state
     input.setAttribute('readonly', true);
@@ -247,23 +401,43 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!isEditing) {
             // Enable editing
             isEditing = true;
+            clearFieldError();
             input.removeAttribute('readonly');
             input.classList.add('editable');
             updateBtn.classList.add('active');
-            updateBtn.innerHTML = '<i class="ph ph-check-circle"></i> Update';
+            updateBtn.innerHTML = '<i class="ph ph-check-circle"></i> Save Changes';
             input.focus();
-        } else {
-            // Submit form if name changed
-            if (input.value.trim() && input.value !== originalName) {
-                form.submit();
-            } else if (input.value === originalName) {
-                // No change, go back to disabled state
-                isEditing = false;
-                input.setAttribute('readonly', true);
-                input.classList.remove('editable');
-                updateBtn.classList.remove('active');
-                updateBtn.innerHTML = '<i class="ph ph-pencil-simple"></i> Update Name';
-            }
+            input.select();
+            return;
+        }
+
+        // Submitting — validate first so a blank / unchanged name never
+        // silently does nothing (the old code just fell through).
+        const value = input.value.replace(/\s+/g, ' ').trim();
+
+        if (!value) {
+            showFieldError('Assessment name cannot be empty.', false);
+            input.focus();
+            return;
+        }
+
+        if (value === originalName.replace(/\s+/g, ' ').trim()) {
+            showFieldError('No changes to save.', true);
+            input.focus();
+            return;
+        }
+
+        clearFieldError();
+        input.value = value;   // send the normalized name
+        updateBtn.disabled = true;
+        updateBtn.innerHTML = '<i class="ph ph-circle-notch"></i> Saving…';
+        form.submit();
+    });
+
+    // Clear the inline error as soon as the user types a valid name.
+    input.addEventListener('input', function() {
+        if (input.value.replace(/\s+/g, ' ').trim()) {
+            clearFieldError();
         }
     });
 

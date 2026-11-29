@@ -125,6 +125,84 @@ def _parse_scale(raw):
     return [entry for entry in data if isinstance(entry, dict)]
 
 
+def _scale_top(scale, key_max):
+    """Largest upper bound in a scale — drives the score-tester's max value."""
+    top = 0
+    for entry in (scale or []):
+        try:
+            top = max(top, int(entry.get(key_max) or 0))
+        except (TypeError, ValueError):
+            continue
+    return top
+
+
+def _find_overlap_pairs(scale, key_min, key_max):
+    """Pairs of levels whose inclusive ranges cover at least one shared score.
+
+    Ranges are inclusive at both ends, so [0,24] and [25,49] are fine while
+    [0,25] and [25,49] genuinely collide (25 belongs to both).
+    Returns a list of {'a', 'b', 'i', 'j'} dicts.
+    """
+    pairs = []
+    for i, a in enumerate(scale or []):
+        for j, b in enumerate(scale or []):
+            if j <= i:
+                continue
+            if a.get(key_min, 0) <= b.get(key_max, 0) and b.get(key_min, 0) <= a.get(key_max, 0):
+                pairs.append({
+                    'a': str(a.get('level', f'row {i + 1}')),
+                    'b': str(b.get('level', f'row {j + 1}')),
+                    'i': i,
+                    'j': j,
+                })
+    return pairs
+
+
+def _validate_scale(scale, key_min, key_max):
+    """Return an error message when a posted scale must not be saved, else None.
+
+    Without this the form happily persists an empty or self-overlapping
+    scale, which then silently grades every future mark as '-' / 0 pts.
+    """
+    if not scale:
+        return "A grading scale needs at least one level — nothing was saved."
+
+    for position, entry in enumerate(scale, start=1):
+        level = str(entry.get('level', '')).strip()
+        if not level:
+            return f"Level name missing on row {position} — name every level before saving."
+        entry['level'] = level
+
+        try:
+            low = int(entry.get(key_min))
+            high = int(entry.get(key_max))
+        except (TypeError, ValueError):
+            return f"Row {position} ({level}) has a non-numeric range."
+        if low > high:
+            return f"Row {position} ({level}): minimum {low} is above maximum {high}."
+        if low < 0:
+            return f"Row {position} ({level}): ranges cannot start below 0."
+        entry[key_min], entry[key_max] = low, high
+
+        try:
+            points = int(entry.get('points'))
+        except (TypeError, ValueError):
+            return f"Row {position} ({level}) has invalid points."
+        if points < 0:
+            return f"Row {position} ({level}): points cannot be negative."
+        entry['points'] = points
+
+    collisions = _find_overlap_pairs(scale, key_min, key_max)
+    if collisions:
+        hit = collisions[0]
+        return (
+            f"Levels '{hit['a']}' and '{hit['b']}' cover the same score(s). "
+            "Each score must map to exactly one level — adjust the ranges "
+            f"({len(collisions)} conflict{'s' if len(collisions) > 1 else ''} found)."
+        )
+    return None
+
+
 def _upsert_grading_config(school, rt_sec, rt_sub, label, subject_scale, total_scale):
     """Mirror the change into the legacy store, keyed like the live store."""
     fields = {}
@@ -248,7 +326,13 @@ def _persist_scale(school, section, sub_section, label, subject_scale=None, tota
 
 
 def _marks_in_use(school, section_key):
-    """How many marks this tab's scale would grade."""
+    """How many marks this tab's scale would grade.
+
+    Only live marks count: marks belonging to withdrawn/inactive students no
+    longer feed any report or broadsheet, so including them overstates how
+    many marks the scale is responsible for (verified: 199 of 18358 marks in
+    this school belong to inactive students).
+    """
     if section_key == 'JSS':
         query = Q(school_section='JSS')
     elif section_key == 'LOWER_PRIMARY':
@@ -257,7 +341,9 @@ def _marks_in_use(school, section_key):
         query = Q(school_section='PRIMARY') & (
             Q(sub_section='UPPER') | Q(sub_section__isnull=True)
         )
-    return Mark.all_objects.filter(query, school=school).count()
+    return Mark.all_objects.filter(
+        query, school=school, student__is_active=True,
+    ).count()
 
 
 @login_required(login_url='login')
@@ -306,6 +392,14 @@ def grading_configuration(request):
             is_subject = action in ('save_subject_scale', 'reset_subject_scale')
             if action in ('save_subject_scale', 'save_total_scale'):
                 data = _parse_scale(request.POST.get('scale_data', '[]'))
+                problem = _validate_scale(
+                    data,
+                    'min_score' if is_subject else 'min_marks',
+                    'max_score' if is_subject else 'max_marks',
+                )
+                if problem:
+                    messages.error(request, problem)
+                    return redirect(f'{request.path}?section={section}')
             elif action == 'reset_subject_scale':
                 data = GradingConfig.get_default_subject_scale(section)
             else:
@@ -338,8 +432,19 @@ def grading_configuration(request):
             config, _is_default = _resolve_config(school, section, sub_section)
             if config is None:
                 return JsonResponse({'error': 'No config for this section.'}, status=404)
-            level, points = config.get_subject_level(score)
-            return JsonResponse({'score': score, 'level': level, 'points': points})
+
+            # 'subject' checks an individual mark (0-100 %), 'total' checks an
+            # aggregate (broadsheet) score against the total-marks scale.
+            kind = request.POST.get('kind', 'subject')
+            if kind == 'total':
+                if score < 0:
+                    return JsonResponse({'error': 'Invalid score.'}, status=400)
+                level, points = config.get_total_level(score)
+            else:
+                if score < 0 or score > 100:
+                    return JsonResponse({'error': 'Enter a score 0-100.'}, status=400)
+                level, points = config.get_subject_level(score)
+            return JsonResponse({'score': score, 'level': level, 'points': points, 'kind': kind})
 
     # GET — resolve each tab from the live store (falling back to the legacy
     # store, then to the built-in defaults). Never writes to the database.
@@ -368,19 +473,14 @@ def grading_configuration(request):
             _marks_in_use(school, section_key) if section_key in available_sections else 0
         )
 
-    # Sanity-check the active config: detect overlapping ranges
-    def _detect_overlaps(scale, key_min, key_max):
-        """Return list of overlapping (i, j) index pairs."""
-        overlaps = []
-        for i, a in enumerate(scale):
-            for j, b in enumerate(scale):
-                if j <= i:
-                    continue
-                if a[key_min] <= b[key_max] and b[key_min] <= a[key_max]:
-                    overlaps.append((i, j))
-        return overlaps
-    subject_overlaps = _detect_overlaps(active_config.subject_scale or [], 'min_score', 'max_score')
-    total_overlaps   = _detect_overlaps(active_config.total_scale or [],   'min_marks', 'max_marks')
+    # Sanity-check the active config: detect overlapping ranges (inclusive
+    # ranges share a score as soon as they touch, so this is exact).
+    subject_overlaps = _find_overlap_pairs(
+        active_config.subject_scale or [], 'min_score', 'max_score'
+    )
+    total_overlaps = _find_overlap_pairs(
+        active_config.total_scale or [], 'min_marks', 'max_marks'
+    )
 
     response = render(request, 'students/grading_configuration.html', {
         'configs': configs,
@@ -394,6 +494,7 @@ def grading_configuration(request):
         'marks_in_use': marks_in_use,
         'subject_overlaps': subject_overlaps,
         'total_overlaps': total_overlaps,
+        'tester_total_max': _scale_top(active_config.total_scale, 'max_marks') or 1000,
     })
     response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response

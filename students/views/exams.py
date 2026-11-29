@@ -769,7 +769,12 @@ def manage_exams(request):
     Uses the existing Manage Exams sidebar item. No extra sidebar link needed.
     """
     current_year = datetime.date.today().year
-    active_tab = request.GET.get('tab', 'manage')
+    # Only four tabs exist. Anything else (hand-typed or stale bookmarked
+    # ?tab=...) falls back to the list instead of leaking into the
+    # per-tab form-recovery logic below.
+    active_tab = request.GET.get('tab', 'manage') or 'manage'
+    if active_tab not in ('manage', 'create', 'grading', 'deleted'):
+        active_tab = 'manage'
 
     from ..models import Grade
 
@@ -975,7 +980,6 @@ def manage_exams(request):
                 from .students_mgmt import invalidate_score_sheet_caches
                 invalidate_score_sheet_caches(school.pk)
 
-            if created_count:
                 request.session.pop('create_prefill', None)
                 msg = f"Assessment created for: {', '.join(created_sections)}."
                 if skipped_count:
@@ -1184,34 +1188,34 @@ def manage_exams(request):
             if not config_id:
                 messages.error(request, "Grading system not found.")
                 return redirect(reverse('manage_exams') + '?tab=grading')
-            if config_id:
-                from ..models import GradingAssignment, GradingScale
-                from .grading_engine import (
-                    refresh_school_grading,
-                    track_assignment_keys,
-                )
-                from .helpers import (
-                    invalidate_school_grade_caches,
-                    regrade_exam_summaries_for_school,
-                    regrade_marks_for_school,
-                )
-                assignment = GradingAssignment.objects.filter(school=school, id=config_id).first()
-                if assignment:
-                    scale = assignment.grading_scale
-                    del_section = assignment.school_section
-                    # Register the key first: once the row is gone nothing can
-                    # reconstruct it, so it would stay in Redis for 24h.
-                    track_assignment_keys([assignment])
-                    assignment.delete()
-                    if not scale.assignments.exists():
-                        scale.delete()
-                    refresh_school_grading(school)
-                    invalidate_school_grade_caches(school.pk)
-                    regrade_marks_for_school(school, section=del_section)
-                    regrade_exam_summaries_for_school(school)
-                    messages.success(request, "Grading system deleted.")
-                else:
-                    messages.error(request, "Grading system not found.")
+
+            from ..models import GradingAssignment, GradingScale
+            from .grading_engine import (
+                refresh_school_grading,
+                track_assignment_keys,
+            )
+            from .helpers import (
+                invalidate_school_grade_caches,
+                regrade_exam_summaries_for_school,
+                regrade_marks_for_school,
+            )
+            assignment = GradingAssignment.objects.filter(school=school, id=config_id).first()
+            if assignment:
+                scale = assignment.grading_scale
+                del_section = assignment.school_section
+                # Register the key first: once the row is gone nothing can
+                # reconstruct it, so it would stay in Redis for 24h.
+                track_assignment_keys([assignment])
+                assignment.delete()
+                if not scale.assignments.exists():
+                    scale.delete()
+                refresh_school_grading(school)
+                invalidate_school_grade_caches(school.pk)
+                regrade_marks_for_school(school, section=del_section)
+                regrade_exam_summaries_for_school(school)
+                messages.success(request, "Grading system deleted.")
+            else:
+                messages.error(request, "Grading system not found.")
             return redirect(reverse('manage_exams') + '?tab=grading')
 
         if action_type == "toggle_status":
@@ -1305,7 +1309,10 @@ def manage_exams(request):
             from ..security.protection import backup_marks_before_delete
 
             with transaction.atomic():
-                affected_classes = set()
+                # (class, year, term, assessment) cache keys to evict once the
+                # transaction commits — a merged multi-exam delete must key each
+                # sibling's own year/term/name, never the primary exam's.
+                affected_cache_keys = set()
 
                 if delete_class:
                     # ── PER-CLASS DELETE ──────────────────────────────────
@@ -1347,7 +1354,9 @@ def manage_exams(request):
                             ) for m in exam_marks
                         ], batch_size=250)
 
-                    affected_classes.add(delete_class)
+                    affected_cache_keys.add(
+                        (delete_class, exam.year, exam.term, exam.name)
+                    )
 
                     Mark.all_objects.filter(**base_mark_q).delete()
                     MarkSubmission.all_objects.filter(**base_sub_q).delete()
@@ -1453,14 +1462,15 @@ def manage_exams(request):
                         ex.deleted_by = request.user
                         ex.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
 
-                        affected_classes.update(
-                            MarkSubmission.all_objects.filter(
-                                school=school, exam_name=ex.name,
-                                term=ex.term, year=ex.year,
-                                school_section=ex.school_section,
-                                sub_section=ex.sub_section,
-                            ).values_list('class_name', flat=True)
-                        )
+                        for _cls in MarkSubmission.all_objects.filter(
+                            school=school, exam_name=ex.name,
+                            term=ex.term, year=ex.year,
+                            school_section=ex.school_section,
+                            sub_section=ex.sub_section,
+                        ).values_list('class_name', flat=True):
+                            affected_cache_keys.add(
+                                (_cls, ex.year, ex.term, ex.name)
+                            )
 
                         Mark.all_objects.filter(
                             school=school, exam_type=ex.name,
@@ -1498,10 +1508,10 @@ def manage_exams(request):
             from .students_mgmt import invalidate_score_sheet_caches
             invalidate_score_sheet_caches(school.pk)
 
-            for cls in affected_classes:
+            for cls, cache_year, cache_term, cache_name in affected_cache_keys:
                 invalidate_report_caches(
                     school.pk, cls, '',
-                    exam.year, exam.term, exam.name,
+                    cache_year, cache_term, cache_name,
                 )
 
             post_sub = request.POST.get("sub", "").strip().upper()
@@ -1543,7 +1553,16 @@ def manage_exams(request):
             restored_count = 0
             restored_classes = set()
             for backup in backups:
-                restored_count += backup.restore()
+                # Scope the restore to THIS assessment: the reason string only
+                # carries the name, so a same-named exam from another term/year
+                # (or the other Primary sub-section) must stay untouched.
+                restored_count += backup.restore(
+                    term=exam.term,
+                    year=exam.year,
+                    exam_type=exam.name,
+                    school_section=exam.school_section,
+                    sub_section=exam.sub_section or None,
+                )
                 # Parse class name from per-class backup reasons:
                 # "delete_exam: exam 'X' class 'Y' deleted"
                 reason = backup.snapshot_reason or ''
@@ -1579,6 +1598,7 @@ def manage_exams(request):
             withdraw_exam_id = _safe_id(request.POST.get("withdraw_exam_id"))
             withdraw_class = request.POST.get("withdraw_class_name", "").strip()
             if not withdraw_exam_id:
+                messages.error(request, "Missing or invalid assessment ID.")
                 post_year = request.POST.get('year') or request.GET.get('year')
                 redirect_url = reverse('manage_exams') + f'?tab=manage&year={post_year}' if post_year else reverse('manage_exams') + '?tab=manage'
                 return redirect(redirect_url)
@@ -1801,6 +1821,14 @@ def manage_exams(request):
             if sub.status in sub_counts[key]:
                 sub_counts[key][sub.status] += 1
 
+        # Bucket the year's submissions once by (normalized name, term,
+        # section). The per-exam walk below reads its own slice instead of
+        # rescanning every submission for every exam.
+        subs_by_key = {}
+        for sub in year_submissions:
+            bucket_key = (sub_normalized_names[sub.id], sub.term, sub.school_section)
+            subs_by_key.setdefault(bucket_key, []).append(sub)
+
         total_subjects_by_class = {}
         for row in SubjectAssignment.all_objects.filter(school=school, is_active=True).values('class_name', 'school_section').annotate(cnt=Count('id')):
             total_subjects_by_class[(row['class_name'], row['school_section'])] = row['cnt']
@@ -1824,6 +1852,11 @@ def manage_exams(request):
                 return 'Pending Publishing'
             return 'In Progress'
 
+        # Every grade in the school, fetched once. The per-exam lookup below
+        # filters this list in Python instead of running a fresh Grade query
+        # for each exam (N+1).
+        school_grades = list(Grade.all_objects.filter(school=school).order_by('order'))
+
         for exam in all_year_exams:
             term_key = exam.term
             if term_key not in exam_list_by_term:
@@ -1834,12 +1867,11 @@ def manage_exams(request):
 
             classes_seen = set()
             class_rows = []
-            for sub in year_submissions:
-                if sub_normalized_names[sub.id] != exam_normalized_names[exam.id] or sub.term != exam.term:
-                    continue
-                # Section-aware matching: submissions must belong to the same section as the exam
-                if sub.school_section != exam.school_section:
-                    continue
+            # Name / term / section already match by construction of the key.
+            exam_subs = subs_by_key.get(
+                (exam_normalized_names[exam.id], exam.term, exam.school_section), ()
+            )
+            for sub in exam_subs:
                 # For PRIMARY exams, also match sub_section (LOWER=Grade 1-3, UPPER=Grade 4-6)
                 if exam.school_section == 'PRIMARY' and exam.sub_section:
                     grade_num = re.search(r'\d+', sub.class_name)
@@ -1885,15 +1917,14 @@ def manage_exams(request):
             # submissions yet so every class assigned to this exam section
             # is always visible — even when some classes already have work.
             # Respect exam.classes: only show grades the exam actually covers.
-            grade_qs = Grade.all_objects.filter(
-                school=school,
-                school_section=exam.school_section,
-            )
-            if exam.sub_section:
-                grade_qs = grade_qs.filter(sub_section=exam.sub_section)
-            if exam.classes:
-                grade_qs = grade_qs.filter(name__in=exam.classes)
-            for g in grade_qs.order_by('order'):
+            exam_class_names = set(exam.classes or [])
+            for g in school_grades:
+                if g.school_section != exam.school_section:
+                    continue
+                if exam.sub_section and g.sub_section != exam.sub_section:
+                    continue
+                if exam_class_names and g.name not in exam_class_names:
+                    continue
                 if g.name not in classes_seen:
                     class_rows.append({
                         'class_name': g.name,
@@ -2358,16 +2389,45 @@ def analyse_exam(request):
     if class_name_filter:
         summaries = summaries.filter(student__class_name=class_name_filter)
 
+    from django.db.models import Q
+
+    def _scope_to_section(qs, sec, sub):
+        """Restrict a section-scoped queryset to this assessment's sub-section.
+
+        The same assessment name runs in every section within the same term,
+        and for PRIMARY in both sub-sections too (verified in live data:
+        'Opener Exam' Term 3 has JSS + UPPER + LOWER summaries). Only rows
+        explicitly marked as the OTHER sub-section are dropped, so legacy
+        NULL rows still count — this narrows a scope, it never empties one.
+        """
+        qs = qs.filter(school_section=sec)
+        if sub:
+            qs = qs.filter(
+                Q(sub_section=sub) | Q(sub_section__isnull=True) | Q(sub_section='')
+            )
+        return qs
+
     if class_name_filter:
-        detected_section = summaries.values_list('school_section', flat=True).distinct()
-        detected_sub = summaries.values_list('sub_section', flat=True).distinct()
+        # Deterministic: values_list(...).distinct() carries no ordering, so
+        # the old [0] pick was arbitrary whenever a class had summaries in
+        # more than one section. Prefer the exam's own section, else A-Z.
+        detected_section = sorted({
+            s for s in summaries.values_list('school_section', flat=True).distinct() if s
+        })
+        detected_sub = sorted({
+            s for s in summaries.values_list('sub_section', flat=True).distinct() if s
+        })
         if detected_section:
-            section = detected_section[0]
+            section = exam.school_section if exam.school_section in detected_section else detected_section[0]
         if detected_sub:
-            sub_section_filtered = [s for s in detected_sub if s]
-            sub_section = sub_section_filtered[0] if sub_section_filtered else None
+            sub_section = exam.sub_section if exam.sub_section in detected_sub else detected_sub[0]
 
     breakdown_levels = PRIMARY_ORDERED_LEVELS if section == 'PRIMARY' else ORDERED_LEVELS
+
+    # From here on every summary/mark read is scoped to this assessment's
+    # section + sub-section, so a Grade 1-3 paper can never pick up the
+    # same-named Grade 4-6 (or JSS) results.
+    summaries = _scope_to_section(summaries, section, sub_section)
     from .grading_engine import prefetch_school_grading, get_grading_scale
     prefetch_school_grading(school)
     grading_scale_obj = get_grading_scale(school.pk, section, sub_section, subject_id=None)
@@ -2379,7 +2439,7 @@ def analyse_exam(request):
 
     snapshot_ctx = build_analysis_from_snapshot(
         school, exam, class_name=class_name_filter or None, section=section,
-        breakdown_levels=breakdown_levels,
+        breakdown_levels=breakdown_levels, sub_section=sub_section,
     )
     if snapshot_ctx:
         streams = snapshot_ctx['streams']
@@ -2416,6 +2476,12 @@ def analyse_exam(request):
             exam_type=exam.name,
             school_section=section,
         ).select_related('subject', 'student')
+        if sub_section:
+            all_marks = all_marks.filter(
+                Q(sub_section=sub_section)
+                | Q(sub_section__isnull=True)
+                | Q(sub_section='')
+            )
 
         subject_perf = {}
         for mark in all_marks:
@@ -2507,9 +2573,11 @@ def analyse_exam(request):
     TERM_ORDER = {'Term 1': 1, 'Term 2': 2, 'Term 3': 3}
     current_term_num = TERM_ORDER.get(exam.term, 0)
 
-    other_exams = Exam.all_objects.filter(
-        school=school, year=exam.year, is_deleted=False,
-        school_section=section,
+    other_exams = _scope_to_section(
+        Exam.all_objects.filter(
+            school=school, year=exam.year, is_deleted=False,
+        ),
+        section, sub_section,
     ).exclude(id=exam.id).order_by('term', 'name')
 
     # Filter other exams to only those with marks for the current grade
@@ -2540,9 +2608,11 @@ def analyse_exam(request):
 
     # Fallback: if no previous exam found in same year, look at previous year
     if not other_exams.exists():
-        prev_year_exams = Exam.all_objects.filter(
-            school=school, year=exam.year - 1, is_deleted=False,
-            school_section=section,
+        prev_year_exams = _scope_to_section(
+            Exam.all_objects.filter(
+                school=school, year=exam.year - 1, is_deleted=False,
+            ),
+            section, sub_section,
         ).order_by('term', 'name')
         if class_name_filter:
             prev_year_complete_ids = []
@@ -2585,6 +2655,7 @@ def analyse_exam(request):
             prev_exam = sorted(exams_after, key=lambda e: (TERM_ORDER.get(e.term, 0), e.name))[0]
     prev_mean_marks = 0
     prev_mean_points = 0
+    prev_total_count = 0
     if prev_exam:
         prev_marks_filter = {
             'student__school': school,
@@ -2596,6 +2667,12 @@ def analyse_exam(request):
         if class_name_filter:
             prev_marks_filter['student__class_name'] = class_name_filter
         prev_all_marks = Mark.all_objects.filter(**prev_marks_filter)
+        if sub_section:
+            prev_all_marks = prev_all_marks.filter(
+                Q(sub_section=sub_section)
+                | Q(sub_section__isnull=True)
+                | Q(sub_section='')
+            )
 
         prev_total_pts = 0
         prev_total_marks_sum = 0
@@ -2616,8 +2693,11 @@ def analyse_exam(request):
             prev_mean_marks = round(prev_total_marks_sum / prev_total_count, 1)
             prev_mean_points = round(prev_total_pts / prev_total_count, 4)
 
-    mm_change = round(overall_mean_marks - prev_mean_marks, 2) if prev_exam else 0
-    mp_change = round(overall_mean_points - prev_mean_points, 4) if prev_exam else 0
+    # A previous exam with no comparable marks is not a baseline: showing a
+    # green "+181.6" against an implied 0.0 used to be pure noise.
+    has_prev_data = bool(prev_exam) and prev_total_count > 0
+    mm_change = round(overall_mean_marks - prev_mean_marks, 2) if has_prev_data else 0
+    mp_change = round(overall_mean_points - prev_mean_points, 4) if has_prev_data else 0
 
     # Compute subject-level change against previous exam
     prev_subject_perf = {}
@@ -2765,9 +2845,11 @@ def analyse_exam(request):
         .values_list('class_name', flat=True).distinct().order_by('class_name')
     )
 
-    all_exams_for_school = Exam.all_objects.filter(
-        school=school, year=exam.year, is_deleted=False,
-        school_section=section,
+    all_exams_for_school = _scope_to_section(
+        Exam.all_objects.filter(
+            school=school, year=exam.year, is_deleted=False,
+        ),
+        section, sub_section,
     ).order_by('-year', '-term', 'name')
 
     # Only show exams that have published submissions or actual marks for the current grade
@@ -2822,9 +2904,11 @@ def analyse_exam(request):
         })
 
     # Performance over time: collect all exams for same grade across years
-    pot_exams = Exam.all_objects.filter(
-        school=school, is_deleted=False,
-        school_section=section,
+    pot_exams = _scope_to_section(
+        Exam.all_objects.filter(
+            school=school, is_deleted=False,
+        ),
+        section, sub_section,
     ).order_by('year', 'term', 'name')
 
     # Deduplicate P-O-T by exam name to avoid same-named exams in different sections
@@ -2838,6 +2922,7 @@ def analyse_exam(request):
         pe_summaries = ExamSummary.all_objects.filter(
             school=school, exam_name=pe.name, term=pe.term, year=pe.year,
         )
+        pe_summaries = _scope_to_section(pe_summaries, section, sub_section)
         if class_name_filter:
             pe_summaries = pe_summaries.filter(student__class_name=class_name_filter)
         if pe_summaries.exists():
@@ -2851,6 +2936,7 @@ def analyse_exam(request):
         pot_summaries = ExamSummary.all_objects.filter(
             school=school, exam_name=pot_exam.name, term=pot_exam.term, year=pot_exam.year,
         )
+        pot_summaries = _scope_to_section(pot_summaries, section, sub_section)
         if class_name_filter:
             pot_summaries = pot_summaries.filter(student__class_name=class_name_filter)
 
@@ -2868,6 +2954,12 @@ def analyse_exam(request):
             exam_type=pot_exam.name,
             school_section=section,
         )
+        if sub_section:
+            pot_all_marks = pot_all_marks.filter(
+                Q(sub_section=sub_section)
+                | Q(sub_section__isnull=True)
+                | Q(sub_section='')
+            )
 
         for s in streams:
             s_ids = pot_summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
@@ -2890,6 +2982,8 @@ def analyse_exam(request):
         'overall_mean_marks': overall_mean_marks,
         'mm_change': mm_change,
         'mp_change': mp_change,
+        'has_prev_data': has_prev_data,
+        'prev_exam': prev_exam,
         'overall_plv': overall_plv,
         'overall_plv_label': PLV_LABELS.get(overall_plv, overall_plv),
         'grade_breakdown': grade_breakdown,

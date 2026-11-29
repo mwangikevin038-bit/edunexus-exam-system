@@ -79,11 +79,11 @@
     }
     .custom-dropdown-btn:focus {
         outline: none;
-        border-color: #22c55e;
-        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
     }
     .custom-dropdown-btn i {
-        color: #22c55e;
+        color: #4CAF50;
         font-size: 14px;
         flex-shrink: 0;
     }
@@ -145,8 +145,8 @@
     }
     .analysis-select:focus {
         outline: none;
-        border-color: #22c55e;
-        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
     }
 
     .analysis-summary-card {
@@ -178,15 +178,16 @@
         align-items: center;
         gap: 6px;
         padding: 8px 18px;
-        background: #16a34a;
+        background: #4CAF50;
         color: #fff;
         border: none;
         border-radius: 6px;
         font-size: 13px;
         font-weight: 600;
         cursor: pointer;
+        transition: background 0.15s ease;
     }
-    .analysis-downloads-btn:hover { background: #15803d; }
+    .analysis-downloads-btn:hover { background: #43A047; }
 
     .analysis-tabs {
         display: flex;
@@ -205,24 +206,25 @@
         text-decoration: none;
     }
     .analysis-tab.active {
-        color: #16a34a;
-        border-bottom-color: #16a34a;
+        color: #4CAF50;
+        border-bottom-color: #4CAF50;
     }
 
     .mean-grade-box {
-        background: #fef3c7;
+        background: rgba(76, 175, 80, 0.10);
+        border: 1px solid rgba(76, 175, 80, 0.35);
         border-radius: 8px;
         padding: 20px 24px;
         margin-bottom: 24px;
     }
     .mean-grade-box .mg-label {
         font-size: 13px;
-        color: #92400e;
+        color: #2e6b31;
         font-weight: 600;
     }
     .mean-grade-box .mg-exam {
         font-size: 13px;
-        color: #92400e;
+        color: #2e6b31;
         float: right;
     }
     .mean-grade-box .mg-value {
@@ -258,42 +260,31 @@
         font-size: 14px;
         font-weight: 700;
         color: #0f172a;
-        margin-bottom: 12px;
-    }
-    .compare-radio-group {
-        display: flex;
-        gap: 12px;
-        margin-bottom: 16px;
-    }
-    .compare-radio {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 18px;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 600;
-        color: #374151;
-        background: #fff;
-    }
-    .compare-radio input[type="radio"] {
-        accent-color: #16a34a;
-        width: 16px;
-        height: 16px;
-    }
-    .compare-radio.selected {
-        border-color: #16a34a;
-        background: #f0fdf4;
-    }
-
-    .comparison-exam-label {
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
         margin-bottom: 8px;
     }
+
+    /* Read-only baseline chip: shows the exam the trend figures compare
+       against (the old radio buttons + dropdown were decorative only). */
+    .comparison-baseline {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 13px;
+        color: #374151;
+        line-height: 1.45;
+    }
+    .comparison-baseline i {
+        color: #4CAF50;
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+    .comparison-baseline strong { color: #0f172a; }
+    .comparison-baseline.none { color: #6b7280; }
+    .comparison-baseline.none i { color: #9ca3af; }
 
     .summary-cards-container {
         display: flex;
@@ -337,7 +328,7 @@
         font-weight: 600;
     }
     .trend-negative { color: #ea4335; }
-    .trend-positive { color: #34a853; }
+    .trend-positive { color: #4CAF50; }
 
     .subject-perf-section { margin-bottom: 32px; }
     .subject-perf-section h2 {
@@ -381,7 +372,7 @@
         gap: 4px;
         font-weight: 600;
     }
-    .trend-positive { color: #34a853; }
+    .trend-positive { color: #4CAF50; }
     .trend-negative { color: #ea4335; }
     .trend-neutral { color: #94a3b8; }
 
@@ -493,16 +484,13 @@
         .analysis-tab{padding:10px 16px!important;font-size:.8rem!important;white-space:nowrap!important;border-bottom:2px solid transparent!important;margin-bottom:-2px!important}
         .analysis-tab.active{color:#1b5e20!important;border-bottom-color:#4CAF50!important}
         .analysis-row{grid-template-columns:1fr!important;gap:16px!important;margin-bottom:16px!important}
-        .mean-grade-box{padding:18px!important;border-radius:16px!important;margin-bottom:16px!important;background:linear-gradient(135deg,#fef3c7,#fde68a)!important;border:none!important}
-        .mean-grade-box .mg-label{font-size:.8rem!important;color:#92400e!important}
+        .mean-grade-box{padding:18px!important;border-radius:16px!important;margin-bottom:16px!important;background:rgba(76,175,80,0.10)!important;border:1px solid rgba(76,175,80,0.35)!important}
+        .mean-grade-box .mg-label{font-size:.8rem!important;color:#2e6b31!important}
         .mean-grade-box .mg-value{font-size:1.25rem!important;font-weight:800!important;color:#1e293b!important}
-        .mean-grade-box .mg-exam{float:none!important;display:block!important;font-size:.7rem!important;margin-top:4px!important;color:#92400e!important}
+        .mean-grade-box .mg-exam{float:none!important;display:block!important;font-size:.7rem!important;margin-top:4px!important;color:#2e6b31!important}
         .compare-section{margin-bottom:16px!important}
         .compare-label{font-size:.85rem!important;font-weight:700!important;color:#1e293b!important}
-        .compare-radio-group{flex-direction:column!important;gap:8px!important}
-        .compare-radio{padding:14px 16px!important;border-radius:14px!important;font-size:.85rem!important;border:1.5px solid rgba(0,0,0,0.08)!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(8px)!important}
-        .compare-radio.selected{border-color:#4CAF50!important;background:rgba(76,175,80,0.08)!important}
-        .comparison-exam-label{font-size:.8rem!important;font-weight:700!important;color:#1e293b!important}
+        .comparison-baseline{padding:12px 14px!important;border-radius:14px!important;font-size:.82rem!important}
         .chart-container{border-radius:18px!important;border:none!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 20px -4px rgba(0,0,0,0.08)!important;padding:16px!important;height:300px!important;position:relative!important}
         .chart-container canvas{max-height:280px!important}
         .summary-cards-container{flex-direction:column!important;gap:10px!important;max-width:none!important;margin-bottom:16px!important}
@@ -522,7 +510,7 @@
         .grade-breakdown{margin-bottom:24px!important}
         .grade-breakdown h2{font-size:1rem!important;font-weight:800!important;color:#1e293b!important}
         .grade-breakdown-select{width:100%!important;height:48px!important;border-radius:14px!important;font-size:.85rem!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;border:1.5px solid rgba(0,0,0,0.08)!important}
-        .breakdown-table-wrap{border-radius:16px!important;border:none!important;overflow:hidden!important}
+        .breakdown-table-wrap{border-radius:16px!important;border:none!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
         .breakdown-table th{padding:10px!important;font-size:.65rem!important;color:#64748b!important;background:#f9fafb!important}
         .breakdown-table td{padding:10px!important;font-size:.75rem!important;background:rgba(255,255,255,0.9)!important}
         .breakdown-table tbody tr:nth-child(even) td{background:#f9fafb!important}
@@ -570,8 +558,8 @@
                 <div class="count">{{ students_who_sat }}</div>
                 <div class="sub">Out of {{ total_students }} total students</div>
             </div>
-            <button class="analysis-downloads-btn">
-                Downloads <i class="ph ph-caret-down"></i>
+            <button type="button" class="analysis-downloads-btn" onclick="exportSubjectCsv()" title="Download the subject performance table as a CSV file">
+                <i class="ph ph-download-simple"></i> Download CSV
             </button>
         </div>
 
@@ -590,32 +578,18 @@
                 </div>
 
                 <div class="compare-section">
-                    <div class="compare-label">Compare analysis using:</div>
-                    <div class="compare-radio-group">
-                        <label class="compare-radio selected">
-                            <input type="radio" name="compare" value="previous" checked> Previous exam results
-                        </label>
-                        <label class="compare-radio">
-                            <input type="radio" name="compare" value="targets"> Student targets
-                        </label>
+                    <div class="compare-label">Compared with</div>
+                    {% if prev_exam %}
+                    <div class="comparison-baseline">
+                        <i class="ph ph-arrows-left-right"></i>
+                        <span><strong>{{ prev_exam.name }}</strong> · {{ prev_exam.term }} {{ prev_exam.year }}</span>
                     </div>
-                    <div class="comparison-exam-label">Comparison Exam</div>
-                    <div class="custom-dropdown" id="compareDropdown">
-                        <button class="custom-dropdown-btn" id="compareDropdownBtn">
-                            <span id="compareDropdownLabel">{% if other_exams %}{{ other_exams.0.name }}{% endif %}</span>
-                            <i class="ph ph-caret-down"></i>
-                        </button>
-                        <div class="custom-dropdown-menu" id="compareDropdownMenu">
-                            {% for group in exam_groups %}
-                            <div class="dropdown-group-label">{{ group.label }}</div>
-                            {% for ex in group.exams %}
-                            {% if ex.id != current_exam_id %}
-                            <div class="dropdown-item" data-exam-id="{{ ex.id }}">{{ ex.name }}</div>
-                            {% endif %}
-                            {% endfor %}
-                            {% endfor %}
-                        </div>
+                    {% else %}
+                    <div class="comparison-baseline none">
+                        <i class="ph ph-info"></i>
+                        <span>No earlier assessment with results to compare against.</span>
                     </div>
+                    {% endif %}
                 </div>
             </div>
             <div class="chart-container">
@@ -628,6 +602,7 @@
                 <span class="metric-title">Mean Marks</span>
                 <div class="metric-value-row">
                     <span class="metric-number">{{ overall_mean_marks }} %</span>
+                    {% if has_prev_data %}
                     <span class="metric-trend {% if mm_change < 0 %}trend-negative{% else %}trend-positive{% endif %}">
                         {% if mm_change < 0 %}
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -636,18 +611,22 @@
                         </svg>
                         {% else %}
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 2H18V6" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         {% endif %}
                         {{ mm_change }}
                     </span>
+                    {% else %}
+                    <span class="metric-trend trend-neutral" title="No earlier assessment with results to compare against">— no baseline</span>
+                    {% endif %}
                 </div>
             </div>
             <div class="metric-card">
                 <span class="metric-title">Mean Points</span>
                 <div class="metric-value-row">
                     <span class="metric-number">{{ overall_mean_points }}</span>
+                    {% if has_prev_data %}
                     <span class="metric-trend {% if mp_change < 0 %}trend-negative{% else %}trend-positive{% endif %}">
                         {% if mp_change < 0 %}
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -656,12 +635,15 @@
                         </svg>
                         {% else %}
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 2H18V6" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         {% endif %}
                         {{ mp_change }}
                     </span>
+                    {% else %}
+                    <span class="metric-trend trend-neutral" title="No earlier assessment with results to compare against">— no baseline</span>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -689,8 +671,8 @@
                                 {% elif row.change > 0 %}
                                 <span class="trend trend-positive">
                                     <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M14 2H18V6" stroke="#34a853" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                                     </svg>
                                     {{ row.change }}
                                 </span>
@@ -708,6 +690,12 @@
                             </td>
                             <td style="{% if forloop.counter|divisibleby:2 %}background:#f1f5f9;{% endif %}">{{ row.performance_level_label }}</td>
                         </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" style="text-align:center;color:#6b7280;padding:24px 16px;background:transparent;">
+                                No subject results yet for this assessment — they appear once marks are submitted and published.
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -717,6 +705,9 @@
         <div class="perf-over-time">
             <h2>Performance over time</h2>
             <canvas id="perfTimeChart"></canvas>
+            <div class="chart-empty" id="perfTimeEmpty" style="display:none;padding:24px 16px;text-align:center;font-size:13px;color:#6b7280;">
+                Not enough published assessments yet to plot a trend for this grade.
+            </div>
         </div>
 
         <div class="grade-breakdown">
@@ -735,8 +726,6 @@
                             {% for lvl in ordered_levels %}
                             <th>{{ lvl }}</th>
                             {% endfor %}
-                            <th>X</th>
-                            <th>Y</th>
                             <th>Entries</th>
                             <th>Mean Marks</th>
                             <th>MM Dev</th>
@@ -753,22 +742,35 @@
     </div>
 </div>
 
-<script src="/static/js/chart.min.js"></script>
 <script>
 var _bdData = {};
 function handleBreakdownChange(val) {
     var tbody = document.getElementById('breakdownBody');
-    if (!tbody || !_bdData.gradeBreakdown) return;
+    if (!tbody) return;
+    if (!_bdData.gradeBreakdown) return;
     if (val === 'overall') {
         _renderBD({rows: _bdData.gradeBreakdown, total: _bdData.totalRow}, tbody);
     } else if (_bdData.subjectBreakdowns[val]) {
         _renderBD(_bdData.subjectBreakdowns[val], tbody);
     }
 }
+
+/* Columns rendered per row: Form + one per level + these six. */
+function _bdColCount() {
+    return 1 + ((_bdData.orderedLevels || []).length) + 6;
+}
 function _renderBD(data, tbody) {
-    var html = '';
     var levels = _bdData.orderedLevels || [];
     var labels = _bdData.plvLabels || {};
+
+    if (!data.rows || !data.rows.length) {
+        tbody.innerHTML = '<tr><td colspan="' + _bdColCount() + '" '
+            + 'style="text-align:center;color:#6b7280;padding:24px 16px;background:transparent;">'
+            + 'No breakdown available yet — publish results for this selection first.</td></tr>';
+        return;
+    }
+
+    var html = '';
     data.rows.forEach(function(row, idx) {
         var bg = (idx % 2 === 1) ? ' style="background:#f1f5f9;"' : '';
         html += '<tr' + bg + '>';
@@ -776,8 +778,6 @@ function _renderBD(data, tbody) {
         levels.forEach(function(lvl) {
             html += '<td>' + (row[lvl] !== undefined ? row[lvl] : 0) + '</td>';
         });
-        html += '<td>' + (row.X || 0) + '</td>';
-        html += '<td>' + (row.Y || 0) + '</td>';
         html += '<td>' + (row.entries || 0) + '</td>';
         html += '<td>' + (row.mean_marks || 0) + '</td>';
         html += '<td>' + (row.mm_dev || 0) + '</td>';
@@ -786,14 +786,12 @@ function _renderBD(data, tbody) {
         html += '<td class="perf-level">' + (labels[row.performance_level] || row.performance_level || '') + '</td>';
         html += '</tr>';
     });
-    var t = data.total;
+    var t = data.total || {};
     html += '<tr class="total-row">';
     html += '<td>' + (t.form || 'Total') + '</td>';
     levels.forEach(function(lvl) {
         html += '<td>' + (t[lvl] !== undefined ? t[lvl] : 0) + '</td>';
     });
-    html += '<td>' + (t.X || 0) + '</td>';
-    html += '<td>' + (t.Y || 0) + '</td>';
     html += '<td>' + (t.entries || 0) + '</td>';
     html += '<td>' + (t.mean_marks || 0) + '</td>';
     html += '<td>' + (t.mm_dev || 0) + '</td>';
@@ -802,6 +800,39 @@ function _renderBD(data, tbody) {
     html += '<td class="perf-level">' + (labels[t.performance_level] || t.performance_level || '') + '</td>';
     html += '</tr>';
     tbody.innerHTML = html;
+}
+
+/* Export the Subject Performance table as a CSV file (the old "Downloads"
+   button had no menu and did nothing when clicked). */
+function exportSubjectCsv() {
+    var table = document.querySelector('.performance-table');
+    if (!table) return;
+    var rows = [];
+    Array.prototype.forEach.call(table.querySelectorAll('tr'), function(tr) {
+        var cells = [];
+        Array.prototype.forEach.call(tr.children, function(cell) {
+            var text = (cell.innerText || cell.textContent || '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .replace(/"/g, '""');
+            cells.push('"' + text + '"');
+        });
+        if (cells.length) rows.push(cells.join(','));
+    });
+    if (!rows.length) return;
+
+    var grade = "{{ grade_name|escapejs }}".replace(/[^\w\- ]+/g, '');
+    var name = "subject-performance-" + (grade || 'exam') + ".csv";
+    var blob = new Blob(['\uFEFF' + rows.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function() {
+        URL.revokeObjectURL(link.href);
+        link.remove();
+    }, 0);
 }
 document.addEventListener('DOMContentLoaded', function() {
     var gradeName = "{{ grade_name|escapejs }}";
@@ -848,26 +879,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Compare exam dropdown toggle
-    var compareDropdownBtn = document.getElementById('compareDropdownBtn');
-    var compareDropdownMenu = document.getElementById('compareDropdownMenu');
-    if (compareDropdownBtn && compareDropdownMenu) {
-        compareDropdownBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            compareDropdownMenu.classList.toggle('open');
-        });
-        document.addEventListener('click', function() {
-            compareDropdownMenu.classList.remove('open');
-        });
-        var compareItems = compareDropdownMenu.querySelectorAll('.dropdown-item');
-        compareItems.forEach(function(item) {
-            item.addEventListener('click', function() {
-                document.getElementById('compareDropdownLabel').textContent = this.textContent;
-                compareDropdownMenu.classList.remove('open');
-            });
-        });
-    }
-
     // Stream Mean Chart
     var smLabels = streams.map(function(s) { return gradeName + ' ' + s; });
     var smData = streams.map(function(s) { return streamStats[s] ? streamStats[s].mean_points : 0; });
@@ -881,11 +892,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     label: 'Stream Mean',
                     data: smData,
                     fill: false,
-                    borderColor: '#22c55e',
+                    borderColor: '#4CAF50',
                     borderWidth: 2.5,
                     tension: 0,
-                    pointBackgroundColor: '#22c55e',
-                    pointBorderColor: '#16a34a',
+                    pointBackgroundColor: '#4CAF50',
+                    pointBorderColor: '#43A047',
                     pointBorderWidth: 2,
                     pointRadius: 5,
                     pointHoverRadius: 7
@@ -972,8 +983,10 @@ document.addEventListener('DOMContentLoaded', function() {
     var potLabels = {{ pot_labels_json|safe }};
     var potStreamsData = {{ pot_streams_data_json|safe }};
     var ptCtx = document.getElementById('perfTimeChart');
+    var potEmpty = document.getElementById('perfTimeEmpty');
     if (ptCtx && potLabels.length > 0) {
-        var potColors = ['#3b82f6','#f43f5e','#10b981','#f59e0b','#8b5cf6','#06b6d4','#ec4899'];
+        // System-green kept in the palette; the old emerald was off-brand.
+        var potColors = ['#3b82f6','#f43f5e','#4CAF50','#f59e0b','#8b5cf6','#06b6d4','#ec4899'];
         var potDatasets = streams.map(function(s, i) {
             var color = potColors[i % potColors.length];
             return {
@@ -1085,6 +1098,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }
         });
+    } else if (ptCtx) {
+        // Nothing to plot yet — hide the blank canvas and say why instead
+        // of leaving an empty chart frame on the page.
+        ptCtx.style.display = 'none';
+        if (potEmpty) potEmpty.style.display = 'block';
     }
 
     var gradeBreakdown = {{ grade_breakdown_json|safe }};
@@ -1092,7 +1110,6 @@ document.addEventListener('DOMContentLoaded', function() {
     var subjectBreakdowns = {{ subject_breakdowns_json|safe }};
     var orderedLevels = [{% for lvl in ordered_levels %}'{{ lvl }}'{% if not forloop.last %},{% endif %}{% endfor %}];
     var plvLabels = {{ plv_labels_json|safe }};
-
     _bdData.gradeBreakdown = gradeBreakdown;
     _bdData.totalRow = totalRow;
     _bdData.subjectBreakdowns = subjectBreakdowns;

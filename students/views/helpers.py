@@ -2933,7 +2933,7 @@ def get_exam_snapshot(school, exam, class_name, stream):
 
 
 def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
-                                 breakdown_levels=None):
+                                 breakdown_levels=None, sub_section=None):
     """
     Build analysis page data from snapshots for ALL streams in the exam.
 
@@ -2942,6 +2942,11 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
     several grades (e.g. KNEC ASSESSMENT for Grade 7 + Grade 8). Merging
     every matching snapshot used to pool both grades — showing 209 sitters
     out of 106, and labelling Grade 8's "Main" stream as "Grade 7 Main".
+
+    ``sub_section`` narrows the section-scoped case the same way: the same
+    assessment name runs as LOWER and UPPER in one term, so section alone
+    could still pool both halves of the Primary institution. Legacy NULL
+    rows are kept (only rows explicitly marked as the other half drop out).
 
     ``breakdown_levels`` is the page's PLV column list (fine-grained
     EE1..BE2 for JSS, EE..BE for Primary) — must match the table header.
@@ -2963,6 +2968,12 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
         snapshots_qs = snapshots_qs.filter(class_name=class_name)
     elif section:
         snapshots_qs = snapshots_qs.filter(school_section=section)
+        if sub_section:
+            snapshots_qs = snapshots_qs.filter(
+                Q(sub_section=sub_section)
+                | Q(sub_section__isnull=True)
+                | Q(sub_section='')
+            )
     snapshots = list(snapshots_qs.order_by('class_name', 'stream'))
 
     if not snapshots:

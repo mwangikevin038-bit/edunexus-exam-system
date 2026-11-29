@@ -2139,11 +2139,30 @@ class MarkBackup(models.Model):
     def __str__(self):
         return f"Backup {self.mark_count} marks — {self.snapshot_reason} @ {self.created_at:%Y-%m-%d %H:%M}"
 
-    def restore(self):
-        """Restore all backed-up marks. Returns count of restored marks."""
+    def restore(self, term=None, year=None, exam_type=None,
+                school_section=None, sub_section=None):
+        """Restore backed-up marks. Returns the count of restored marks.
+
+        Called with no arguments every record in the snapshot is restored
+        (original behaviour). The optional keyword arguments narrow the
+        restore to a single assessment: a backup's ``snapshot_reason`` only
+        carries the assessment NAME, so recovering "End Term Assessment"
+        must not also resurrect identically-named marks that belong to a
+        different term, year or section.
+        """
         from .security.integrity import compute_mark_checksum
         restored = 0
         for mark_data in self.snapshot_data:
+            if term is not None and mark_data.get('term', '') != term:
+                continue
+            if year is not None and mark_data.get('year', 0) != year:
+                continue
+            if exam_type is not None and mark_data.get('exam_type', '') != exam_type:
+                continue
+            if school_section is not None and mark_data.get('school_section') != school_section:
+                continue
+            if sub_section is not None and (mark_data.get('sub_section') or None) != sub_section:
+                continue
             student_id = mark_data.get('student_id')
             subject_id = mark_data.get('subject_id')
             if not student_id or not subject_id:

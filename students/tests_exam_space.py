@@ -879,16 +879,20 @@ class TestDashboardPerformanceCards(ExamSpaceBase):
         self._publish("Grade 2", "Mid Term", present=2, absent=1, score=44)
         resp = self.client.get(reverse("school_admin_dashboard"))
         html = resp.content.decode()
-        self.assertIn("performance-analysis-grid", html)  # desktop block
-        self.assertIn("admin-ios", html)                  # mobile shell
+        # ONE responsive DOM: the grid reflows between breakpoints instead of
+        # rendering a second, drift-prone mobile copy (retired in the
+        # dashboard redesign — see the header comment of dashboard_admin.html).
+        self.assertIn("performance-analysis-grid", html)
+        self.assertNotIn("admin-ios", html)
         self.assertNotIn("floatformat:4", html)           # stale precision gone
         self.assertIn("2.00", html)                       # mean points, 2 dp
-        # One shared partial feeds both layouts: 9 grades x 2 layouts, and
-        # the captions/notes render once per layout for the one graded card.
-        self.assertEqual(html.count('class="analysis-card"'), 18)
-        self.assertEqual(html.count('class="dev-baseline"'), 2)
-        self.assertEqual(html.count('class="perf-absent"'), 2)
-        self.assertEqual(html.count('class="btn-view-analysis"'), 2)
+        # One card per grade (9). Only Grade 2 has published data in this
+        # test, so exactly one delta baseline (vs its previous exam), one
+        # "N absent" note and one View Analysis link render.
+        self.assertEqual(html.count('class="analysis-card"'), 9)
+        self.assertEqual(html.count('class="dev-baseline"'), 1)
+        self.assertEqual(html.count('class="perf-absent"'), 1)
+        self.assertEqual(html.count('class="btn-view-analysis"'), 1)
         # The mobile-only markup is retired — cards can no longer drift.
         self.assertNotIn('class="dash-perf-card"', html)
         self.assertNotIn("dash-perf-cell-value", html)
