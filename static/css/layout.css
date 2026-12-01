@@ -252,7 +252,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #22c55e;
+    background: #4CAF50;
     margin-left: 6px;
     flex-shrink: 0;
     box-shadow: 0 0 4px rgba(34,197,94,0.5);
@@ -1145,7 +1145,7 @@ body.sidebar-collapsed .main-content {
     transition: all 0.2s ease;
 }
 
-.mm-card-icon.green  { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #16a34a; }
+.mm-card-icon.green  { background: linear-gradient(135deg, #dcfce7, #bbf7d0); color: #43A047; }
 .mm-card-icon.blue   { background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #2563eb; }
 .mm-card-icon.purple { background: linear-gradient(135deg, #ede9fe, #ddd6fe); color: #7c3aed; }
 .mm-card-icon.orange { background: linear-gradient(135deg, #ffedd5, #fed7aa); color: #ea580c; }
@@ -1438,7 +1438,7 @@ body.sidebar-collapsed .main-content {
 }
 
 .dev-badge .dev-arrow.up {
-    color: #16a34a;
+    color: #43A047;
 }
 
 .dev-badge .dev-arrow.down {
@@ -1463,7 +1463,7 @@ body.sidebar-collapsed .main-content {
 }
 
 .cell-number.green-txt {
-    color: #16a34a;
+    color: #43A047;
 }
 
 .deviation-badge {
@@ -1484,7 +1484,7 @@ body.sidebar-collapsed .main-content {
 
 .deviation-badge.positive {
     background-color: #f0fdf4;
-    color: #22c55e;
+    color: #4CAF50;
     border: 1px solid #dcfce7;
 }
 
@@ -1922,7 +1922,7 @@ body.sidebar-collapsed .main-content {
     flex-shrink: 0;
 }
 .en-toast-error { background: #dc2626; }
-.en-toast-success { background: #16a34a; }
+.en-toast-success { background: #43A047; }
 .en-toast-warning { background: #d97706; }
 .en-toast-info { background: #1e293b; }
 

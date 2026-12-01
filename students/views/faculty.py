@@ -1615,7 +1615,11 @@ def manage_faculty_matrix(request):
     else:
         reassign_qs = section_target_qs(school, section)
 
+    # Whitelist the tab so an arbitrary ?tab= value can never reach the
+    # template as an unexpected token (default keeps the directory view).
     active_tab = request.GET.get('tab', 'manage')
+    if active_tab not in {'manage', 'add'}:
+        active_tab = 'manage'
 
     return render(request, 'students/manage_faculty.html', {
         'active_tab':         active_tab,
@@ -1637,7 +1641,11 @@ def manage_faculty_matrix(request):
 def faculty_grade_streams(request):
     """AJAX endpoint: returns grade_streams options for a given section."""
     from django.http import JsonResponse
+    # Only the three workspace sections are meaningful; anything else must not
+    # reach the grade query (an unknown token silently returns every grade).
     section = request.GET.get('section', 'JSS')
+    if section not in {'LOWER_PRIMARY', 'PRIMARY', 'JSS'}:
+        section = 'JSS'
     school = get_request_school(request)
     if not school:
         return JsonResponse({'options': []})
@@ -1949,7 +1957,7 @@ def teacher_classes(request, teacher_id):
     # Accent colors per grade — emerald green family for PRIMARY, blue/amber for JSS
     grade_colors = {
         'Grade 1': '#B45309', 'Grade 2': '#B45309', 'Grade 3': '#B45309',
-        'Grade 4': '#00674F', 'Grade 5': '#00674F', 'Grade 6': '#00674F',
+        'Grade 4': '#2e6b31', 'Grade 5': '#2e6b31', 'Grade 6': '#2e6b31',
         'Grade 7': '#305CDE', 'Grade 8': '#305CDE', 'Grade 9': '#305CDE',
     }
 
@@ -2053,7 +2061,7 @@ def teacher_classes(request, teacher_id):
             school=school, class_name=class_name, stream=stream, is_active=True
         ).count()
 
-        accent = grade_colors.get(class_name, '#8ae325')
+        accent = grade_colors.get(class_name, '#4CAF50')
 
         # Mark if this is the class teacher's supervised class
         is_ct_class = is_class_teacher and class_name == ct_class and stream == ct_stream
