@@ -56,7 +56,7 @@
   }
   .form-input:focus, .form-select:focus {
     outline: none;
-    border-color: #10b981;
+    border-color: #4CAF50;
     background-color: #ffffff;
   }
   .form-input::placeholder { color: #94a3b8; }
@@ -81,7 +81,7 @@
     transition: border-color 0.2s ease, background-color 0.2s ease;
   }
   .phone-group:focus-within {
-    border-color: #10b981;
+    border-color: #4CAF50;
     background-color: #ffffff;
   }
   .phone-prefix {
@@ -172,7 +172,7 @@
   }
   .btn-save-exit:hover { opacity: 0.88; }
   .btn-next {
-    background: var(--en-green, #84cc16);
+    background: var(--en-green, #4CAF50);
     color: var(--en-navy, #0f172a);
     border: none;
     border-radius: 8px;
@@ -219,8 +219,8 @@
     transition: background-color 0.2s;
   }
   .radio-option input[type="radio"]:checked ~ .radio-custom {
-    border-color: #16a34a;
-    background-color: #16a34a;
+    border-color: #43A047;
+    background-color: #43A047;
   }
   .radio-option input[type="radio"]:checked ~ .radio-custom::after {
     background: #ffffff;
@@ -228,7 +228,7 @@
     height: 8px;
   }
   .radio-option:hover .radio-custom {
-    border-color: #16a34a;
+    border-color: #43A047;
   }
 
   .search-card {
@@ -255,7 +255,7 @@
     display: flex; align-items: center; gap: 8px; cursor: pointer;
     font-size: 13.5px; font-weight: 500; color: #334155; user-select: none;
   }
-  .radio-label input[type="radio"] { accent-color: #3b82f6; width: 15px; height: 15px; cursor: pointer; margin: 0; }
+  .radio-label input[type="radio"] { accent-color: #2563eb; width: 15px; height: 15px; cursor: pointer; margin: 0; }
   .search-fields-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -272,12 +272,12 @@
     font-family: 'Inter', sans-serif; font-weight: 500;
     transition: border-color 0.2s ease, background-color 0.2s ease;
   }
-  .search-input:focus { outline: none; border-color: #10b981; background-color: #ffffff; }
+  .search-input:focus { outline: none; border-color: #4CAF50; background-color: #ffffff; }
   .search-input::placeholder { color: #94a3b8; }
   .search-field-group { display: flex; flex-direction: column; gap: 6px; }
   .search-field-label { font-size: 13px; font-weight: 600; color: #0f172a; }
   .search-btn {
-    background-color: #3b82f6; color: #ffffff; border: none; border-radius: 8px;
+    background-color: #2563eb; color: #ffffff; border: none; border-radius: 8px;
     padding: 0 24px; height: 40px; font-size: 13px; font-weight: 700;
     display: flex; align-items: center; gap: 7px; cursor: pointer;
     box-shadow: 0 1px 3px rgba(59,130,246,0.2); font-family: 'Inter', sans-serif;
@@ -375,7 +375,7 @@
     }
 
     .personal-info-card .form-card-header h3 {
-      color: #16a34a !important;
+      color: #43A047 !important;
     }
 
     .form-card-body {
@@ -415,7 +415,7 @@
     }
 
     .form-input:focus, .form-select:focus {
-      border-color: #16a34a !important;
+      border-color: #43A047 !important;
       box-shadow: 0 0 0 3px rgba(22,163,74,0.12) !important;
       background: #ffffff !important;
       outline: none !important;
@@ -428,7 +428,7 @@
     }
 
     .phone-group:focus-within {
-      border-color: #16a34a !important;
+      border-color: #43A047 !important;
       box-shadow: 0 0 0 3px rgba(22,163,74,0.12) !important;
     }
 
@@ -460,7 +460,7 @@
     }
 
     .btn-next {
-      background: linear-gradient(145deg, #22c55e 0%, #16a34a 100%) !important;
+      background: linear-gradient(145deg, #4CAF50 0%, #43A047 100%) !important;
       color: #ffffff !important;
       box-shadow: 0 4px 12px rgba(22,163,74,0.3) !important;
     }
@@ -475,7 +475,7 @@
     }
 
     .radio-option:has(input:checked) {
-      border-color: #16a34a !important;
+      border-color: #43A047 !important;
       background: #f0fdf4 !important;
     }
 
@@ -534,7 +534,6 @@
       padding: 12px 16px !important;
       font-size: 13px !important;
     }
-  }
 
     /* ════════════════════════════════════════════════════════════
        PROFILE CARD (view profile tab)
@@ -855,6 +854,10 @@
   }
 
   @media (max-width: 400px) {
+    .profile-info-grid {
+      grid-template-columns: 1fr !important;
+    }
+
     .an-profile-header > div > div:first-child h2 {
       font-size: 16px !important;
     }
@@ -871,6 +874,95 @@
       font-size: 11px !important;
     }
   }
+
+  /* ── Page header (per-tab h1 + subtitle) ─────────────────────── */
+  .page-header {
+    margin: 4px 0 4px;
+  }
+  .page-header h1 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--en-navy, #0f172a);
+    margin: 0;
+    letter-spacing: -0.4px;
+    line-height: 1.15;
+  }
+  .page-header p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748b;
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    max-width: 760px;
+  }
+
+  @media (max-width: 1023px) {
+    .page-header h1 {
+      font-size: 26px !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em !important;
+    }
+    .page-header p {
+      font-size: 13px !important;
+    }
+  }
+  @media (max-width: 500px) {
+    .page-header h1 {
+      font-size: 22px !important;
+    }
+  }
+
+  /* ── Mobile: entry radio rows wrap as pills ──────────────────── */
+  @media (max-width: 1023px) {
+    .entry-radio-row {
+      flex-wrap: wrap !important;
+      gap: 12px !important;
+      align-items: stretch !important;
+    }
+  }
+
+  /* ── Mobile (≤520px): phone-first layout ─────────────────────── */
+  @media (max-width: 520px) {
+    /* Search type radios → 2×2 pill grid with selected state */
+    #search-type-radios {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      border-bottom: none !important;
+      margin-bottom: 16px !important;
+    }
+    #search-type-radios label {
+      flex: none !important;
+      padding: 11px 6px !important;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 9px;
+      background: #ffffff;
+      font-size: 13px !important;
+      line-height: 1.2;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    #search-type-radios label:has(input:checked) {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    /* Dynamic search fields stack vertically */
+    #dynamic-fields {
+      grid-template-columns: 1fr !important;
+    }
+
+    /* Profile edit grids stack */
+    .ios-edit-grid {
+      grid-template-columns: 1fr !important;
+    }
+
+    /* Shell card + results padding tighten on phones */
+    #search-card-container > div {
+      padding: 18px 14px !important;
+    }
+  }
 </style>
 
 {% sub_nav "students" %}
@@ -879,13 +971,27 @@
 {% block extra_js %}
 <script>
   document.body.addEventListener('htmx:configRequest', function(evt) {
-    evt.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+    var headers = (evt.detail && evt.detail.headers) || null;
+    if (headers) {
+      headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+    }
   });
 </script>
 {% endblock %}
 
 {% block content %}
 <div style="display: flex; flex-direction: column; gap: 16px; width: 100%;">
+
+  {# ════════════════ PAGE HEADER (per-tab h1 + subtitle) ════════════════ #}
+  <div class="page-header">
+    <h1>{% if active_tab == 'add_student' %}Add Student{% elif active_tab == 'move_student' %}Move &amp; Promote{% elif active_tab == 'removed_students' %}Removed Students{% else %}Student Directory{% endif %}</h1>
+    <p>
+      {% if active_tab == 'add_student' %}Enrol a new student manually or upload a full class list from a spreadsheet.
+      {% elif active_tab == 'move_student' %}Promote, graduate or move students between grades and streams.
+      {% elif active_tab == 'removed_students' %}Review, search and re-admit students who were removed from the school.
+      {% else %}Search for a student by admission number, name, phone or assessment number, then open their profile or analytics.{% endif %}
+    </p>
+  </div>
 
   {# ════════════════ ADD STUDENT TAB ════════════════ #}
   {% if active_tab == 'add_student' %}
@@ -900,7 +1006,7 @@
         <h3>Options</h3>
       </div>
       <div class="form-card-body">
-        <div style="display: flex; gap: 50px; align-items: center;">
+        <div class="entry-radio-row" style="display: flex; gap: 50px; align-items: center;">
           <label class="radio-option">
             <input type="radio" name="entry_mode" value="key_in" checked>
             <span class="radio-custom"></span>
@@ -924,7 +1030,7 @@
         <h3>Enrolment Section</h3>
       </div>
       <div class="form-card-body">
-        <div style="display: flex; gap: 16px; align-items: center;">
+        <div class="entry-radio-row" style="display: flex; gap: 16px; align-items: center;">
           <label class="radio-option">
             <input type="radio" name="school_section_toggle" value="PRIMARY"
                    onchange="switchSection('PRIMARY')"
@@ -947,7 +1053,7 @@
     <!-- Personal Information Card -->
     <div class="form-card personal-info-card" id="add-student-form-card">
       <div class="form-card-header">
-        <h3 style="color: var(--en-green, #84cc16);">Personal Information</h3>
+        <h3 style="color: var(--en-green, #4CAF50);">Personal Information</h3>
       </div>
       <div class="form-card-body">
         <div class="form-grid-2">
@@ -1092,7 +1198,7 @@
         <thead>
           <tr style="background:#f8fafc;">
             <th id="moveCheckAllTh" style="padding:14px 12px 14px 28px; text-align:left; width:48px; border-bottom:1px solid #e2e8f0; display:none;">
-              <input type="checkbox" id="moveCheckAll" onchange="toggleAllMoveChecks(this)" style="width:16px; height:16px; cursor:pointer; accent-color:#0ea5e9; border-radius:3px;">
+              <input type="checkbox" id="moveCheckAll" onchange="toggleAllMoveChecks(this)" style="width:16px; height:16px; cursor:pointer; accent-color:#2563eb; border-radius:3px;">
             </th>
             <th style="padding:14px 28px; text-align:left; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.6px; border-bottom:1px solid #e2e8f0; width:56px;">#</th>
             <th style="padding:14px 28px; text-align:left; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.6px; border-bottom:1px solid #e2e8f0; width:140px;">ADM NO</th>
@@ -1103,7 +1209,7 @@
           {% for s in move_students %}
           <tr style="border-bottom:1px solid #f1f5f9; background:{% if forloop.counter|divisibleby:2 %}#f8fafc{% else %}#ffffff{% endif %}; transition: background 0.1s;">
             <td class="move-check-td" style="padding:16px 12px 16px 28px; display:none; vertical-align:middle;">
-              <input type="checkbox" class="move-check" value="{{ s.id }}" style="width:16px; height:16px; cursor:pointer; accent-color:#0ea5e9; border-radius:3px; border:1.5px solid #cbd5e1;">
+              <input type="checkbox" class="move-check" value="{{ s.id }}" style="width:16px; height:16px; cursor:pointer; accent-color:#2563eb; border-radius:3px; border:1.5px solid #cbd5e1;">
             </td>
             <td style="padding:16px 28px; font-size:14px; color:#94a3b8; font-weight:500; vertical-align:middle;">{{ forloop.counter }}</td>
             <td style="padding:16px 28px; font-size:14px; font-weight:700; color:#1e293b; vertical-align:middle;">{{ s.admission_no }}</td>
@@ -1126,7 +1232,7 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
           <div>
             <label style="display:block; font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Destination Form / Grade</label>
-            <select name="target_class" id="moveTargetGrade" required style="width:100%; padding:12px 16px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s; appearance:none; background-image:url('data:image/svg+xml;utf8,<svg fill=\"%2364748b\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7 10l5 5 5-5z\"/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px;" onfocus="this.style.borderColor='#0ea5e9'" onblur="this.style.borderColor='#e2e8f0'">
+            <select name="target_class" id="moveTargetGrade" required style="width:100%; padding:12px 16px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s; appearance:none; background-image:url('data:image/svg+xml;utf8,<svg fill=\"%2364748b\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7 10l5 5 5-5z\"/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'">
               <option value="">Select Form / Grade</option>
               {% for grade in move_grades %}
               <option value="{{ grade }}">{{ grade }}</option>
@@ -1136,7 +1242,7 @@
           </div>
           <div>
             <label style="display:block; font-size:12px; font-weight:700; color:#475569; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Destination Stream</label>
-            <select name="target_stream" id="moveTargetStream" style="width:100%; padding:12px 16px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s; appearance:none; background-image:url('data:image/svg+xml;utf8,<svg fill=\"%2364748b\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7 10l5 5 5-5z\"/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px;" onfocus="this.style.borderColor='#0ea5e9'" onblur="this.style.borderColor='#e2e8f0'">
+            <select name="target_stream" id="moveTargetStream" style="width:100%; padding:12px 16px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s; appearance:none; background-image:url('data:image/svg+xml;utf8,<svg fill=\"%2364748b\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M7 10l5 5 5-5z\"/></svg>'); background-repeat:no-repeat; background-position:right 12px center; background-size:16px;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'">
               <option value="">Select Stream</option>
               {% for s in all_streams %}
               <option value="{{ s }}">{{ s }}</option>
@@ -1145,7 +1251,7 @@
           </div>
         </div>
         <div style="display:flex; justify-content:flex-end;">
-          <button type="submit" style="display:inline-flex; align-items:center; gap:8px; padding:12px 28px; background:#0ea5e9; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; transition: background 0.15s;" onmouseover="this.style.background='#0284c7'" onmouseout="this.style.background='#0ea5e9'">
+          <button type="submit" style="display:inline-flex; align-items:center; gap:8px; padding:12px 28px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; transition: background 0.15s;" onmouseover="this.style.background='#1d4ed8'" onmouseout="this.style.background='#2563eb'">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
             Move
           </button>
@@ -1165,7 +1271,7 @@
   <div class="form-card" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff;">
     <!-- Header -->
     <div style="padding: 24px 28px 0 28px;">
-      <h3 style="font-size: 22px; font-weight: 800; color: #1e293b; margin: 0;">Removed Students</h3>
+      <h3 style="font-size: 22px; font-weight: 800; color: #1e293b; margin: 0;">Removed Records</h3>
       <p style="font-size: 14px; color: #94a3b8; margin: 4px 0 0 0;">Manage the students removed from your school</p>
     </div>
 
@@ -1175,25 +1281,30 @@
         <label style="display: block; font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">Search Student</label>
         <form method="GET" action="{% url 'admin_add_student' %}" style="display: flex; gap: 0;">
           <input type="hidden" name="tab" value="removed_students">
-          <input type="text" name="q" value="{{ removed_query|default:'' }}" placeholder="Name or Adm no." style="flex:1; padding:11px 16px; border:1.5px solid #e2e8f0; border-radius:8px 0 0 8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s;" onfocus="this.style.borderColor='#0ea5e9'" onblur="this.style.borderColor='#e2e8f0'">
+          {% if removed_grade %}<input type="hidden" name="grade" value="{{ removed_grade }}">{% endif %}
+          <input type="text" name="q" value="{{ removed_query|default:'' }}" placeholder="Name or Adm no." style="flex:1; padding:11px 16px; border:1.5px solid #e2e8f0; border-radius:8px 0 0 8px; font-size:14px; font-family:inherit; background:#fff; color:#1e293b; outline:none; transition:border-color 0.15s;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'">
           <button type="submit" style="padding:11px 18px; background:#0f172a; color:#fff; border:none; border-radius:0 8px 8px 0; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; white-space:nowrap;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           </button>
         </form>
       </div>
-      <div style="display: flex; gap: 10px; flex-shrink: 0;">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end;">
         <button type="button" onclick="EDUNEXUSPrint.printCurrentPage()" style="display:inline-flex; align-items:center; gap:6px; padding:10px 18px; background:#fff; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;" onmouseover="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           Print
         </button>
-        <button type="button" style="display:inline-flex; align-items:center; gap:6px; padding:10px 18px; background:#fff; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;" onmouseover="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
+        <a href="{% url 'admin_removed_export' %}?q={{ removed_query|default:''|urlencode }}&amp;grade={{ removed_grade|default:''|urlencode }}" style="display:inline-flex; align-items:center; gap:6px; padding:10px 18px; background:#fff; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; text-decoration:none; white-space:nowrap;" onmouseover="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download
-        </button>
-        <button type="button" style="display:inline-flex; align-items:center; gap:6px; padding:10px 18px; background:#fff; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;" onmouseover="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-          Filters
-        </button>
+        </a>
+        <form method="GET" action="{% url 'admin_add_student' %}" style="display:inline;">
+          <input type="hidden" name="tab" value="removed_students">
+          {% if removed_query %}<input type="hidden" name="q" value="{{ removed_query }}">{% endif %}
+          <select name="grade" onchange="this.form.submit()" title="Filter by grade" style="padding:10px 14px; background:#fff; color:#475569; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s;" onmouseover="this.style.borderColor='#cbd5e1'; this.style.background='#f8fafc'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
+            <option value="">All Grades</option>
+            {% for g in move_grades %}<option value="{{ g }}" {% if removed_grade == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+          </select>
+        </form>
       </div>
     </div>
 
@@ -1217,7 +1328,7 @@
             <tr style="border-bottom:1px solid #f1f5f9; background:{% if forloop.counter|divisibleby:2 %}#f8fafc{% else %}#ffffff{% endif %}; transition:background 0.1s;">
               <td style="padding:16px 28px; vertical-align:middle;">
                 <div style="display:flex; align-items:center; gap:12px;">
-                  <div style="width:38px; height:38px; border-radius:50%; background:{% cycle '#f87171' '#4ade80' '#60a5fa' '#fb923c' '#a78bfa' '#f472b6' '#22d3ee' '#facc15' %}; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0; text-transform:uppercase; letter-spacing:0.3px;">
+                  <div style="width:38px; height:38px; border-radius:50%; background:{% cycle '#f87171' '#4ade80' '#60a5fa' '#fb923c' '#a78bfa' '#f472b6' '#22d3ee' '#4CAF50' %}; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0; text-transform:uppercase; letter-spacing:0.3px;">
                     {{ rs.name|truncatechars:2 }}
                   </div>
                   <span style="font-weight:700; color:#1e293b; font-size:14px;">{{ rs.name }}</span>
@@ -1233,8 +1344,8 @@
                   <input type="hidden" name="registration_mode" value="restore_student">
                   <input type="hidden" name="removed_student_id" value="{{ rs.id }}">
                   <input type="hidden" name="restore_source" value="{{ rs.source }}">
-                  <button type="submit" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:#fff; color:#0ea5e9; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; white-space:nowrap;" onmouseover="this.style.borderColor='#0ea5e9'; this.style.background='#f0f9ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  <button type="submit" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:#fff; color:#2563eb; border:1.5px solid #e2e8f0; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; white-space:nowrap;" onmouseover="this.style.borderColor='#2563eb'; this.style.background='#f0f9ff'" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#fff'">
+                    <svg width="14" height="14" style="flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     Re-admit
                   </button>
                 </form>
@@ -1253,129 +1364,8 @@
   {# ════════════════ SEARCH / DIRECTORY TAB ════════════════ #}
   {% else %}
 
-  <!-- Search Card Container — HTMX swaps this entire block -->
-  <div id="search-card-container">
-    <div style="background: white; padding: 24px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-      <h3 style="margin-top: 0; color: #333; font-size: 16px; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700;">Search By &mdash; <span id="search-type-label">{% if search_type == 'name' %}Name{% elif search_type == 'phone' %}Phone Number{% elif search_type == 'assessment_no' %}Assessment Number{% else %}Admission Number{% endif %}</span></h3>
-
-      <form id="search-form" hx-get="{% url 'admin_student_search_submit' %}" hx-target="#search-card-container" hx-swap="innerHTML">
-        <input type="hidden" name="tab" value="directory">
-
-        <!-- Radio Toggle Group -->
-        <div style="display: flex; gap: 0; margin-bottom: 20px; border-bottom: 1px solid #e5e7eb;" id="search-type-radios">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #374151; font-weight: 500; flex: 1; padding: 10px 0; justify-content: center;">
-            <input type="radio" name="search_type" value="adm_no" data-type="adm_no"
-                   hx-get="{% url 'admin_search_fields' %}?type=adm_no"
-                   hx-target="#dynamic-fields"
-                   hx-swap="innerHTML"
-                   hx-trigger="click"
-                   {% if search_type == 'adm_no' %}checked{% endif %}>
-            Admission Number
-          </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #374151; font-weight: 500; flex: 1; padding: 10px 0; justify-content: center;">
-            <input type="radio" name="search_type" value="name" data-type="name"
-                   hx-get="{% url 'admin_search_fields' %}?type=name"
-                   hx-target="#dynamic-fields"
-                   hx-swap="innerHTML"
-                   hx-trigger="click"
-                   {% if search_type == 'name' %}checked{% endif %}>
-            Name
-          </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #374151; font-weight: 500; flex: 1; padding: 10px 0; justify-content: center;">
-            <input type="radio" name="search_type" value="phone" data-type="phone"
-                   hx-get="{% url 'admin_search_fields' %}?type=phone"
-                   hx-target="#dynamic-fields"
-                   hx-swap="innerHTML"
-                   hx-trigger="click"
-                   {% if search_type == 'phone' %}checked{% endif %}>
-            Phone Number
-          </label>
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: #374151; font-weight: 500; flex: 1; padding: 10px 0; justify-content: center;">
-            <input type="radio" name="search_type" value="assessment_no" data-type="assessment_no"
-                   hx-get="{% url 'admin_search_fields' %}?type=assessment_no"
-                   hx-target="#dynamic-fields"
-                   hx-swap="innerHTML"
-                   hx-trigger="click"
-                   {% if search_type == 'assessment_no' %}checked{% endif %}>
-            Assessment Number
-          </label>
-        </div>
-
-        <!-- Dynamic Input Fields (server-rendered initial state) -->
-        <div id="dynamic-fields" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px;">
-          {% if search_type == 'name' %}
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="color: #ea580c; font-size: 14px; font-weight: 500;">Name<span style="color: #ef4444;">*</span></label>
-              <input type="text" name="name" value="{{ query|default:'' }}" placeholder="Enter Student Name..." required
-                     pattern="^[A-Za-z\s.\'\-]+" title="Please enter text letters only for names"
-                     style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px;">
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="color: #374151; font-size: 14px; font-weight: 500;">Form / Grade</label>
-              <select name="grade"
-                      style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px; color: #9ca3af;">
-                <option value="">Form / Grade</option>
-                {% for g in grades %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
-              </select>
-            </div>
-          {% elif search_type == 'phone' %}
-            <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 6px;">
-              <label style="color: #ea580c; font-size: 14px; font-weight: 500;">Phone Number<span style="color: #ef4444;">*</span></label>
-              <input type="tel" name="phone_number" value="{{ query|default:'' }}" placeholder="Enter Phone Number..." required
-                     pattern="^[+]?[0-9\s\-\(\)]+" title="Please enter a valid phone number (digits, +, -, spaces, parentheses)"
-                     style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px;">
-            </div>
-          {% elif search_type == 'assessment_no' %}
-            <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 6px;">
-              <label style="color: #ea580c; font-size: 14px; font-weight: 500;">Assessment Number<span style="color: #ef4444;">*</span></label>
-              <input type="text" name="assessment_number" value="{{ query|default:'' }}" placeholder="Enter Assessment Number..." required
-                     pattern="^[A-Za-z0-9]+$" title="Assessment number must be alphanumeric (e.g. ASS001)"
-                     style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px;">
-            </div>
-          {% else %}
-            <div style="grid-column: span 2; display: flex; flex-direction: column; gap: 6px;">
-              <label style="color: #ea580c; font-size: 14px; font-weight: 500;">Admission Number<span style="color: #ef4444;">*</span></label>
-              <input type="text" name="admission_number" value="{{ query|default:'' }}" placeholder="Enter Admission Number..." required
-                     pattern="^[A-Za-z0-9]+$" title="Admission number must be alphanumeric (e.g. ADM001)"
-                     style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px;">
-            </div>
-          {% endif %}
-        </div>
-
-        <!-- Search Button -->
-        <div style="display: flex; justify-content: flex-end; width: 100%;">
-          <button type="submit"
-                  style="background-color: #0ea5e9; color: white; padding: 10px 24px; border: none; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif;">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            Search
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  {# ═══ BULLETPROOF SEARCH RADIO SWITCHING ═══ #}
-  <script>
-  (function() {
-    var TYPE_LABELS = {adm_no:'Admission Number', name:'Name', phone:'Phone Number', assessment_no:'Assessment Number'};
-    var SEARCH_URL  = '{% url "admin_search_fields" %}';
-    var radios       = document.querySelectorAll('#search-type-radios input[type="radio"]');
-    var target       = document.getElementById('dynamic-fields');
-    var label        = document.getElementById('search-type-label');
-
-    radios.forEach(function(radio) {
-      radio.addEventListener('click', function() {
-        var t = this.getAttribute('data-type');
-        if (label) label.textContent = TYPE_LABELS[t] || t;
-        fetch(SEARCH_URL + '?type=' + encodeURIComponent(t))
-          .then(function(r) { return r.text(); })
-          .then(function(html) {
-            if (target) target.innerHTML = html;
-          });
-      });
-    });
-  })();
-  </script>
+  <!-- Search Card Container — HTMX swaps this entire block (single-sourced shell) -->
+  <div id="search-card-container">{{ search_form_shell|safe }}</div>
 
   {% endif %}
 

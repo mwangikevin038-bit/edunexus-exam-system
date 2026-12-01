@@ -1,22 +1,27 @@
 """
 Student Management Views
 ========================
-Handles student registration, class lists, and admin
-student management hub with overview, manual entry, directory, and
-promotion sub-sections.
+Admin student-management hub (registration page):
+directory search, manual entry, mass move/promotion, and removed-student
+restore flows, plus the per-student profile / edit / analytics fragments.
 """
 
 import datetime
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db.models import IntegerField, Q
 from django.db.models.functions import Cast, Length, Substr
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
+from django.urls import reverse
+from django.utils.html import escape
 from django.views.decorators.cache import never_cache
 from django.shortcuts import redirect, render
+
+logger = logging.getLogger(__name__)
 
 from .constants import GRADE_CHOICES, TERM_CHOICES, get_streams_for_school, normalize_exam_display_name
 from ..forms import StudentForm
@@ -47,6 +52,118 @@ def _derive_sub_section(class_name):
     if class_name in ('Grade 4', 'Grade 5', 'Grade 6'):
         return 'UPPER'
     return None
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Directory search helpers (shared by the HTMX endpoints and the form shell)
+# ─────────────────────────────────────────────────────────────────────────────
+SEARCH_TYPE_LABELS = {
+    'adm_no': 'Admission Number',
+    'name': 'Name',
+    'phone': 'Phone Number',
+    'assessment_no': 'Assessment Number',
+}
+
+_SEARCH_INPUT_STYLE = 'width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;background-color:#f0fdf4;font-size:14px;'
+_SEARCH_LABEL_STYLE = 'color:#ea580c;font-size:14px;font-weight:500;'
+_SEARCH_WRAP_STYLE = 'display:flex;flex-direction:column;gap:6px;'
+
+
+def _search_field_html(search_type, query='', grades=None):
+    """Dynamic directory-search fields (shared by admin_search_fields and the form shell)."""
+    if grades is None:
+        grades = GRADE_CHOICES
+    q = escape(query or '')
+
+    if search_type == 'name':
+        grade_options = '<option value="">Form / Grade</option>'
+        for g in grades:
+            grade_options += f'<option value="{g}">{g}</option>'
+        return (
+            f'<div style="grid-column:span 1;{_SEARCH_WRAP_STYLE}">'
+            f'  <label style="{_SEARCH_LABEL_STYLE}">Name<span style="color:#ef4444;">*</span></label>'
+            f'  <input type="text" name="name" value="{q}" placeholder="Enter Student Name..." required'
+            f"         pattern=\"^[A-Za-z\\s.\\-']+\" title=\"Please enter text letters only for names\""
+            f'         style="{_SEARCH_INPUT_STYLE}">'
+            f'</div>'
+            f'<div style="grid-column:span 1;{_SEARCH_WRAP_STYLE}">'
+            f'  <label style="color:#374151;font-size:14px;font-weight:500;">Form / Grade</label>'
+            f'  <select name="grade" style="{_SEARCH_INPUT_STYLE}color:#9ca3af;">'
+            f'    {grade_options}'
+            f'  </select>'
+            f'</div>'
+        )
+
+    field_map = {
+        'adm_no':         {'label': 'Admission Number',  'placeholder': 'Enter Admission Number...',  'name': 'admission_number', 'type': 'text', 'pattern': '^[A-Za-z0-9]+$',         'title': 'Admission number must be alphanumeric (e.g. ADM001)'},
+        'phone':          {'label': 'Phone Number',      'placeholder': 'Enter Phone Number...',      'name': 'phone_number',     'type': 'tel', 'pattern': '^[+]?[0-9\\s\\-\\(\\)]+$',    'title': 'Please enter a valid phone number (digits, +, -, spaces, parentheses)'},
+        'assessment_no':  {'label': 'Assessment Number', 'placeholder': 'Enter Assessment Number...', 'name': 'assessment_number','type': 'text','pattern': '^[A-Za-z0-9]+$',          'title': 'Assessment number must be alphanumeric (e.g. ASS001)'},
+    }
+    f = field_map.get(search_type, field_map['adm_no'])
+    return (
+        f'<div style="grid-column:span 2;{_SEARCH_WRAP_STYLE}">'
+        f'  <label style="{_SEARCH_LABEL_STYLE}">{f["label"]}<span style="color:#ef4444;">*</span></label>'
+        f'  <input type="{f["type"]}" name="{f["name"]}" value="{q}" placeholder="{f["placeholder"]}" required'
+        f'         pattern="{f["pattern"]}" title="{f["title"]}"'
+        f'         style="{_SEARCH_INPUT_STYLE}">'
+        f'</div>'
+    )
+
+
+def _search_form_shell(search_type='adm_no', query=''):
+    """
+    Full directory-search form HTML — single source for the initial page render,
+    the HTMX reset endpoint, and the post-delete return.
+    """
+    if search_type not in SEARCH_TYPE_LABELS:
+        search_type = 'adm_no'
+    label = SEARCH_TYPE_LABELS[search_type]
+    submit_url = reverse('admin_student_search_submit')
+    fields_url = reverse('admin_search_fields')
+
+    radio_tpl = (
+        '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
+        '<input type="radio" name="search_type" value="{v}" data-type="{v}"{checked}>{t}</label>'
+    )
+    radios = ''.join(
+        radio_tpl.format(v=v, t=t, checked=' checked' if v == search_type else '')
+        for v, t in SEARCH_TYPE_LABELS.items()
+    )
+    fields = _search_field_html(search_type, query)
+
+    return (
+        '<div style="background:white;padding:24px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">'
+        f'  <h3 style="margin-top:0;color:#333;font-size:16px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:700;">Search By &mdash; <span id="search-type-label">{label}</span></h3>'
+        f'  <form id="search-form" hx-get="{submit_url}" hx-target="#search-card-container" hx-swap="innerHTML">'
+        '    <input type="hidden" name="tab" value="directory">'
+        '    <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid #e5e7eb;" id="search-type-radios">'
+        f'      {radios}'
+        '    </div>'
+        f'    <div id="dynamic-fields" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:16px;">'
+        f'      {fields}'
+        '    </div>'
+        '    <div style="display:flex;justify-content:flex-end;width:100%;">'
+        '      <button type="submit" style="background-color:#2563eb;color:white;padding:10px 24px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:\'Inter\',sans-serif;">'
+        '        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>'
+        '        Search</button>'
+        '    </div>'
+        '  </form>'
+        '</div>'
+        '<script>'
+        '(function(){'
+        '  var L={adm_no:"Admission Number",name:"Name",phone:"Phone Number",assessment_no:"Assessment Number"};'
+        f'  var U="{fields_url}";'
+        '  var R=document.querySelectorAll("#search-type-radios input[type=radio]");'
+        '  var T=document.getElementById("dynamic-fields");'
+        '  var S=document.getElementById("search-type-label");'
+        '  R.forEach(function(r){r.addEventListener("click",function(){'
+        '    var t=this.getAttribute("data-type");'
+        '    if(S)S.textContent=L[t]||t;'
+        '    fetch(U+"?type="+encodeURIComponent(t)).then(function(r){return r.text();}).then(function(h){if(T)T.innerHTML=h;});'
+        '  });});'
+        '})();'
+        '</script>'
+    )
 
 
 @login_required(login_url='login')
@@ -125,13 +242,96 @@ def add_student(request):
     })
 
 
+def _removed_students_list(school, q='', grade=''):
+    """Normalized, filtered, date-sorted rows behind the Removed Students tab.
+
+    Shared by the page's GET state and the CSV export so both always agree.
+    """
+    # Soft-deleted students (new approach)
+    soft_deleted = Student.all_objects.filter(
+        school=school, is_active=False, status='Removed'
+    ).select_related('deleted_by', 'guardian').values(
+        'id', 'admission_no', 'name', 'class_name', 'stream',
+        'gender', 'religion', 'assessment_no', 'school_section',
+        'sub_section', 'term', 'year', 'date_removed',
+        'deleted_by__first_name', 'deleted_by__last_name',
+        'guardian__name', 'guardian__phone',
+    )
+    # Legacy RemovedStudent records
+    legacy_removed = RemovedStudent.objects.filter(
+        school=school
+    ).select_related('removed_by').values(
+        'id', 'admission_no', 'name', 'class_name', 'stream',
+        'gender', 'religion', 'assessment_no', 'school_section',
+        'sub_section', 'term', 'year', 'removed_at',
+        'removed_by__first_name', 'removed_by__last_name',
+        'guardian_name', 'guardian_phone',
+    )
+
+    # Normalize both into a common format for the template
+    removed_list = []
+    for s in soft_deleted:
+        removed_list.append({
+            'id': s['id'],
+            'admission_no': s['admission_no'],
+            'name': s['name'],
+            'class_name': s['class_name'],
+            'stream': s['stream'],
+            'gender': s['gender'] or 'Not Specified',
+            'religion': s['religion'] or 'None',
+            'assessment_no': s['assessment_no'] or '',
+            'school_section': s['school_section'] or 'JSS',
+            'sub_section': s['sub_section'],
+            'term': s['term'] or 'Term 1',
+            'year': s['year'],
+            'removed_at': s['date_removed'],
+            'removed_by_name': f"{s['deleted_by__first_name'] or ''} {s['deleted_by__last_name'] or ''}".strip() or 'System',
+            'guardian_name': s['guardian__name'] or '',
+            'guardian_phone': s['guardian__phone'] or '',
+            'source': 'student',
+        })
+    for r in legacy_removed:
+        removed_list.append({
+            'id': r['id'],
+            'admission_no': r['admission_no'],
+            'name': r['name'],
+            'class_name': r['class_name'],
+            'stream': r['stream'],
+            'gender': r['gender'] or 'Not Specified',
+            'religion': r['religion'] or 'None',
+            'assessment_no': r['assessment_no'] or '',
+            'school_section': r['school_section'] or 'JSS',
+            'sub_section': r['sub_section'],
+            'term': r['term'] or 'Term 1',
+            'year': r['year'],
+            'removed_at': r['removed_at'],
+            'removed_by_name': f"{r['removed_by__first_name'] or ''} {r['removed_by__last_name'] or ''}".strip() or 'System',
+            'guardian_name': r['guardian_name'] or '',
+            'guardian_phone': r['guardian_phone'] or '',
+            'source': 'removed_student',
+        })
+
+    # Filter by search query
+    if q:
+        ql = q.lower()
+        removed_list = [r for r in removed_list if ql in r['name'].lower() or ql in r['admission_no'].lower()]
+
+    # Filter by grade/class
+    if grade:
+        removed_list = [r for r in removed_list if (r['class_name'] or '').lower() == grade.lower()]
+
+    # Sort by removed_at descending
+    removed_list.sort(key=lambda x: x['removed_at'] or '', reverse=True)
+    return removed_list
+
+
 @login_required(login_url='login')
 @school_admin_required
 @never_cache
 def admin_add_student(request):
     """
-    Admin-facing student management hub with five sub-sections:
-      Overview | Manual Entry | Bulk CSV Upload | Directory | Promotions
+    Admin-facing student management hub with four tabs:
+      Directory | Add Student | Move/Promote | Removed Students
     """
     school = get_request_school(request)
     if not school:
@@ -139,7 +339,9 @@ def admin_add_student(request):
         return redirect('welcome_page')
 
     current_year      = datetime.date.today().year
-    active_tab        = request.GET.get('tab', 'directory')
+    VALID_TABS        = ('directory', 'add_student', 'move_student', 'removed_students')
+    requested_tab     = request.GET.get('tab', 'directory')
+    active_tab        = requested_tab if requested_tab in VALID_TABS else 'directory'
     school_section    = get_request_school_section(request) or 'JSS'
     next_admission_no = get_next_admission_no(school_section=school_section)
 
@@ -311,7 +513,9 @@ def admin_add_student(request):
                 cohort = Student.all_objects.filter(school=school, class_name=source_class, is_active=True)
                 affected_count = cohort.count()
                 if affected_count > 0:
-                    grade_num = int(source_class.replace('Grade ', ''))
+                    import re as _re
+                    grade_match = _re.search(r'(\d+)', source_class)
+                    grade_num = int(grade_match.group(1)) if grade_match else 0
                     if grade_num >= 9:
                         # Graduate: remove from active
                         if confirm != 'yes':
@@ -373,7 +577,8 @@ def admin_add_student(request):
         'guardian_count':   Guardian.objects.filter(school=school).count(),
         'query':            query,
         'search_type':      search_type,
-        'search_label':     {'adm_no': 'Admission Number', 'name': 'Name', 'phone': 'Phone Number', 'assessment_no': 'Assessment Number'}.get(search_type, 'Admission Number'),
+        'search_label':     SEARCH_TYPE_LABELS.get(search_type, 'Admission Number'),
+        'search_form_shell': _search_form_shell(search_type, query),
         'students':         Student.objects.none(),
         'move_students':    Student.objects.none(),
         'move_grade':       '',
@@ -458,80 +663,10 @@ def admin_add_student(request):
     # 4. HANDLE REMOVED STUDENTS STATE
     elif tab == 'removed_students':
         removed_query = request.GET.get('q', '').strip()
-
-        # Soft-deleted students (new approach)
-        soft_deleted = Student.all_objects.filter(
-            school=school, is_active=False, status='Removed'
-        ).select_related('deleted_by', 'guardian').values(
-            'id', 'admission_no', 'name', 'class_name', 'stream',
-            'gender', 'religion', 'assessment_no', 'school_section',
-            'sub_section', 'term', 'year', 'date_removed',
-            'deleted_by__first_name', 'deleted_by__last_name',
-            'guardian__name', 'guardian__phone',
-        )
-        # Legacy RemovedStudent records
-        legacy_removed = RemovedStudent.objects.filter(
-            school=school
-        ).select_related('removed_by').values(
-            'id', 'admission_no', 'name', 'class_name', 'stream',
-            'gender', 'religion', 'assessment_no', 'school_section',
-            'sub_section', 'term', 'year', 'removed_at',
-            'removed_by__first_name', 'removed_by__last_name',
-            'guardian_name', 'guardian_phone',
-        )
-
-        # Normalize both into a common format for the template
-        removed_list = []
-        for s in soft_deleted:
-            removed_list.append({
-                'id': s['id'],
-                'admission_no': s['admission_no'],
-                'name': s['name'],
-                'class_name': s['class_name'],
-                'stream': s['stream'],
-                'gender': s['gender'] or 'Not Specified',
-                'religion': s['religion'] or 'None',
-                'assessment_no': s['assessment_no'] or '',
-                'school_section': s['school_section'] or 'JSS',
-                'sub_section': s['sub_section'],
-                'term': s['term'] or 'Term 1',
-                'year': s['year'],
-                'removed_at': s['date_removed'],
-                'removed_by_name': f"{s['deleted_by__first_name'] or ''} {s['deleted_by__last_name'] or ''}".strip() or 'System',
-                'guardian_name': s['guardian__name'] or '',
-                'guardian_phone': s['guardian__phone'] or '',
-                'source': 'student',
-            })
-        for r in legacy_removed:
-            removed_list.append({
-                'id': r['id'],
-                'admission_no': r['admission_no'],
-                'name': r['name'],
-                'class_name': r['class_name'],
-                'stream': r['stream'],
-                'gender': r['gender'] or 'Not Specified',
-                'religion': r['religion'] or 'None',
-                'assessment_no': r['assessment_no'] or '',
-                'school_section': r['school_section'] or 'JSS',
-                'sub_section': r['sub_section'],
-                'term': r['term'] or 'Term 1',
-                'year': r['year'],
-                'removed_at': r['removed_at'],
-                'removed_by_name': f"{r['removed_by__first_name'] or ''} {r['removed_by__last_name'] or ''}".strip() or 'System',
-                'guardian_name': r['guardian_name'] or '',
-                'guardian_phone': r['guardian_phone'] or '',
-                'source': 'removed_student',
-            })
-
-        # Filter by search query
-        if removed_query:
-            removed_list = [r for r in removed_list if removed_query.lower() in r['name'].lower() or removed_query.lower() in r['admission_no'].lower()]
-
-        # Sort by removed_at descending
-        removed_list.sort(key=lambda x: x['removed_at'] or '', reverse=True)
-
-        context['removed_students'] = removed_list
+        removed_grade = request.GET.get('grade', '').strip()
+        context['removed_students'] = _removed_students_list(school, removed_query, removed_grade)
         context['removed_query'] = removed_query
+        context['removed_grade'] = removed_grade
 
     return render(request, 'students/admin_add_student.html', context)
 
@@ -543,50 +678,8 @@ def admin_search_fields(request):
     """HTMX partial: returns the search input field matching the selected radio type."""
     search_type = request.GET.get('type', 'adm_no')
     school = get_request_school(request)
-
-    INPUT_STYLE = 'width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box; background-color: #f0fdf4; font-size: 14px;'
-    LABEL_STYLE = 'color: #ea580c; font-size: 14px; font-weight: 500;'
-    WRAP_STYLE = 'display: flex; flex-direction: column; gap: 6px;'
-
-    if search_type == 'name':
-        grades = []
-        if school:
-            from .constants import GRADE_CHOICES
-            grades = GRADE_CHOICES
-        grade_options = '<option value="">Form / Grade</option>'
-        for g in grades:
-            grade_options += f'<option value="{g}">{g}</option>'
-        html = (
-            f'<div style="grid-column: span 1; {WRAP_STYLE}">'
-            f'  <label style="{LABEL_STYLE}">Name<span style="color: #ef4444;">*</span></label>'
-            f'  <input type="text" name="name" placeholder="Enter Student Name..." required'
-            f"         pattern=\"^[A-Za-z\\s.'-]+\" title=\"Please enter text letters only for names\""
-            f'         style="{INPUT_STYLE}">'
-            f'</div>'
-            f'<div style="grid-column: span 1; {WRAP_STYLE}">'
-            f'  <label style="color: #374151; font-size: 14px; font-weight: 500;">Form / Grade</label>'
-            f'  <select name="grade"'
-            f'          style="{INPUT_STYLE} color: #9ca3af;">'
-            f'    {grade_options}'
-            f'  </select>'
-            f'</div>'
-        )
-    else:
-        field_map = {
-            'adm_no':         {'label': 'Admission Number',  'placeholder': 'Enter Admission Number...',  'name': 'admission_number', 'type': 'text',  'pattern': '^[A-Za-z0-9]+$',            'title': 'Admission number must be alphanumeric (e.g. ADM001)'},
-            'phone':          {'label': 'Phone Number',      'placeholder': 'Enter Phone Number...',      'name': 'phone_number',     'type': 'tel',  'pattern': '^[+]?[0-9\\s\\-()]+$',       'title': 'Please enter a valid phone number (digits, +, -, spaces, parentheses)'},
-            'assessment_no':  {'label': 'Assessment Number', 'placeholder': 'Enter Assessment Number...', 'name': 'assessment_number','type': 'text', 'pattern': '^[A-Za-z0-9]+$',             'title': 'Assessment number must be alphanumeric (e.g. ASS001)'},
-        }
-        f = field_map.get(search_type, field_map['adm_no'])
-        html = (
-            f'<div style="grid-column: span 2; {WRAP_STYLE}">'
-            f'  <label style="{LABEL_STYLE}">{f["label"]}<span style="color: #ef4444;">*</span></label>'
-            f'  <input type="{f["type"]}" name="{f["name"]}" placeholder="{f["placeholder"]}" required'
-            f'         pattern="{f["pattern"]}" title="{f["title"]}"'
-            f'         style="{INPUT_STYLE}">'
-            f'</div>'
-        )
-    return HttpResponse(html)
+    grades = GRADE_CHOICES if school else []
+    return HttpResponse(_search_field_html(search_type, grades=grades))
 
 
 @login_required(login_url='login')
@@ -647,20 +740,20 @@ def admin_student_search_submit(request):
                 '<tr style="background:#ffffff;">'
                 f'  <td style="padding:14px 16px;font-size:14px;font-weight:600;color:#0f172a;border:1px solid #e2e8f0;">{idx}</td>'
                 f'  <td style="padding:14px 16px;font-size:14px;font-weight:500;color:#334155;border:1px solid #e2e8f0;">{s.admission_no}</td>'
-                f'  <td style="padding:14px 16px;font-size:14px;font-weight:500;color:#334155;border:1px solid #e2e8f0;">{s.name}</td>'
+                f'  <td style="padding:14px 16px;font-size:14px;font-weight:500;color:#334155;border:1px solid #e2e8f0;">{escape(s.name)}</td>'
                 f'  <td style="padding:14px 16px;font-size:14px;font-weight:500;color:#334155;border:1px solid #e2e8f0;">{s.class_name} {s.stream}</td>'
                 '  <td style="padding:12px 16px;text-align:center;border:1px solid #e2e8f0;">'
                 '    <div style="display:flex;gap:12px;justify-content:center;align-items:center;">'
                 f'      <a hx-get="/school-admin/registration/profile/{s.id}/" hx-target="#search-card-container" hx-swap="innerHTML"'
                 '         style="display:inline-block;background:#0f172a;color:#ffffff;padding:8px 20px;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none;font-family:\'Inter\',sans-serif;transition:all 0.2s;">Profile</a>'
                 f'      <a hx-get="/school-admin/registration/analytics/{s.id}/" hx-target="#search-card-container" hx-swap="innerHTML"'
-                '         style="display:inline-block;background:#22c55e;color:#ffffff;padding:8px 20px;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none;font-family:\'Inter\',sans-serif;transition:all 0.2s;">Analytics</a>'
+                '         style="display:inline-block;background:#4CAF50;color:#ffffff;padding:8px 20px;border-radius:6px;font-size:13px;font-weight:600;text-decoration:none;font-family:\'Inter\',sans-serif;transition:all 0.2s;">Analytics</a>'
                 '    </div>'
                 '  </td>'
                 '</tr>'
             )
         html = (
-            '<div style="background:#ffffff;padding:28px;border-radius:12px;border:1px solid #22c55e;">'
+            '<div style="background:#ffffff;padding:28px;border-radius:12px;border:1px solid #4CAF50;">'
             '  <h3 style="margin:0 0 20px;color:#475569;font-size:18px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Search Results</h3>'
 
             '  <div style="overflow-x:auto;width:100%;margin-bottom:20px;">'
@@ -689,12 +782,12 @@ def admin_student_search_submit(request):
         )
     else:
         html = (
-            '<div style="background:#ffffff;padding:28px;border-radius:12px;border:1px solid #22c55e;">'
+            '<div style="background:#ffffff;padding:28px;border-radius:12px;border:1px solid #4CAF50;">'
             '  <h3 style="margin:0 0 20px;color:#475569;font-size:18px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Search Results</h3>'
             '  <div style="text-align:center;padding:48px 24px;color:#94a3b8;">'
             '    <svg width="48" height="48" fill="none" stroke="#cbd5e1" stroke-width="1.5" viewBox="0 0 24 24" style="margin-bottom:16px;"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>'
             '    <p style="margin:0 0 6px;font-size:15px;font-weight:500;color:#475569;">No records found</p>'
-            f'    <p style="margin:0;font-size:13px;color:#94a3b8;">No students match &ldquo;{query}&rdquo; in {label} search.</p>'
+            f'    <p style="margin:0;font-size:13px;color:#94a3b8;">No students match &ldquo;{escape(query)}&rdquo; in {label} search.</p>'
             '  </div>'
             '  <div style="display:flex;justify-content:flex-start;">'
             '    <button hx-get="/school-admin/registration/search-reset/" hx-target="#search-card-container" hx-swap="innerHTML"'
@@ -713,60 +806,7 @@ def admin_student_search_submit(request):
 @never_cache
 def admin_search_form_reset(request):
     """HTMX endpoint: return the empty search form shell to replace results."""
-    school = get_request_school(request)
-    from .constants import GRADE_CHOICES
-    grades = GRADE_CHOICES if school else []
-
-    grade_options = '<option value="">Form / Grade</option>'
-    for g in grades:
-        grade_options += f'<option value="{g}">{g}</option>'
-
-    html = (
-        '<div style="background:white;padding:24px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.1);">'
-        '  <h3 style="margin-top:0;color:#333;font-size:16px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:700;">Search By &mdash; <span id="search-type-label">Admission Number</span></h3>'
-        '  <form id="search-form" hx-get="/school-admin/registration/search-submit/" hx-target="#search-card-container" hx-swap="innerHTML">'
-        '    <input type="hidden" name="tab" value="directory">'
-        '    <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid #e5e7eb;" id="search-type-radios">'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="adm_no" data-type="adm_no" checked>Admission Number</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="name" data-type="name">Name</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="phone" data-type="phone">Phone Number</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="assessment_no" data-type="assessment_no">Assessment Number</label>'
-        '    </div>'
-        '    <div id="dynamic-fields" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:16px;">'
-        '      <div style="grid-column:span 2;display:flex;flex-direction:column;gap:6px;">'
-        '        <label style="color:#ea580c;font-size:14px;font-weight:500;">Admission Number<span style="color:#ef4444;">*</span></label>'
-        '        <input type="text" name="admission_number" placeholder="Enter Admission Number..." required'
-        '               pattern="^[A-Za-z0-9]+$" title="Admission number must be alphanumeric (e.g. ADM001)"'
-        '               style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;background-color:#f0fdf4;font-size:14px;">'
-        '      </div>'
-        '    </div>'
-        '    <div style="display:flex;justify-content:flex-end;width:100%;">'
-        '      <button type="submit" style="background-color:#0ea5e9;color:white;padding:10px 24px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:\'Inter\',sans-serif;">'
-        '        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>'
-        '        Search</button>'
-        '    </div>'
-        '  </form>'
-        '</div>'
-        '<script>'
-        '(function(){'
-        '  var L={adm_no:"Admission Number",name:"Name",phone:"Phone Number",assessment_no:"Assessment Number"};'
-        '  var U="/school-admin/registration/search-fields/";'
-        '  var R=document.querySelectorAll("#search-type-radios input[type=radio]");'
-        '  var T=document.getElementById("dynamic-fields");'
-        '  var S=document.getElementById("search-type-label");'
-        '  R.forEach(function(r){r.addEventListener("click",function(){'
-        '    var t=this.getAttribute("data-type");'
-        '    if(S)S.textContent=L[t]||t;'
-        '    fetch(U+"?type="+encodeURIComponent(t)).then(function(r){return r.text();}).then(function(h){if(T)T.innerHTML=h;});'
-        '  });});'
-        '})();'
-        '</script>'
-    )
-    return HttpResponse(html)
+    return HttpResponse(_search_form_shell())
 
 
 @login_required(login_url='login')
@@ -806,13 +846,8 @@ def admin_student_profile_card(request, student_id):
         '  .profile-back-btn { background:linear-gradient(135deg,#1e3a8a 0%,#1e40af 100%); border:none; color:#ffffff; padding:12px 28px; border-radius:10px; font-weight:600; font-size:13px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(30,58,138,0.25); }'
         '  .profile-back-btn:hover { background:linear-gradient(135deg,#1e40af 0%,#1d4ed8 100%); box-shadow:0 4px 12px rgba(30,58,138,0.35); transform:translateY(-1px); }'
         '  .profile-back-btn:active { transform:translateY(0); box-shadow:0 2px 6px rgba(30,58,138,0.2); }'
-        '  .photo-action-btn { width:36px; height:36px; border-radius:50%; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s ease; backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px); }'
-        '  .photo-upload-btn { background:rgba(14,165,233,0.85); }'
-        '  .photo-upload-btn:hover { background:rgba(2,132,199,0.95); }'
-        '  .photo-delete-btn { background:rgba(239,68,68,0.85); }'
-        '  .photo-delete-btn:hover { background:rgba(220,38,38,0.95); }'
-        '  .section-edit-btn { background:#ffffff; border:1px solid #e2e8f0; color:#0ea5e9; width:34px; height:34px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.2s ease; flex-shrink:0; }'
-        '  .section-edit-btn:hover { background:#f0f9ff; border-color:#0ea5e9; }'
+        '  .section-edit-btn { background:#ffffff; border:1px solid #e2e8f0; color:#2563eb; width:34px; height:34px; border-radius:8px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:all 0.2s ease; flex-shrink:0; }'
+        '  .section-edit-btn:hover { background:#f0f9ff; border-color:#2563eb; }'
         '  .student-delete-btn { background:linear-gradient(135deg,#dc2626 0%,#ef4444 100%); border:none; color:#ffffff; padding:12px 28px; border-radius:10px; font-weight:600; font-size:13px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(220,38,38,0.25); }'
         '  .student-delete-btn:hover { background:linear-gradient(135deg,#b91c1c 0%,#dc2626 100%); box-shadow:0 4px 12px rgba(220,38,38,0.35); transform:translateY(-1px); }'
         '  .student-delete-btn:active { transform:translateY(0); box-shadow:0 2px 6px rgba(220,38,38,0.2); }'
@@ -826,18 +861,9 @@ def admin_student_profile_card(request, student_id):
         '      <div style="width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,0.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.8);box-shadow:0 8px 24px rgba(0,0,0,0.08);display:flex;align-items:center;justify-content:center;">'
         '        <svg width="44" height="44" fill="none" stroke="#64748b" stroke-width="1.5" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
         '      </div>'
-        '      <div style="position:absolute;bottom:-4px;left:-4px;display:flex;gap:6px;">'
-        '        <button class="photo-action-btn photo-upload-btn" title="Upload photo" onclick="document.getElementById(\'student-photo-input\').click()">'
-        '          <svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
-        '        </button>'
-        f'        <button class="photo-action-btn photo-delete-btn" title="Remove photo" hx-delete="/school-admin/registration/profile/{student.id}/photo/" hx-target="#search-card-container" hx-swap="innerHTML" hx-confirm="Remove student photo?">'
-        '          <svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><line x1="1" y1="1" x2="23" y2="23"/><path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3m3-3h6l2 3h4a2 2 0 0 1 2 2v9.34m-7.72-2.06a4 4 0 1 1-5.56-5.56"/></svg>'
-        '        </button>'
-        '      </div>'
-        '      <input type="file" id="student-photo-input" accept="image/*" style="display:none;">'
         '    </div>'
         '    <div>'
-        f'      <h2 style="margin:0 0 8px;color:#1e3a8a;font-size:24px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;letter-spacing:-0.01em;">{student.name}</h2>'
+        f'      <h2 style="margin:0 0 8px;color:#1e3a8a;font-size:24px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;letter-spacing:-0.01em;">{escape(student.name)}</h2>'
         f'      <p style="margin:0 0 4px;color:#475569;font-size:14px;font-weight:400;">Admission Number: {student.admission_no}</p>'
         f'      <p style="margin:0;color:#64748b;font-size:13px;font-weight:400;">{student.class_name} {student.stream}</p>'
         '    </div>'
@@ -846,12 +872,12 @@ def admin_student_profile_card(request, student_id):
         # ── Personal Information Card ──
         '  <div class="profile-info-card" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 32px;box-shadow:0 10px 25px -5px rgba(0,0,0,0.05),0 8px 10px -6px rgba(0,0,0,0.05);">'
         '    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;">'
-        '      <h3 style="margin:0;color:#059669;font-size:16px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Personal Information</h3>'
+        '      <h3 style="margin:0;color:#2e6b31;font-size:16px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Personal Information</h3>'
         f'      <button class="section-edit-btn" hx-get="/school-admin/registration/profile/{student.id}/edit/" hx-target="#search-card-container" hx-swap="innerHTML" title="Edit personal details">'
         '        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
         '      </button>'
         '    </div>'
-        '    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">'
+        '    <div class="profile-info-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">'
 
         # Name tile
         '      <div style="background:#f8fafc;border-radius:8px;padding:14px 16px;">'
@@ -913,7 +939,7 @@ def admin_student_profile_card(request, student_id):
 
         # ── Delete Student (centered, bottom) ──
         '  <div style="margin-top:24px;display:flex;justify-content:center;">'
-        f'    <button class="student-delete-btn" hx-post="/school-admin/registration/profile/{student.id}/delete/" hx-target="#search-card-container" hx-swap="innerHTML" hx-confirm="Are you sure you want to delete {student.name}? This action cannot be undone.">'
+        f'    <button class="student-delete-btn" hx-post="/school-admin/registration/profile/{student.id}/delete/" hx-target="#search-card-container" hx-swap="innerHTML" hx-confirm="Are you sure you want to delete {escape(student.name)}? This action cannot be undone.">'
         '      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>'
         '      Delete Student'
         '    </button>'
@@ -980,15 +1006,15 @@ def admin_student_profile_edit(request, student_id):
         '  .ios-edit-tile:hover { background:#f1f5f9; }'
         '  .ios-edit-label { margin:0 0 6px; font-size:11px; font-weight:600; color:#64748b; letter-spacing:0.05em; text-transform:uppercase; }'
         '  .ios-edit-input { width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; box-sizing:border-box; font-size:14px; color:#0f172a; background:#ffffff; font-family:"Inter",sans-serif; transition:all 0.2s ease; outline:none; }'
-        '  .ios-edit-input:focus { border-color:#0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,0.12); }'
+        '  .ios-edit-input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.12); }'
         '  .ios-edit-select { width:100%; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; box-sizing:border-box; font-size:14px; color:#0f172a; background:#ffffff; font-family:"Inter",sans-serif; transition:all 0.2s ease; outline:none; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%2394a3b8\' stroke-width=\'2\'%3E%3Cpath d=\'M6 9l6 6 6-6\'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; }'
-        '  .ios-edit-select:focus { border-color:#0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,0.12); }'
-        '  .ios-save-btn { background:#059669; color:#ffffff; padding:12px 28px; border:none; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(5,150,105,0.25); }'
-        '  .ios-save-btn:hover { background:#047857; box-shadow:0 4px 12px rgba(5,150,105,0.35); transform:translateY(-1px); }'
+        '  .ios-edit-select:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.12); }'
+        '  .ios-save-btn { background:#4CAF50; color:#ffffff; padding:12px 28px; border:none; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 8px rgba(76,175,80,0.25); }'
+        '  .ios-save-btn:hover { background:#43A047; box-shadow:0 4px 12px rgba(76,175,80,0.35); transform:translateY(-1px); }'
         '  .ios-save-btn:active { transform:translateY(0); }'
         '  .ios-cancel-btn { background:#ffffff; color:#334155; padding:12px 28px; border:1px solid #e2e8f0; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:8px; }'
         '  .ios-cancel-btn:hover { background:#f8fafc; border-color:#94a3b8; }'
-        '  .ios-section-title { margin:0 0 24px; color:#059669; font-size:16px; font-family:"Plus Jakarta Sans",sans-serif; font-weight:600; display:flex; align-items:center; gap:8px; }'
+        '  .ios-section-title { margin:0 0 24px; color:#2e6b31; font-size:16px; font-family:"Plus Jakarta Sans",sans-serif; font-weight:600; display:flex; align-items:center; gap:8px; }'
         '</style>'
 
         '<div class="ios-edit-wrap">'
@@ -999,7 +1025,7 @@ def admin_student_profile_edit(request, student_id):
         '      <svg width="36" height="36" fill="none" stroke="#64748b" stroke-width="1.5" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
         '    </div>'
         '    <div>'
-        f'      <h2 style="margin:0 0 6px;color:#1e3a8a;font-size:20px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Editing: {student.name}</h2>'
+        f'      <h2 style="margin:0 0 6px;color:#1e3a8a;font-size:20px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Editing: {escape(student.name)}</h2>'
         '      <p style="margin:0;color:#475569;font-size:13px;">Update the student\'s personal information below</p>'
         '    </div>'
         '  </div>'
@@ -1019,13 +1045,13 @@ def admin_student_profile_edit(request, student_id):
         # Name
         '        <div class="ios-edit-tile">'
         '          <label class="ios-edit-label">Full Name</label>'
-        f'          <input type="text" name="name" value="{student.name}" required class="ios-edit-input" placeholder="Enter full name...">'
+        f'          <input type="text" name="name" value="{escape(student.name)}" required class="ios-edit-input" placeholder="Enter full name...">'
         '        </div>'
 
         # Admission Number
         '        <div class="ios-edit-tile">'
         '          <label class="ios-edit-label">Admission Number</label>'
-        f'          <input type="text" name="admission_no" value="{student.admission_no}" required pattern="^[A-Za-z0-9]+$" title="Alphanumeric only (e.g. ADM001)" class="ios-edit-input" placeholder="e.g. ADM001">'
+        f'          <input type="text" name="admission_no" value="{escape(student.admission_no)}" required pattern="^[A-Za-z0-9]+$" title="Alphanumeric only (e.g. ADM001)" class="ios-edit-input" placeholder="e.g. ADM001">'
         '        </div>'
 
         # Gender
@@ -1037,7 +1063,7 @@ def admin_student_profile_edit(request, student_id):
         # Assessment Number
         '        <div class="ios-edit-tile">'
         '          <label class="ios-edit-label">Assessment Number</label>'
-        f'          <input type="text" name="assessment_no" value="{student.assessment_no or ""}" class="ios-edit-input" placeholder="Enter assessment number...">'
+        f'          <input type="text" name="assessment_no" value="{escape(student.assessment_no or "")}" class="ios-edit-input" placeholder="Enter assessment number...">'
         '        </div>'
 
         # Class
@@ -1067,18 +1093,18 @@ def admin_student_profile_edit(request, student_id):
         '        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
         '        Guardian Information'
         '      </h3>'
-        '      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">'
+        '      <div class="ios-edit-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;">'
 
         # Guardian Name
         '        <div class="ios-edit-tile">'
         '          <label class="ios-edit-label">Guardian Name</label>'
-        f'          <input type="text" name="guardian_name" value="{guardian_name}" class="ios-edit-input" placeholder="Enter guardian name...">'
+        f'          <input type="text" name="guardian_name" value="{escape(guardian_name)}" class="ios-edit-input" placeholder="Enter guardian name...">'
         '        </div>'
 
         # Primary Contact
         '        <div class="ios-edit-tile">'
         '          <label class="ios-edit-label">Primary Contact</label>'
-        f'          <input type="tel" name="guardian_phone" value="{guardian_phone}" class="ios-edit-input" placeholder="Enter phone number...">'
+        f'          <input type="tel" name="guardian_phone" value="{escape(guardian_phone)}" class="ios-edit-input" placeholder="Enter phone number...">'
         '        </div>'
 
         '      </div>'
@@ -1154,11 +1180,12 @@ def admin_student_profile_save(request, student_id):
                 new_values={'stream': new_stream},
                 school_id_snapshot=school.pk if school else None,
             )
-    except Exception as e:
+    except Exception:
+        logger.exception("Profile save failed for student_id=%s", student_id)
         error_html = (
             '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">'
             '  <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>'
-            f'  <span style="color:#991b1b;font-size:14px;font-weight:500;">Error saving: {str(e)}</span>'
+            '  <span style="color:#991b1b;font-size:14px;font-weight:500;">Error saving changes. Please try again or contact support if the problem persists.</span>'
             '</div>'
         )
         edit_html = admin_student_profile_edit(request, student_id)
@@ -1185,8 +1212,8 @@ def admin_student_profile_save(request, student_id):
 
     success_html = (
         '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:12px;">'
-        '  <svg width="20" height="20" fill="none" stroke="#16a34a" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
-        f'  <span style="color:#166534;font-size:14px;font-weight:500;">Student \'{student.name}\' updated successfully.</span>'
+        '  <svg width="20" height="20" fill="none" stroke="#43A047" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+        f'  <span style="color:#166534;font-size:14px;font-weight:500;">Student \'{escape(student.name)}\' updated successfully.</span>'
         '</div>'
     )
 
@@ -1214,63 +1241,54 @@ def admin_student_delete(request, student_id):
         messages.error(request, "Student not found.")
 
     # Return the search form shell (same as admin_search_form_reset)
-    from .constants import GRADE_CHOICES
-    grades = GRADE_CHOICES if school else []
+    return HttpResponse(_search_form_shell())
 
-    grade_options = '<option value="">Form / Grade</option>'
-    for g in grades:
-        grade_options += f'<option value="{g}">{g}</option>'
 
-    html = (
-        '<style>'
-        '  .sr-back-btn { background:#ffffff; border:1px solid #cbd5e1; color:#334155; padding:10px 20px; border-radius:8px; font-weight:500; font-size:13px; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:6px; }'
-        '  .sr-back-btn:hover { background:#f8fafc; border-color:#94a3b8; }'
-        '</style>'
-        '<div style="background:#ffffff;padding:28px;border-radius:12px;border:1px solid #e2e8f0;">'
-        '  <h3 style="margin:0 0 20px;color:#1e3a8a;font-size:17px;font-family:\'Plus Jakarta Sans\',sans-serif;font-weight:600;">Search By &mdash; <span id="search-type-label">Admission Number</span></h3>'
-        '  <form id="search-form" hx-get="/school-admin/registration/search-submit/" hx-target="#search-card-container" hx-swap="innerHTML">'
-        '    <input type="hidden" name="tab" value="directory">'
-        '    <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid #e5e7eb;" id="search-type-radios">'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="adm_no" data-type="adm_no" checked>Admission Number</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="name" data-type="name">Name</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="phone" data-type="phone">Phone Number</label>'
-        '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:#374151;font-weight:500;flex:1;padding:10px 0;justify-content:center;">'
-        '        <input type="radio" name="search_type" value="assessment_no" data-type="assessment_no">Assessment Number</label>'
-        '    </div>'
-        '    <div id="dynamic-fields" style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:16px;">'
-        '      <div style="grid-column:span 2;display:flex;flex-direction:column;gap:6px;">'
-        '        <label style="color:#ea580c;font-size:14px;font-weight:500;">Admission Number<span style="color:#ef4444;">*</span></label>'
-        '        <input type="text" name="admission_number" placeholder="Enter Admission Number..." required'
-        '               pattern="^[A-Za-z0-9]+$" title="Admission number must be alphanumeric (e.g. ADM001)"'
-        '               style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;box-sizing:border-box;background-color:#f0fdf4;font-size:14px;">'
-        '      </div>'
-        '    </div>'
-        '    <div style="display:flex;justify-content:flex-end;width:100%;">'
-        '      <button type="submit" style="background-color:#0ea5e9;color:white;padding:10px 24px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:\'Inter\',sans-serif;">'
-        '        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>'
-        '        Search</button>'
-        '    </div>'
-        '  </form>'
-        '</div>'
-        '<script>'
-        '(function(){'
-        '  var L={adm_no:"Admission Number",name:"Name",phone:"Phone Number",assessment_no:"Assessment Number"};'
-        '  var U="/school-admin/registration/search-fields/";'
-        '  var R=document.querySelectorAll("#search-type-radios input[type=radio]");'
-        '  var T=document.getElementById("dynamic-fields");'
-        '  var S=document.getElementById("search-type-label");'
-        '  R.forEach(function(r){r.addEventListener("click",function(){'
-        '    var t=this.getAttribute("data-type");'
-        '    if(S)S.textContent=L[t]||t;'
-        '    fetch(U+"?type="+encodeURIComponent(t)).then(function(r){return r.text();}).then(function(h){if(T)T.innerHTML=h;});'
-        '  });});'
-        '})();'
-        '</script>'
+@login_required(login_url='login')
+@school_admin_required
+@never_cache
+def admin_removed_export(request):
+    """CSV export for the Removed Students tab (honours the q + grade filters).
+
+    Rows come from the same helper that builds the on-screen table, so the
+    download always matches what the admin sees.
+    """
+    import csv
+    import io as _io
+
+    school = get_request_school(request)
+    if not school:
+        raise Http404
+
+    q = request.GET.get('q', '').strip()
+    grade = request.GET.get('grade', '').strip()
+    rows = _removed_students_list(school, q, grade)
+
+    buf = _io.StringIO(newline='')
+    writer = csv.writer(buf)
+    writer.writerow([
+        'Name', 'Admission No', 'Assessment No', 'Class', 'Stream',
+        'Gender', 'Religion', 'Guardian Name', 'Guardian Phone',
+        'Removed By', 'Date Removed',
+    ])
+    for r in rows:
+        removed_at = r['removed_at']
+        writer.writerow([
+            r['name'], r['admission_no'], r['assessment_no'],
+            r['class_name'], r['stream'], r['gender'], r['religion'],
+            r['guardian_name'], r['guardian_phone'],
+            r['removed_by_name'],
+            removed_at.strftime('%d/%m/%Y') if removed_at else '',
+        ])
+
+    response = HttpResponse(
+        '\ufeff' + buf.getvalue(),
+        content_type='text/csv; charset=utf-8',
     )
-    return HttpResponse(html)
+    response['Content-Disposition'] = (
+        f'attachment; filename="removed_students_{datetime.date.today().isoformat()}.csv"'
+    )
+    return response
 
 
 @login_required(login_url='login')
@@ -1345,7 +1363,7 @@ def admin_student_analytics(request, student_id):
         marks_trend = 0
 
     trend_icon = '▲' if marks_trend > 0 else ('▼' if marks_trend < 0 else '—')
-    trend_color = '#16a34a' if marks_trend > 0 else ('#ef4444' if marks_trend < 0 else '#94a3b8')
+    trend_color = '#43A047' if marks_trend > 0 else ('#ef4444' if marks_trend < 0 else '#94a3b8')
 
     term_choices = [('Term 1', 'Term 1'), ('Term 2', 'Term 2'), ('Term 3', 'Term 3')]
     current_term = latest.term if latest else student.term
@@ -1368,7 +1386,7 @@ def admin_student_analytics(request, student_id):
             f'  <td style="padding:12px 16px;font-size:13px;color:#475569;">{ex.grade_rank or "—"}</td>'
             f'  <td style="padding:12px 16px;font-size:13px;color:#475569;">{ex.stream_rank or "—"}</td>'
             f'  <td style="padding:12px 16px;font-size:13px;">'
-            f'    <span style="background:{"#dcfce7" if ex.overall_plv and (ex.overall_plv.startswith("EE") or ex.overall_plv.startswith("ME")) else "#fef9c3" if ex.overall_plv and ex.overall_plv.startswith("AE") else "#fee2e2"};'
+            f'    <span style="background:{"#dcfce7" if ex.overall_plv and (ex.overall_plv.startswith("EE") or ex.overall_plv.startswith("ME")) else "#ffedd5" if ex.overall_plv and ex.overall_plv.startswith("AE") else "#fee2e2"};'
             f'    color:{"#166534" if ex.overall_plv and (ex.overall_plv.startswith("EE") or ex.overall_plv.startswith("ME")) else "#854d0e" if ex.overall_plv and ex.overall_plv.startswith("AE") else "#991b1b"};'
             f'    padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;">{ex.overall_plv or "—"}</span>'
             '  </td>'
@@ -1480,8 +1498,8 @@ def admin_student_analytics(request, student_id):
             subj_name = subject_names_map.get(code, code)
             dev_exam = round(sc - c_avg, 1) if c_avg else 0
             dev_target = round(sc - tgt, 1) if tgt else 0
-            dev_exam_clr = '#16a34a' if dev_exam > 0 else ('#ef4444' if dev_exam < 0 else '#94a3b8')
-            dev_tgt_clr = '#16a34a' if dev_target > 0 else ('#ef4444' if dev_target < 0 else '#94a3b8')
+            dev_exam_clr = '#43A047' if dev_exam > 0 else ('#ef4444' if dev_exam < 0 else '#94a3b8')
+            dev_tgt_clr = '#43A047' if dev_target > 0 else ('#ef4444' if dev_target < 0 else '#94a3b8')
             dev_exam_svg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + dev_exam_clr + '" stroke-width="2.5"><path d="M7 7l5 5 5-5"/></svg>' if dev_exam > 0 else '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + dev_exam_clr + '" stroke-width="2.5"><path d="M7 17l5-5 5 5"/></svg>' if dev_exam < 0 else ''
             dev_tgt_svg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + dev_tgt_clr + '" stroke-width="2.5"><path d="M7 7l5 5 5-5"/></svg>' if dev_target > 0 else '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="' + dev_tgt_clr + '" stroke-width="2.5"><path d="M7 17l5-5 5 5"/></svg>' if dev_target < 0 else ''
             rank_data = subject_class_ranks.get(code, (None, 0))
@@ -1578,12 +1596,12 @@ def admin_student_analytics(request, student_id):
         '  .an-back-btn:hover { background:#e2e8f0; border-color:#94a3b8; }'
         '  .an-pill { display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; color:#475569; font-weight:500; padding:12px 16px; border:1px solid #d1d5db; border-radius:8px; background:#ffffff; transition:all 0.2s; font-family:"Inter",sans-serif; }'
         '  .an-pill:hover { border-color:#94a3b8; background:#f9fafb; }'
-        '  .an-pill.active { border-color:#22c55e; background:#f0fdf4; color:#166534; font-weight:600; }'
+        '  .an-pill.active { border-color:#4CAF50; background:#f0fdf4; color:#166534; font-weight:600; }'
         '  .an-pill input[type=radio] { display:none; }'
-        '  .an-curriculum-link { font-size:14px; color:#475569; font-weight:500; cursor:pointer; border-bottom:2px solid #22c55e; padding-bottom:2px; display:inline-block; text-decoration:none; }'
-        '  .an-curriculum-link:hover { color:#16a34a; }'
-        '  .an-dropdown-btn-green { background:#22c55e; border:none; color:#ffffff; padding:10px 20px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.15s; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(34,197,94,0.3); }'
-        '  .an-dropdown-btn-green:hover { background:#16a34a; box-shadow:0 4px 10px rgba(34,197,94,0.4); transform:translateY(-1px); }'
+        '  .an-curriculum-link { font-size:14px; color:#475569; font-weight:500; cursor:pointer; border-bottom:2px solid #4CAF50; padding-bottom:2px; display:inline-block; text-decoration:none; }'
+        '  .an-curriculum-link:hover { color:#43A047; }'
+        '  .an-dropdown-btn-green { background:#4CAF50; border:none; color:#ffffff; padding:10px 20px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.15s; display:inline-flex; align-items:center; gap:8px; box-shadow:0 2px 6px rgba(76,175,80,0.3); }'
+        '  .an-dropdown-btn-green:hover { background:#43A047; box-shadow:0 4px 10px rgba(76,175,80,0.4); transform:translateY(-1px); }'
         '  .an-dropdown-select { background:#ffffff; border:1px solid #e2e8f0; color:#334155; padding:10px 32px 10px 14px; border-radius:8px; font-size:13px; font-weight:500; cursor:pointer; font-family:"Inter",sans-serif; transition:all 0.15s; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%2394a3b8\' stroke-width=\'2\'%3E%3Cpath d=\'M6 9l6 6 6-6\'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; }'
         '  .an-dropdown-select:hover { border-color:#94a3b8; }'
         '</style>'
@@ -1644,7 +1662,7 @@ def admin_student_analytics(request, student_id):
         '      <div style="display:flex;flex-direction:column;gap:16px;">'
 
         # ── Mean Grade Card ──
-        '        <div style="background:#22c55e;border-radius:12px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">'
+        '        <div style="background:#4CAF50;border-radius:12px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">'
         '          <div>'
         '            <p style="margin:0;color:rgba(255,255,255,0.8);font-size:12px;font-weight:500;">Mean Grade</p>'
         f'            <p style="margin:0;color:#ffffff;font-size:20px;font-weight:700;font-family:"Plus Jakarta Sans",sans-serif;line-height:1.2;">{mean_grade}</p>'
@@ -1658,7 +1676,7 @@ def admin_student_analytics(request, student_id):
         '          <div style="display:flex;gap:10px;">'
         '            <label class="an-pill active" onclick="this.parentElement.querySelectorAll(\'.an-pill\').forEach(function(p){p.classList.remove(\'active\')});this.classList.add(\'active\');">'
         '              <input type="radio" name="compare_mode" value="previous" checked>'
-        '              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#22c55e" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#22c55e"/></svg>'
+        '              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#4CAF50" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#4CAF50"/></svg>'
         '              Previous exam results'
         '            </label>'
         '            <label class="an-pill" onclick="this.parentElement.querySelectorAll(\'.an-pill\').forEach(function(p){p.classList.remove(\'active\')});this.classList.add(\'active\');">'

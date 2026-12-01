@@ -55,6 +55,7 @@ from .dashboard import (  # noqa: F401
 from .students_mgmt import (  # noqa: F401
     add_student,
     admin_add_student,
+    admin_removed_export,
     admin_search_fields,
     admin_search_form_reset,
     admin_student_analytics,
