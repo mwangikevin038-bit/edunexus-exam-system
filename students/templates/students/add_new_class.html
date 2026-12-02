@@ -8,19 +8,23 @@
 {% block content %}
 <style>
   .anc-page{max-width:1100px;margin:0 auto;padding:18px 24px 60px}
+  /* ── Page header (h1 + subtitle) ─────────────────────── */
+  .page-header{margin:4px 0 16px}
+  .page-header h1{font-family:'Montserrat',sans-serif;font-size:34px;font-weight:900;color:var(--en-navy,#0f172a);margin:0;letter-spacing:-0.4px;line-height:1.15}
+  .page-header p{margin:8px 0 0;font-size:14px;font-weight:500;color:#64748b;font-family:'Inter','Plus Jakarta Sans',sans-serif;max-width:760px}
   .anc-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:32px 36px;box-shadow:0 1px 4px rgba(0,0,0,0.05);transition:box-shadow 0.3s}
   .anc-card.elevated{box-shadow:0 4px 20px rgba(0,0,0,0.08)}
   .anc-top-row{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:end}
   .anc-field label{display:block;font-size:14px;font-weight:600;color:#1e293b;margin-bottom:6px;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   .anc-field label .req{color:#ef4444}
   .anc-field select,.anc-field input[type=text]{width:100%;padding:11px 14px;border:1.5px solid #d1d5db;border-radius:8px;font-size:14px;color:#1e293b;font-family:'Plus Jakarta Sans','Inter',sans-serif;background:#fff;transition:all .2s;height:42px;box-sizing:border-box}
-  .anc-field select:focus,.anc-field input[type=text]:focus{outline:none;border-color:#84cc16;box-shadow:0 0 0 3px rgba(132,204,22,0.15)}
+  .anc-field select:focus,.anc-field input[type=text]:focus{outline:none;border-color:#2e6b31;box-shadow:0 0 0 3px rgba(76,175,80,0.15)}
   .anc-field .help-text{font-size:11px;color:#94a3b8;margin-top:3px;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   .anc-existing{margin-top:8px;display:none}
   .anc-existing-label{font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:5px;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   .anc-existing-tags{display:flex;flex-wrap:wrap;gap:6px}
   .anc-tag{display:inline-flex;align-items:center;gap:4px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:5px;padding:3px 10px;font-size:12px;font-weight:600;color:#166534;font-family:'Plus Jakarta Sans','Inter',sans-serif}
-  .anc-tag svg{width:12px;height:12px;stroke:#16a34a;fill:none;stroke-width:2}
+  .anc-tag svg{width:12px;height:12px;stroke:#4CAF50;fill:none;stroke-width:2}
   .anc-mode-badge{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:5px 14px;font-size:13px;font-weight:600;font-family:'Plus Jakarta Sans','Inter',sans-serif;margin-bottom:16px}
   .anc-mode-badge.new{background:#eff6ff;border:1.5px solid #3b82f6;color:#1e40af}
   .anc-mode-badge.existing{background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e}
@@ -28,8 +32,8 @@
   .anc-btn-row{display:flex;justify-content:flex-end;margin-top:20px}
   .anc-add-btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:8px;padding:12px 28px;font-size:14px;font-weight:700;font-family:'Plus Jakarta Sans','Inter',sans-serif;transition:all 0.25s ease}
   .anc-add-btn.inactive{background:#e5e7eb;color:#9ca3af;cursor:not-allowed;box-shadow:none}
-  .anc-add-btn.ready{background:linear-gradient(135deg,#84cc16 0%,#65a30d 100%);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(132,204,22,0.35)}
-  .anc-add-btn.ready:hover{background:linear-gradient(135deg,#65a30d 0%,#4d7c0f 100%);box-shadow:0 4px 14px rgba(132,204,22,0.45);transform:translateY(-1px)}
+  .anc-add-btn.ready{background:linear-gradient(135deg,#4CAF50 0%,#43A047 100%);color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(76,175,80,0.35)}
+  .anc-add-btn.ready:hover{background:linear-gradient(135deg,#43A047 0%,#2e6b31 100%);box-shadow:0 4px 14px rgba(76,175,80,0.45);transform:translateY(-1px)}
   .anc-add-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 
   .anc-step2{margin-top:0;overflow:hidden;max-height:0;opacity:0;transition:max-height 0.5s ease,opacity 0.4s ease,margin-top 0.4s ease}
@@ -38,16 +42,16 @@
   .anc-subjects-title{font-size:16px;font-weight:700;color:#0f172a;margin-bottom:14px;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   .anc-select-all-wrap{display:flex;align-items:center;gap:20px;margin-bottom:16px}
   .anc-select-all{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#64748b;cursor:pointer;font-family:'Plus Jakarta Sans','Inter',sans-serif}
-  .anc-select-all input{accent-color:#84cc16;width:15px;height:15px}
-  .anc-count{font-size:12px;color:#84cc16;font-weight:600;font-family:'Plus Jakarta Sans','Inter',sans-serif}
+  .anc-select-all input{accent-color:#2e6b31;width:15px;height:15px}
+  .anc-count{font-size:12px;color:#2e6b31;font-weight:600;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   .anc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 28px}
-  .anc-cat h4{font-size:13px;font-weight:700;color:#0f172a;margin:0 0 10px;font-family:'Plus Jakarta Sans','Inter',sans-serif;padding-bottom:6px;border-bottom:2px solid #84cc16;text-transform:uppercase;letter-spacing:0.3px}
+  .anc-cat h4{font-size:13px;font-weight:700;color:#0f172a;margin:0 0 10px;font-family:'Plus Jakarta Sans','Inter',sans-serif;padding-bottom:6px;border-bottom:2px solid #4CAF50;text-transform:uppercase;letter-spacing:0.3px}
   .anc-cat .si{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:#334155;font-family:'Plus Jakarta Sans','Inter',sans-serif}
-  .anc-cat .si input[type=checkbox]{width:16px;height:16px;accent-color:#84cc16;cursor:pointer;flex-shrink:0}
+  .anc-cat .si input[type=checkbox]{width:16px;height:16px;accent-color:#2e6b31;cursor:pointer;flex-shrink:0}
   .anc-cat .si label{cursor:pointer;margin:0}
   .anc-submit-row{display:flex;justify-content:flex-end;margin-top:24px;padding-top:20px;border-top:1px solid #e5e7eb}
-  .anc-submit-btn{display:inline-flex;align-items:center;gap:8px;background:#84cc16;color:#1a3a05;border:none;border-radius:8px;padding:12px 32px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans','Inter',sans-serif;transition:all 0.25s ease;box-shadow:0 2px 8px rgba(132,204,22,0.3)}
-  .anc-submit-btn:hover{background:#65a30d;box-shadow:0 4px 14px rgba(132,204,22,0.45);transform:translateY(-1px)}
+  .anc-submit-btn{display:inline-flex;align-items:center;gap:8px;background:#4CAF50;color:#1a3a05;border:none;border-radius:8px;padding:12px 32px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans','Inter',sans-serif;transition:all 0.25s ease;box-shadow:0 2px 8px rgba(76,175,80,0.3)}
+  .anc-submit-btn:hover{background:#43A047;box-shadow:0 4px 14px rgba(76,175,80,0.45);transform:translateY(-1px)}
   .anc-submit-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
   .anc-loading{text-align:center;padding:30px;color:#64748b;font-size:13px;font-family:'Plus Jakarta Sans','Inter',sans-serif}
   @media(max-width:900px){.anc-top-row{grid-template-columns:1fr}.anc-grid{grid-template-columns:repeat(2,1fr)}}
@@ -60,7 +64,7 @@
     .anc-top-row{grid-template-columns:1fr!important;gap:14px!important}
     .anc-field label{font-size:13px!important}
     .anc-field select,.anc-field input[type=text]{padding:12px 12px!important;border-radius:12px!important;font-size:15px!important;height:46px!important;border-width:1px!important}
-    .anc-field select:focus,.anc-field input[type=text]:focus{box-shadow:0 0 0 3px rgba(132,204,22,0.15)!important;border-color:#84cc16!important}
+    .anc-field select:focus,.anc-field input[type=text]:focus{box-shadow:0 0 0 3px rgba(76,175,80,0.15)!important;border-color:#2e6b31!important}
     .anc-field .help-text{font-size:11px!important}
     .anc-btn-row{justify-content:stretch!important;margin-top:16px!important}
     .anc-add-btn{width:100%!important;justify-content:center!important;padding:14px!important;border-radius:12px!important;font-size:14px!important}
@@ -78,10 +82,21 @@
     .anc-existing-tags{gap:6px!important}
     .anc-tag{font-size:11px!important;padding:3px 8px!important;border-radius:6px!important}
     .anc-mode-badge{font-size:12px!important;padding:5px 10px!important;border-radius:8px!important}
+    .page-header h1{font-size:26px!important;font-weight:800!important;letter-spacing:-0.02em!important}
+    .page-header p{font-size:13px!important}
+  }
+
+  @media (max-width: 500px){
+    .page-header h1{font-size:22px!important}
   }
 </style>
 
 <div class="anc-page">
+  {# ════════════════ PAGE HEADER (h1 + subtitle) ════════════════ #}
+  <div class="page-header">
+    <h1>Add New Class</h1>
+    <p>Pick the Form / Grade, list its stream(s), then choose the subjects each new stream will sit.</p>
+  </div>
   <form method="POST" class="anc-card" id="ancForm">
     {% csrf_token %}
     <div class="anc-top-row">
@@ -144,6 +159,13 @@
       subjectsTitle=document.getElementById('ancSubjectsTitle'),
       existingStreams=[];
 
+  // Escape untrusted text (stream names) before innerHTML injection.
+  function esc(v){
+    return String(v).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
   grade.addEventListener('change',function(){
     checkReady();
     existingStreams=[];
@@ -157,7 +179,7 @@
           existingStreams=data.existing_streams;
           var h='';
           for(var i=0;i<data.existing_streams.length;i++){
-            h+='<span class="anc-tag"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'+data.existing_streams[i]+'</span>';
+            h+='<span class="anc-tag"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>'+esc(data.existing_streams[i])+'</span>';
           }
           existingTags.innerHTML=h;
           existingDiv.style.display='block';
@@ -175,11 +197,11 @@
     var isNew=existingStreams.length===0;
     if(isNew){
       badge.className='anc-mode-badge new';
-      badge.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg> New Grade: '+grade.value;
+      badge.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg> New Grade: '+esc(grade.value);
       subjectsTitle.textContent='Select Subjects done by this class';
     }else{
       badge.className='anc-mode-badge existing';
-      badge.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Adding streams to: '+grade.value;
+      badge.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Adding streams to: '+esc(grade.value);
       subjectsTitle.textContent='Select Subjects for the new stream(s)';
     }
     step2.className='anc-step2 visible';

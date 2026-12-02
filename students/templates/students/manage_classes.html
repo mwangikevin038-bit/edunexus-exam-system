@@ -28,6 +28,28 @@
         padding: 24px 28px;
     }
 
+    /* ── Page header (per-tab h1 + subtitle) ─────────────────────── */
+    .page-header {
+        margin: 4px 0 16px;
+    }
+    .page-header h1 {
+        font-family: 'Montserrat', sans-serif;
+        font-size: 34px;
+        font-weight: 900;
+        color: var(--en-navy, #0f172a);
+        margin: 0;
+        letter-spacing: -0.4px;
+        line-height: 1.15;
+    }
+    .page-header p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: #64748b;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        max-width: 760px;
+    }
+
     .classes-card {
         background: #ffffff;
         border-radius: 0;
@@ -44,39 +66,12 @@
         border-bottom: 1px solid #e2e8f0;
     }
 
-    .classes-card-header h1 {
+    .classes-card-header h2 {
         font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
         font-weight: 700;
         font-size: 18px;
         color: #111827;
         margin: 0;
-    }
-
-    .btn-graduated {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        background: #007BFF;
-        color: #ffffff;
-        border: none;
-        border-radius: 6px;
-        padding: 10px 20px;
-        font-size: 13px;
-        font-weight: 600;
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        cursor: pointer;
-        text-decoration: none;
-        transition: all 0.15s ease;
-        box-shadow: 0 1px 3px rgba(0,123,255,0.3);
-    }
-    .btn-graduated:hover {
-        background: #0056b3;
-        box-shadow: 0 2px 6px rgba(0,123,255,0.4);
-    }
-    .btn-graduated svg {
-        width: 16px; height: 16px;
-        stroke: currentColor; fill: none; stroke-width: 2;
-        stroke-linecap: round; stroke-linejoin: round;
     }
 
     .classes-table-wrap {
@@ -269,18 +264,19 @@
             padding: 16px !important !important;
         }
 
-        .classes-card-header h1 {
+        .classes-card-header h2 {
             font-size: 20px !important;
             font-weight: 800 !important;
             letter-spacing: -0.02em !important;
         }
 
-        .btn-graduated {
-            width: 100% !important;
-            height: 44px !important;
-            border-radius: 12px !important;
-            font-size: 14px !important;
-            justify-content: center !important;
+        .page-header h1 {
+            font-size: 26px !important;
+            font-weight: 800 !important;
+            letter-spacing: -0.02em !important;
+        }
+        .page-header p {
+            font-size: 13px !important;
         }
 
         /* Hide desktop table, show mobile cards */
@@ -382,7 +378,7 @@
         }
 
         .class-mob-actions .btn-classlist {
-            background: #16a34a !important;
+            background: #2E7D32 !important;
             color: #ffffff !important;
         }
 
@@ -403,10 +399,25 @@
     .classes-mobile-cards {
         display: none;
     }
+
+    @media (max-width: 500px) {
+        .page-header h1 {
+            font-size: 22px !important;
+        }
+    }
 </style>
 
 {% if active_tab == 'manage' %}
 <div class="classes-page">
+
+    {# ════════════════ PAGE HEADER (per-tab h1 + subtitle) ════════════════ #}
+    <div class="page-header">
+        <h1>{% if active_tab == 'add' %}Add New Class{% else %}Manage Classes{% endif %}</h1>
+        <p>
+            {% if active_tab == 'add' %}Create a grade with its streams, or add new streams to an existing grade and pick the subjects each one offers.
+            {% else %}See every grade's enrolment split and class supervisor, then open a grade to manage its streams.{% endif %}
+        </p>
+    </div>
 
     {% if messages %}
         {% for message in messages %}
@@ -421,11 +432,7 @@
     <div class="classes-card">
 
             <div class="classes-card-header">
-                <h1>Classes</h1>
-                <button type="button" class="btn-graduated" onclick="return false;">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                    Graduated Classes
-                </button>
+                <h2>Classes</h2>
             </div>
 
             {% if grade_rows %}
@@ -451,7 +458,7 @@
                         <td class="td-supervisor">{{ row.supervisor|default:"—" }}</td>
                         <td class="td-actions">
                             <form method="POST" style="display:inline;"
-                                  onsubmit="return confirm('Delete {{ row.name }} and ALL its streams? This cannot be undone.');">
+                                  onsubmit="return confirm('Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.');">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete_grade">
                                 <input type="hidden" name="grade_id" value="{{ row.id }}">
@@ -515,7 +522,7 @@
                             Class List
                         </a>
                         <form method="POST" style="flex:0;"
-                              onsubmit="return confirm('Delete {{ row.name }} and ALL its streams? This cannot be undone.');">
+                              onsubmit="return confirm('Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.');">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="delete_grade">
                             <input type="hidden" name="grade_id" value="{{ row.id }}">

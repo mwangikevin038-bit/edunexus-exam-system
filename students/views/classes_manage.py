@@ -196,7 +196,11 @@ def manage_classes(request):
     existing_grade_names = set(grades.values_list('name', flat=True))
     available_grades = [g for g in ALL_GRADES if g not in existing_grade_names]
 
+    # Only "manage" lives on this view — Add New Class is its own URL.
+    # Anything else falls back so a stray ?tab= never renders a blank page.
     active_tab = request.GET.get('tab', 'manage')
+    if active_tab not in {'manage'}:
+        active_tab = 'manage'
 
     # ── Build grade rows for the table ────────────────────────────────────────
     grade_rows = []
@@ -1365,17 +1369,24 @@ def api_split_preview(request, grade_id):
         return JsonResponse({'error': 'Grade not found'}, status=404)
 
     stream_name = request.GET.get('stream', '').strip()
-    num_splits = int(request.GET.get('num_splits', 2))
     split_names_raw = request.GET.get('names', '').strip()
     split_names = [n.strip() for n in split_names_raw.split(',') if n.strip()] if split_names_raw else []
 
-    if not stream_name or num_splits < 2:
+    try:
+        num_splits = int(request.GET.get('num_splits', 2))
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'Invalid parameters'}, status=400)
+
+    if not stream_name or num_splits < 2 or num_splits > 6:
         return JsonResponse({'error': 'Invalid parameters'}, status=400)
 
     # Use provided names or generate defaults
     if len(split_names) != num_splits:
         defaults = ['A', 'B', 'C', 'D']
         split_names = defaults[:num_splits]
+
+    if len(split_names) != num_splits:
+        return JsonResponse({'error': 'Invalid parameters'}, status=400)
 
     students = Student.all_objects.filter(
         school=school, class_name=grade.name, stream=stream_name, is_active=True,
