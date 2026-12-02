@@ -6,13 +6,13 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
-        --rc-green: #16A34A;
+        --rc-green: #4CAF50;
         --rc-green-dark: #0F5A35;
         --rc-blue: #2563EB;
         --rc-border: #D9DEE3;
         --rc-text: #1C1C1E;
         --rc-muted: #64748B;
-        --rc-up: #16A34A;
+        --rc-up: #2E7D32;
         --rc-down: #DC2626;
     }
 
@@ -45,11 +45,11 @@
     }
     .rc-action-btn-outline:hover { background: #1e293b; }
     .rc-action-btn-green {
-        background: #16a34a;
+        background: #4CAF50;
         color: #fff;
-        box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+        box-shadow: 0 2px 8px rgba(76,175,80,0.25);
     }
-    .rc-action-btn-green:hover { background: #15803d; box-shadow: 0 4px 14px rgba(22,163,74,0.35); }
+    .rc-action-btn-green:hover { background: #2E7D32; box-shadow: 0 4px 14px rgba(76,175,80,0.35); }
 
     /* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
        CONTEXT CARD ΓÇö Report Forms (collapsible)
@@ -162,7 +162,7 @@
         font-size: 14px;
         font-weight: 500;
         color: #475569;
-        background: #ecfdf5;
+        background: #f0fdf4;
         font-family: system-ui, -apple-system, sans-serif;
         cursor: pointer;
         appearance: none;
@@ -174,8 +174,8 @@
     }
     .rc-form-select:focus {
         outline: none;
-        border-color: #16a34a;
-        box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
     }
     .rc-form-actions {
         display: flex;
@@ -184,7 +184,7 @@
     }
     .rc-form-btn {
         padding: 12px 28px;
-        background: linear-gradient(135deg, #16a34a, #22c55e);
+        background: linear-gradient(135deg, #4CAF50, #43A047);
         color: #fff;
         border: none;
         border-radius: 8px;
@@ -193,9 +193,9 @@
         font-family: system-ui, -apple-system, sans-serif;
         cursor: pointer;
         transition: all 0.15s;
-        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+        box-shadow: 0 2px 8px rgba(76, 175, 80, 0.25);
     }
-    .rc-form-btn:hover { box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35); transform: translateY(-1px); }
+    .rc-form-btn:hover { box-shadow: 0 4px 14px rgba(76, 175, 80, 0.35); transform: translateY(-1px); }
     .rc-form-btn:active { transform: scale(0.98); }
 
     /* ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
@@ -249,7 +249,7 @@
     }
     .rc-loading-bar-fill {
         height: 100%;
-        background: linear-gradient(90deg, #16a34a, #22c55e);
+        background: linear-gradient(90deg, #4CAF50, #43A047);
         border-radius: 3px;
         transition: width 0.4s ease;
     }
@@ -284,19 +284,19 @@
     .rv-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .rv-back {
         width: 34px; height: 34px; border: none; border-radius: 10px;
-        background: rgba(36, 229, 94, 0.1); color: #199E41;
+        background: rgba(76, 175, 80, 0.1); color: #2e6b31;
         display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;
     }
-    .rv-back:active { background: rgba(36, 229, 94, 0.2); }
+    .rv-back:active { background: rgba(76, 175, 80, 0.2); }
     .rv-title { font-size: 1rem; font-weight: 800; color: #1C1C1E; letter-spacing: -0.025em; }
     .rv-badge {
         display: inline-flex; align-items: center; gap: 4px;
-        font-size: 0.625rem; font-weight: 700; color: #199E41;
-        background: rgba(36, 229, 94, 0.1); padding: 4px 8px; border-radius: 6px; flex-shrink: 0;
+        font-size: 0.625rem; font-weight: 700; color: #2e6b31;
+        background: rgba(76, 175, 80, 0.1); padding: 4px 8px; border-radius: 6px; flex-shrink: 0;
     }
     .rv-hero {
         margin: 12px 16px 0; padding: 16px;
-        background: linear-gradient(135deg, #0f5a35 0%, #1a7d47 50%, #24E55E 120%);
+        background: linear-gradient(135deg, #0f5a35 0%, #1a7d47 50%, #4CAF50 120%);
         border-radius: 16px; color: #FFFFFF; position: relative; overflow: hidden; flex-shrink: 0;
     }
     .rv-hero::before {
@@ -325,8 +325,8 @@
     }
     .rv-btn:active { transform: scale(0.97); }
     .rv-btn-green {
-        background: linear-gradient(135deg, #199E41, #24E55E); color: #FFFFFF;
-        box-shadow: 0 4px 14px rgba(36, 229, 94, 0.3);
+        background: linear-gradient(135deg, #43A047, #4CAF50); color: #FFFFFF;
+        box-shadow: 0 4px 14px rgba(76, 175, 80, 0.3);
     }
     .rv-btn-ghost { background: rgba(142, 142, 147, 0.08); color: #1C1C1E; }
     .rv-btn i { font-size: 15px; }
@@ -515,13 +515,13 @@
     .rc-center { text-align: center; }
     .rc-grade { font-weight: 800; color: var(--rc-blue); }
     .rc-teacher { font-style: italic; font-weight: 600; padding-left: 10px !important; }
-    .rc-dev-up { color: #16A34A; font-weight: 700; }
+    .rc-dev-up { color: #2E7D32; font-weight: 700; }
     .rc-dev-down { color: #DC2626; font-weight: 700; }
     .rc-dev-arrow { font-size: 10pt; margin-right: 1px; }
 
     /* Remarks */
     .rc-comments-header {
-        background: var(--section-accent, #16A34A);
+        background: var(--section-accent, #4CAF50);
         color: #fff; font-size: 10.5pt; font-weight: 800; text-transform: uppercase;
         letter-spacing: 0.08em; text-align: center;
         padding: 4px 12px; border-radius: 0 20px 0 0;
@@ -565,7 +565,7 @@
         font-size: 9pt; font-weight: 800; color: #1E293B;
         text-transform: uppercase; letter-spacing: 0.06em;
         margin-bottom: 8px; padding-bottom: 6px;
-        border-bottom: 2px solid var(--section-accent, #16A34A);
+        border-bottom: 2px solid var(--section-accent, #4CAF50);
     }
     .rc-descriptors-table { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; }
     .rc-descriptors-table th, .rc-descriptors-table td {

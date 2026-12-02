@@ -7,10 +7,10 @@
 :root {
     --rc-bg:              #F5F7F6;
     --rc-surface:         #FFFFFF;
-    --rc-green:           #24E55E;
-    --rc-green-dark:      #199E41;
-    --rc-green-glow:      rgba(36, 229, 94, 0.30);
-    --rc-green-subtle:    rgba(36, 229, 94, 0.08);
+    --rc-green:           #4CAF50;
+    --rc-green-dark:      #43A047;
+    --rc-green-glow:      rgba(76, 175, 80, 0.30);
+    --rc-green-subtle:    rgba(76, 175, 80, 0.08);
     --rc-green-tint:      #E8FDF0;
     --rc-text:            #1A1A1A;
     --rc-text-secondary:  #6B7280;
@@ -86,7 +86,7 @@
     gap: 4px;
     background: var(--rc-green-subtle);
     color: var(--rc-green-dark);
-    border: 1px solid rgba(36, 229, 94, 0.15);
+    border: 1px solid rgba(76, 175, 80, 0.15);
     border-radius: 999px;
     padding: 4px 10px;
     font-size: 0.625rem;
@@ -155,12 +155,12 @@
    HERO CARD — Report cards context
    ═══════════════════════════════════════════════════════════════ */
 .rc-hero {
-    background: linear-gradient(145deg, #199E41 0%, #24E55E 100%);
+    background: linear-gradient(145deg, #43A047 0%, #4CAF50 100%);
     border-radius: var(--rc-radius);
     padding: 20px;
     color: #FFFFFF;
     margin-bottom: 16px;
-    box-shadow: 0 8px 28px rgba(36, 229, 94, 0.22);
+    box-shadow: 0 8px 28px rgba(76, 175, 80, 0.22);
     position: relative;
     overflow: hidden;
 }

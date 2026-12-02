@@ -455,7 +455,7 @@ html, body {
 .summary-table tr { page-break-inside: avoid; }
 
 .badge-ee { background-color: #dcfce7 !important; color: #166534 !important; font-weight: 700; }
-.badge-me { background-color: #fef9c3 !important; color: #854d0e !important; font-weight: 700; }
+.badge-me { background-color: #dbeafe !important; color: #1e40af !important; font-weight: 700; }
 .badge-ae { background-color: #ffedd5 !important; color: #9a3412 !important; font-weight: 700; }
 .badge-be { background-color: #fee2e2 !important; color: #991b1b !important; font-weight: 700; }
 

@@ -23,6 +23,11 @@
 {% include 'students/partials/messages_toast.html' %}
 <style>
   .ml-page{max-width:1200px;margin:0 auto;padding:40px 40px 60px;background:#eaecf0;min-height:100vh}
+
+  /* ── Page header (h1 + subtitle) ─────────────────────── */
+  .page-header{margin:4px 0 16px}
+  .page-header h1{font-family:'Montserrat',sans-serif;font-size:34px;font-weight:900;color:var(--en-navy,#0f172a);margin:0;letter-spacing:-0.4px;line-height:1.15}
+  .page-header p{margin:8px 0 0;font-size:14px;font-weight:500;color:#64748b;font-family:'Inter','Plus Jakarta Sans',sans-serif;max-width:760px}
   .main-content{background:#eaecf0!important}
   .app-content{background:#eaecf0!important}
   .ml-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:0;overflow:hidden}
@@ -61,7 +66,7 @@
   .ml-summary-grade{font-size:18px;font-weight:800;color:#1e40af;margin-bottom:4px;font-family:'Inter',sans-serif}
   .ml-summary-exam{font-size:14px;color:#475569;font-weight:600;font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:0.3px}
   .ml-footer{text-align:center;padding:20px 32px;color:#9ca3af;font-size:12px;margin-top:20px}
-  .ml-footer a{color:#16a34a;text-decoration:none;font-weight:600}
+  .ml-footer a{color:#2e6b31;text-decoration:none;font-weight:600}
   .ml-footer a:hover{text-decoration:underline}
   .print-watermark{display:none}
 
@@ -69,6 +74,9 @@
     .main-content{padding:0!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}
     .app-content{margin-top:0!important}
     .ml-page{max-width:100%;padding:0 12px 96px!important;margin:0;background:#eaecf0}
+    .page-header{margin:16px 0 10px!important}
+    .page-header h1{font-size:26px!important;font-weight:800!important;letter-spacing:-0.02em!important}
+    .page-header p{font-size:13px!important}
     .ml-card{border:none;border-radius:0;background:#fff}
     .ml-card-header{padding:20px 16px 8px}
     .ml-card-header h2{font-size:18px}
@@ -80,7 +88,7 @@
     .ml-fetch-btn{width:100%!important;justify-content:center;height:48px;border-radius:12px;font-size:15px;background:linear-gradient(135deg,#4CAF50,#2E7D32)!important;color:#fff!important;box-shadow:0 4px 14px rgba(76,175,80,0.3)!important;cursor:pointer!important}
     .ml-fetch-btn.ready{background:linear-gradient(135deg,#4CAF50,#2E7D32)!important;color:#fff!important}
     .ml-fetch-btn:active{transform:scale(0.97);box-shadow:0 2px 8px rgba(76,175,80,0.2)!important}
-    .query-summary-banner{margin:0 0 12px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #d1fae5}
+    .query-summary-banner{margin:0 0 12px;padding:14px 16px;border-radius:14px;background:#f0fdf4;border:1px solid #dcfce7}
     .query-summary-banner-grade{font-size:16px;font-weight:800;color:#166534}
     .query-summary-banner-exam{font-size:13px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:0.3px}
     .broadsheet-actions-toolbar{flex-direction:column!important;gap:8px!important;margin:16px 0!important;padding:0 12px!important}
@@ -114,9 +122,17 @@
     .summary-table th:first-child{z-index:3;font-weight:800!important}
   }
 
+  @media (max-width:500px){
+    .page-header h1{font-size:22px!important}
+  }
+
 </style>
 
 <div class="ml-page">
+  <div class="page-header">
+    <h1>Merit List</h1>
+    <p>Rank learners by aggregate for a class and exam, then print the merit list.</p>
+  </div>
   <div class="ml-card{% if show_table %} card-has-summary{% endif %}" id="mlCard">
     <div class="ml-card-header">
       <h2>Merit List</h2>
