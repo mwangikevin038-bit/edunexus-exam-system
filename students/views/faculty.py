@@ -1505,8 +1505,10 @@ def manage_faculty_matrix(request):
 
     # Use all_objects to bypass SchoolScopedManager — we explicitly filter
     # by school and sub_section below, and PRIMARY workspace needs BOTH.
+    # 'subject' is joined here because _group_assignments_by_subject reads
+    # a.subject for every row (it used to fire one query per assignment).
     teachers = Teacher.all_objects.filter(school=school).select_related('user').filter(is_active=True)
-    assignments = SubjectAssignment.all_objects.filter(school=school, is_active=True).select_related('teacher_profile__user').all()
+    assignments = SubjectAssignment.all_objects.filter(school=school, is_active=True).select_related('teacher_profile__user', 'subject').all()
 
     # Admin users see ALL teachers regardless of section
     if not user_has_main_school_admin_override(request.user):

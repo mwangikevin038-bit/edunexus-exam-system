@@ -7,6 +7,7 @@ with automatic single-stream naming and enrollment checks.
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from django.shortcuts import redirect, render
 
 from ..security import get_request_school, school_admin_required
@@ -208,18 +209,40 @@ def manage_classes(request):
     total_girls = 0
     total_students = 0
 
-    for grade in grades:
-        students_qs = Student.all_objects.filter(
-            school=school, class_name=grade.name, is_active=True
+    # One grouped query for every grade's gender counts instead of three
+    # COUNTs per grade (grades x 3 queries -> 1).  Totals sum every gender
+    # group (gender can be 'Not Specified' or null) so headcount matches the
+    # old students_qs.count() exactly.
+    gender_counts = {}
+    totals_by_grade = {}
+    for row in Student.all_objects.filter(
+        school=school, is_active=True, class_name__in=existing_grade_names,
+    ).values('class_name', 'gender').annotate(n=Count('id')):
+        gender_counts[(row['class_name'], row['gender'])] = row['n']
+        totals_by_grade[row['class_name']] = (
+            totals_by_grade.get(row['class_name'], 0) + row['n']
         )
-        boys = students_qs.filter(gender='Male').count()
-        girls = students_qs.filter(gender='Female').count()
-        total = students_qs.count()
+
+    # One school-wide fetch of class teachers for the supervisor column
+    # (resolve_class_teachers_for_grade would re-run it per grade).
+    from ..models import Teacher
+    teacher_candidates = list(Teacher.all_objects.filter(
+        school=school,
+        is_active=True,
+        assigned_task__startswith='Class Teacher',
+    ).select_related('user'))
+
+    for grade in grades:
+        boys = gender_counts.get((grade.name, 'Male'), 0)
+        girls = gender_counts.get((grade.name, 'Female'), 0)
+        total = totals_by_grade.get(grade.name, 0)
 
         # Class supervisor: active class teacher of this grade (exact match)
         supervisor = ''
         candidates = [
-            t for t in resolve_class_teachers_for_grade(school, grade.name)
+            t for t in resolve_class_teachers_for_grade(
+                school, grade.name, candidates=teacher_candidates,
+            )
             if t.school_section == grade.school_section
             and t.sub_section == grade.sub_section
         ]
@@ -338,17 +361,37 @@ def manage_streams(request, grade_id):
     total_girls = 0
     total_students = 0
 
-    for stream in streams:
-        students_qs = Student.all_objects.filter(
-            school=school, class_name=grade.name, stream=stream.name, is_active=True,
+    # One grouped query for all this grade's streams instead of three COUNTs
+    # per stream; totals sum every gender group ('Not Specified'/null too).
+    gender_counts = {}
+    totals_by_stream = {}
+    for row in Student.all_objects.filter(
+        school=school, class_name=grade.name, is_active=True,
+    ).values('stream', 'gender').annotate(n=Count('id')):
+        gender_counts[(row['stream'], row['gender'])] = row['n']
+        totals_by_stream[row['stream']] = (
+            totals_by_stream.get(row['stream'], 0) + row['n']
         )
-        boys = students_qs.filter(gender='Male').count()
-        girls = students_qs.filter(gender='Female').count()
-        total = students_qs.count()
+
+    # One school-wide fetch of class teachers for the supervisor column
+    # (resolve_class_teachers_for_grade would re-run it per stream).
+    from ..models import Teacher
+    teacher_candidates = list(Teacher.all_objects.filter(
+        school=school,
+        is_active=True,
+        assigned_task__startswith='Class Teacher',
+    ).select_related('user'))
+
+    for stream in streams:
+        boys = gender_counts.get((stream.name, 'Male'), 0)
+        girls = gender_counts.get((stream.name, 'Female'), 0)
+        total = totals_by_stream.get(stream.name, 0)
 
         supervisor = ''
         candidates = [
-            t for t in resolve_class_teachers_for_grade(school, grade.name, stream.name)
+            t for t in resolve_class_teachers_for_grade(
+                school, grade.name, stream.name, candidates=teacher_candidates,
+            )
             if t.school_section == grade.school_section
             and t.sub_section == grade.sub_section
         ]

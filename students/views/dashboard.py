@@ -9,7 +9,7 @@ import datetime
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Avg, Case, Count, IntegerField, Max, Q, When, Value
+from django.db.models import Case, Count, IntegerField, Max, Q, When, Value
 from django.db.models.functions import Cast, Substr
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -101,23 +101,52 @@ def _publish_rank(key, published_ts):
     return (0, -float(published_ts)) + _exam_sort_key(key)
 
 
-def _exam_covers_grade(school, key, grade):
+def _exam_rows_by_key(school, keys):
+    """{exam_key: [Exam rows sorted by pk]} for a batch of keys — ONE query.
+
+    Both card helpers below used to run one query per (key, grade) pair; the
+    card loops call them for every grade with the same handful of keys, so the
+    batched fetch turns ~27 queries into 1.  Rows keep pk order so the
+    tie-breaks inside ``_exam_id_for`` see the same sequence the per-key
+    query produced.
+    """
+    keys = [k for k in dict.fromkeys(keys) if k]
+    if not school or not keys:
+        return {}
+    q = Q()
+    for name, term, year in keys:
+        q |= Q(name=name, term=term, year=year)
+    rows_by_key = {}
+    for exam in Exam.all_objects.filter(
+        q, school=school, is_deleted=False,
+    ).order_by('pk'):
+        rows_by_key.setdefault((exam.name, exam.term, exam.year), []).append(exam)
+    return rows_by_key
+
+
+def _exam_covers_grade(school, key, grade, rows=None):
     """True when an Exam row for this key exists AND covers the grade.
 
     Published submissions can outlive the Exam row that scoped them, or name a
     class that row never covered.  A performance card must not surface such an
     exam — that is the same class-independence rule the mark-entry sheets and
     the Manage Exams list already enforce.
+
+    ``rows`` accepts a pre-fetched batch from ``_exam_rows_by_key`` so the
+    card loops don't re-query per grade; the section/class scope is then
+    applied here in Python with identical semantics.
     """
     if not school or not grade or not key:
         return False
-    name, term, year = key
+    if rows is None:
+        name, term, year = key
+        rows = Exam.all_objects.filter(
+            school=school, name=name, term=term, year=year, is_deleted=False,
+        )
     sec, sub = _section_for_grade(grade)
-    qs = Exam.all_objects.filter(
-        school=school, name=name, term=term, year=year,
-        school_section=sec, sub_section=sub, is_deleted=False,
-    )
-    for exam in qs:
+    for exam in rows:
+        if exam.school_section != sec or exam.sub_section != sub:
+            continue
         if not exam.classes or grade in exam.classes:
             return True
     return False
@@ -154,12 +183,15 @@ def _latest_exam_keys_by_grade(submission_qs, grades, school=None):
     if school is None:
         return result
     covered = {}
+    rows_by_key = _exam_rows_by_key(
+        school, {k for keys in result.values() for k in keys},
+    )
     for g, keys in result.items():
         kept = []
         for k in keys:
             ok = covered.get((g, k))
             if ok is None:
-                ok = _exam_covers_grade(school, k, g)
+                ok = _exam_covers_grade(school, k, g, rows=rows_by_key.get(k, []))
                 covered[(g, k)] = ok
             if ok:
                 kept.append(k)
@@ -204,42 +236,84 @@ def _published_tuples_by_exam(submission_qs, grades, exam_keys):
     return tuples_by_exam
 
 
-def _published_exact_q(tuples, include_previous_stream=False):
-    """Q matching ONLY the exact (class, stream, subject) published tuples.
+def _published_stats(mark_qs, tuples_by_exam):
+    """Exact published-tuple aggregates for every exam in ONE scoped fetch.
 
-    Streams can be merged or split between exams, so students' current stream
-    may no longer match the stream their results were published under. When a
-    class has published tuples but yields no stats, the caller retries with
-    include_previous_stream=True to also match the previous_stream saved when
-    students were re-streamed.
+    Returns ``(stats, overall, by_stream)``:
+
+    * ``stats``     - {(exam_key, grade): {mean_score, mean_points, student_count}}
+    * ``overall``   - {exam_key: mean score over that exam's published marks}
+    * ``by_stream`` - {exam_key: {(grade, stream): mean score}}
+
+    Exact (class, stream, subject) membership only; absent marks and inactive
+    students are excluded so the means describe the students actually counted.
+    Grades whose students were re-streamed between exams (current stream no
+    longer matches the published stream) fall back to matching the saved
+    previous_stream inside ``stats`` — the retry the per-grade queries used to
+    run, now without their SQL.
+
+    Why the tuple match happens in Python: writing it as one OR branch per
+    published (class, stream, subject) tuple handed Postgres 10kB+ of SQL and
+    cost 100-170ms of *planning* per exam (79 tuples -> 230ms per query)
+    before it read a single row. A cheap IN scope plus this exact match keeps
+    identical results ~4x faster.
     """
-    q = Q()
-    for cls, strm, sid in tuples:
-        stream_q = Q(student__stream=strm)
-        if include_previous_stream:
-            stream_q |= Q(student__previous_stream=strm)
-        q |= Q(student__class_name=cls, subject_id=sid) & stream_q
-    return q
+    keys = [k for k, tuples in tuples_by_exam.items() if tuples]
+    if not keys:
+        return {}, {}, {}
 
+    subjects = {sid for tuples in tuples_by_exam.values() for _, _, sid in tuples}
+    exam_q = Q()
+    for name, term, year in keys:
+        exam_q |= Q(exam_type=name, term=term, year=year)
 
-def _stats_for_key(mark_qs, key, tuples, include_previous_stream=False):
-    """{(exam_key, grade): stats} for one exam key over its published tuples."""
-    result = {}
-    qs = mark_qs.filter(
-        _published_exact_q(tuples, include_previous_stream),
-        exam_type=key[0], term=key[1], year=key[2],
-        is_absent=False, student__is_active=True,
+    rows = mark_qs.filter(
+        exam_q,
+        subject_id__in=subjects,
+        is_absent=False,
+        student__is_active=True,
+    ).values_list(
+        'exam_type', 'term', 'year', 'subject_id',
+        'student__class_name', 'student__stream', 'student__previous_stream',
+        'score', 'points', 'student_id',
     )
-    for item in qs.values('student__class_name').annotate(
-        avg_score=Avg('score'), avg_points=Avg('points'),
-        student_count=Count('student', distinct=True),
-    ):
-        result[(key, item['student__class_name'])] = {
-            'mean_score': round(item['avg_score'] or 0, 2),
-            'mean_points': round(item['avg_points'] or 0, 4),
-            'student_count': item['student_count'],
+
+    exact, with_prev = {}, {}
+    stream_scores, overall_scores = {}, {}
+    for ename, eterm, eyear, sid, cls, strm, pstrm, score, points, spk in rows:
+        key = (ename, eterm, eyear)
+        tuples = tuples_by_exam.get(key)
+        if not tuples:
+            continue
+        matched = (cls, strm, sid) in tuples
+        if matched:
+            exact.setdefault((key, cls), []).append((score, points, spk))
+            overall_scores.setdefault(key, []).append(score)
+            stream_scores.setdefault((key, cls, strm), []).append(score)
+        if matched or (cls, pstrm, sid) in tuples:
+            with_prev.setdefault((key, cls), []).append((score, points, spk))
+
+    def _stats(entries):
+        scores = [s for s, _, _ in entries if s is not None]
+        points_ = [p for _, p, _ in entries if p is not None]
+        avg_score = sum(scores) / len(scores) if scores else None
+        avg_points = sum(points_) / len(points_) if points_ else None
+        return {
+            'mean_score': round(avg_score or 0, 2),
+            'mean_points': round(avg_points or 0, 4),
+            'student_count': len({spk for _, _, spk in entries}),
         }
-    return result
+
+    stats = {k: _stats(v) for k, v in exact.items()}
+    for k, entries in with_prev.items():
+        if k not in stats:  # re-streamed grade: the previous_stream retry pass
+            stats[k] = _stats(entries)
+
+    overall = {key: sum(v) / len(v) for key, v in overall_scores.items()}
+    by_stream = {}
+    for (key, cls, strm), scores in stream_scores.items():
+        by_stream.setdefault(key, {})[(cls, strm)] = sum(scores) / len(scores)
+    return stats, overall, by_stream
 
 
 def _stats_by_exam_and_grade(mark_qs, tuples_by_exam):
@@ -250,17 +324,7 @@ def _stats_by_exam_and_grade(mark_qs, tuples_by_exam):
     were re-streamed between exams (current stream no longer matches the
     published stream) fall back to matching saved previous_stream values.
     """
-    stats = {}
-    for key, tuples in tuples_by_exam.items():
-        if not tuples:
-            continue
-        stats.update(_stats_for_key(mark_qs, key, tuples))
-        for cls in {cls for cls, _, _ in tuples}:
-            if (key, cls) not in stats:
-                cls_tuples = [t for t in tuples if t[0] == cls]
-                stats.update(_stats_for_key(
-                    mark_qs, key, cls_tuples, include_previous_stream=True,
-                ))
+    stats, _overall, _by_stream = _published_stats(mark_qs, tuples_by_exam)
     return stats
 
 
@@ -291,7 +355,7 @@ def _exam_label_for(key):
     return f"{(name or '').upper()} - ({year} TERM {term_num})"
 
 
-def _exam_id_for(school, key, grade=None):
+def _exam_id_for(school, key, grade=None, rows=None):
     """Exam row id for a key, resolved for one grade.
 
     Matching on name+term+year alone is not enough: three Exam rows can share
@@ -300,20 +364,28 @@ def _exam_id_for(school, key, grade=None):
     Grade 7 card linked at the PRIMARY/UPPER exam.  With ``grade`` the section
     and class scope are applied so "View Analysis" opens the row that really
     covers the card's grade.
+
+    ``rows`` accepts a pre-fetched batch from ``_exam_rows_by_key`` (the card
+    loops share one key per grade across ~9 grades); the scope filters are
+    then applied in Python exactly as the SQL filters were.
     """
     if not key or not school:
         return None
-    name, term, year = key
-    qs = Exam.all_objects.filter(
-        school=school, name=name, term=term, year=year, is_deleted=False,
-    )
+    if rows is None:
+        name, term, year = key
+        rows = Exam.all_objects.filter(
+            school=school, name=name, term=term, year=year, is_deleted=False,
+        ).order_by('pk')
     if grade:
         sec, sub = _section_for_grade(grade)
-        qs = qs.filter(school_section=sec, sub_section=sub)
+        rows = [
+            e for e in rows
+            if e.school_section == sec and e.sub_section == sub
+        ]
 
     best_id = None
     best_rank = None
-    for exam in qs.order_by('pk'):
+    for exam in rows:
         if grade:
             if exam.classes and grade not in exam.classes:
                 continue
@@ -1075,6 +1147,9 @@ def dashboard(request):
 
     grade_performance_cards = []
     if exam_label:
+        exam_rows = _exam_rows_by_key(
+            school, [keys[0] for keys in grade_exam_keys.values() if keys],
+        )
         for g in section_grades:
             sk = _section_key_for_grade(g)
             colors = SECTION_COLORS[sk]
@@ -1109,7 +1184,10 @@ def dashboard(request):
                 'points_dev': points_dev,
                 'dev_baseline': _delta_baseline_label(cur_key, prev_key),
                 'exam_label': _exam_label_for(cur_key),
-                'exam_id': _exam_id_for(school, cur_key, g) if cur_key else None,
+                'exam_id': _exam_id_for(
+                    school, cur_key, g,
+                    rows=exam_rows.get(cur_key, []) if cur_key else None,
+                ) if cur_key else None,
             })
 
     return render(request, 'students/dashboard.html', {
@@ -1269,7 +1347,10 @@ def school_admin_dashboard(request):
         {k for keys in grade_exam_keys.values() for k in keys}, key=_exam_sort_key,
     )
     tuples_by_exam = _published_tuples_by_exam(submission_qs, grade_choices, needed_keys)
-    stats_by_key = _stats_by_exam_and_grade(mark_qs, tuples_by_exam)
+    # One fetch feeds the grade cards AND the overall/best-stream KPIs below.
+    stats_by_key, overall_by_key, stream_by_key = _published_stats(
+        mark_qs, tuples_by_exam,
+    )
     current_keys = [keys[0] for keys in grade_exam_keys.values() if keys]
     publish_ts = _latest_publish_ts(submission_qs, current_keys)
     # Overall KPIs track the exam the admin published last — the same clock
@@ -1288,6 +1369,9 @@ def school_admin_dashboard(request):
     # Build performance cards list
     grade_performance_cards = []
     if newest_key:
+        exam_rows = _exam_rows_by_key(
+            school, [keys[0] for keys in grade_exam_keys.values() if keys],
+        )
         for g in grade_choices:
             sk = _section_key_for_grade(g)
             colors = SECTION_COLORS[sk]
@@ -1326,7 +1410,10 @@ def school_admin_dashboard(request):
                 'points_dev': points_dev,
                 'dev_baseline': _delta_baseline_label(cur_key, prev_key),
                 'exam_label': _exam_label_for(cur_key),
-                'exam_id': _exam_id_for(school, cur_key, g) if cur_key else None,
+                'exam_id': _exam_id_for(
+                    school, cur_key, g,
+                    rows=exam_rows.get(cur_key, []) if cur_key else None,
+                ) if cur_key else None,
             })
 
     overall_average = 0
@@ -1334,20 +1421,20 @@ def school_admin_dashboard(request):
 
     # Overall KPIs for the newest published exam — same rules as the cards:
     # exact published tuples, absent marks and inactive students excluded.
-    newest_tuples = (tuples_by_exam.get(newest_key) or set()) if newest_key else set()
-    if newest_tuples:
-        base = mark_qs.filter(
-            _published_exact_q(newest_tuples),
-            exam_type=newest_key[0], term=newest_key[1], year=newest_key[2],
-            is_absent=False, student__is_active=True,
-        )
-        overall_average = round(base.aggregate(avg_score=Avg('score'))['avg_score'] or 0, 1)
-        best_stream_data = (
-            base.values('student__class_name', 'student__stream')
-            .annotate(avg_score=Avg('score'))
-            .order_by('-avg_score')
-            .first()
-        )
+    # Both numbers come from the same single fetch that fed the cards; the old
+    # per-tuple OR filters here cost ~170ms of Postgres planning EACH.
+    if newest_key and (tuples_by_exam.get(newest_key) or set()):
+        overall_average = round(overall_by_key.get(newest_key) or 0, 1)
+        stream_avgs = stream_by_key.get(newest_key) or {}
+        if stream_avgs:
+            (best_cls, best_strm), best_avg = max(
+                stream_avgs.items(), key=lambda kv: kv[1],
+            )
+            best_stream_data = {
+                'student__class_name': best_cls,
+                'student__stream': best_strm,
+                'avg_score': best_avg,
+            }
     best_stream = (
         f"{best_stream_data['student__class_name']} {best_stream_data['student__stream']}"
         if best_stream_data else "No Data"

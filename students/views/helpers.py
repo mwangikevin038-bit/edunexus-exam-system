@@ -1204,21 +1204,27 @@ def latest_published_exam(school, class_name=None):
     return pool[0]
 
 
-def resolve_class_teachers_for_grade(school, grade, stream=None):
+def resolve_class_teachers_for_grade(school, grade, stream=None, candidates=None):
     """Active class teachers whose assigned_task exactly names this grade
     (and stream, when given). Exact boundary matching avoids 'Grade 1'
     matching 'Class Teacher Grade 10 ...', non-class-teachers, and inactive
-    staff. Returns a list ordered by the model's default ordering."""
+    staff. Returns a list ordered by the model's default ordering.
+
+    ``candidates`` accepts a pre-fetched teacher list (same queryset this
+    function would build) so callers resolving many grades/streams in one
+    request share a single query instead of one per row.
+    """
     if not school or not grade:
         return []
     grade_target = ' '.join(grade.split())
     stream_target = ' '.join(stream.split()) if stream else None
     out = []
-    candidates = Teacher.all_objects.filter(
-        school=school,
-        is_active=True,
-        assigned_task__startswith='Class Teacher',
-    ).select_related('user')
+    if candidates is None:
+        candidates = Teacher.all_objects.filter(
+            school=school,
+            is_active=True,
+            assigned_task__startswith='Class Teacher',
+        ).select_related('user')
     for teacher in candidates:
         remainder = ' '.join((teacher.assigned_task or '')[len('Class Teacher'):].split())
         if stream_target:

@@ -164,21 +164,48 @@ DATA_INTEGRITY_KEY = os.environ.get('DATA_INTEGRITY_KEY', SECRET_KEY)
 _REDIS_URL = os.environ.get('EDUNEXUS_REDIS_URL', '')
 
 if _REDIS_URL:
+    # ── Connection budget ────────────────────────────────────────────────
+    # The Windows Redis fork services only ~64 sockets per poll cycle:
+    # once the SERVER sees ~63+ connected clients, data arriving on most
+    # connections doesn't wake its event loop — every cache call then
+    # stalls ~40 ms waiting for the next poll tick (measured: 1.6 ms -> 38 ms
+    # exactly at 63 idle connections). The pools below used to grow one
+    # connection per Waitress thread (63 observed), pushing the whole
+    # server past that cliff. Cap them well under budget instead.
+    #
+    # BlockingConnectionPool waits for a free connection (instead of the
+    # default ConnectionPool, which raises "Too many connections"), so a
+    # burst of threads degrades into a few ms of waiting, never an error.
+    _REDIS_POOL_OPTIONS = {
+        'pool_class': 'redis.connection.BlockingConnectionPool',
+        'timeout': 10,
+    }
+    # school.redis_pool.SharedPoolRedisCache: Django's cache handler is
+    # contextvar-local, so each of the 64 Waitress threads used to build its
+    # own pool — 50+ sockets, past the ~64-socket cliff above. The shared
+    # backend keeps ONE pool per alias (16 + 4 + 4 sockets total).
     CACHES = {
         'default': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'BACKEND': 'school.redis_pool.SharedPoolRedisCache',
             'LOCATION': _REDIS_URL,
             'KEY_FUNCTION': 'school.cache_keys.safe_make_key',
+            # Rate limiting, sessions, school scope + dashboard caches all
+            # share this pool; 16 covers every concurrent request path.
+            'OPTIONS': {**_REDIS_POOL_OPTIONS, 'max_connections': 16},
         },
         'csv_upload': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'BACKEND': 'school.redis_pool.SharedPoolRedisCache',
             'LOCATION': _REDIS_URL,
             'KEY_FUNCTION': 'school.cache_keys.safe_make_key',
+            'POOL_NAMESPACE': 'csv_upload',
+            'OPTIONS': {**_REDIS_POOL_OPTIONS, 'max_connections': 4},
         },
         'pdf_generation': {
-            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'BACKEND': 'school.redis_pool.SharedPoolRedisCache',
             'LOCATION': _REDIS_URL,
             'KEY_FUNCTION': 'school.cache_keys.safe_make_key',
+            'POOL_NAMESPACE': 'pdf_generation',
+            'OPTIONS': {**_REDIS_POOL_OPTIONS, 'max_connections': 4},
         },
     }
 else:
@@ -396,6 +423,21 @@ UNFOLD = {
 
 ROOT_URLCONF = 'school.urls'
 
+# Parse-once template loaders (see TEMPLATES below). Env-gated so you can
+# fall back to the live-reload loaders while editing templates.
+if os.environ.get('EDUNEXUS_TEMPLATE_CACHE', '1') == '0':
+    _template_loaders = [
+        'django.template.loaders.filesystem.Loader',
+        'django.template.loaders.app_directories.Loader',
+    ]
+else:
+    _template_loaders = [
+        ('django.template.loaders.cached.Loader', [
+            'django.template.loaders.filesystem.Loader',
+            'django.template.loaders.app_directories.Loader',
+        ]),
+    ]
+
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
@@ -411,10 +453,11 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'students.context_processors.school_context',
             ],
-            'loaders': [
-                'django.template.loaders.filesystem.Loader',
-                'django.template.loaders.app_directories.Loader',
-            ],
+            # Parse every template once and re-use the compiled AST —
+            # re-reading + re-parsing cost 26-58 ms per page before.
+            # EDUNEXUS_TEMPLATE_CACHE=0 disables it while you edit
+            # templates (then restart the server to pick changes up).
+            'loaders': _template_loaders,
         },
     },
 ]
