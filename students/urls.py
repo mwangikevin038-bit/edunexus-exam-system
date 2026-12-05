@@ -102,6 +102,7 @@ urlpatterns = [
     path('school-admin/registration/search-submit/', views.admin_student_search_submit, name='admin_student_search_submit'),
     path('school-admin/registration/search-reset/', views.admin_search_form_reset, name='admin_search_form_reset'),
     path('school-admin/registration/removed-export/', views.admin_removed_export, name='admin_removed_export'),
+    path('school-admin/registration/graduates-export/', views.admin_graduates_export, name='admin_graduates_export'),
     path('school-admin/registration/profile/<int:student_id>/', views.admin_student_profile_card, name='admin_student_profile_card'),
     path('school-admin/registration/profile/<int:student_id>/edit/', views.admin_student_profile_edit, name='admin_student_profile_edit'),
     path('school-admin/registration/profile/<int:student_id>/save/', views.admin_student_profile_save, name='admin_student_profile_save'),

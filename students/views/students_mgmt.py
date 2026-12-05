@@ -243,15 +243,21 @@ def add_student(request):
     })
 
 
-def _removed_students_list(school, q='', grade=''):
-    """Normalized, filtered, date-sorted rows behind the Removed Students tab.
+def _offrolled_students_list(school, q='', grade='', kind='removed'):
+    """Normalized, filtered, date-sorted rows behind the Removed and Graduates tabs.
 
-    Shared by the page's GET state and the CSV export so both always agree.
+    ``kind='removed'``   → soft-deleted Removed learners (+ legacy RemovedStudent rows).
+    ``kind='graduates'`` → the Graduation Roll only: learners the New-Year
+                           promotion completed through Grade 9. Graduates never
+                           mix into the Removed tab, and removed learners never
+                           leak into the Graduation Roll.
+
+    Shared by each tab's GET state and its CSV export so screen and download
+    always agree.
     """
-    # Soft-deleted students (new approach) — includes 🎓 graduates, whose
-    # final Grade 9 cohort must stay visible alongside removed learners.
+    statuses = ('Graduated',) if kind == 'graduates' else ('Removed',)
     soft_deleted = Student.all_objects.filter(
-        school=school, is_active=False, status__in=('Removed', 'Graduated')
+        school=school, is_active=False, status__in=statuses
     ).select_related('deleted_by', 'guardian').values(
         'id', 'admission_no', 'name', 'class_name', 'stream', 'status',
         'gender', 'religion', 'assessment_no', 'school_section',
@@ -259,9 +265,10 @@ def _removed_students_list(school, q='', grade=''):
         'deleted_by__first_name', 'deleted_by__last_name',
         'guardian__name', 'guardian__phone',
     )
-    # Legacy RemovedStudent records
-    legacy_removed = RemovedStudent.objects.filter(
-        school=school
+    # Legacy RemovedStudent records predate graduation and are always 'Removed'.
+    legacy_removed = (
+        RemovedStudent.objects.none() if kind == 'graduates'
+        else RemovedStudent.objects.filter(school=school)
     ).select_related('removed_by').values(
         'id', 'admission_no', 'name', 'class_name', 'stream',
         'gender', 'religion', 'assessment_no', 'school_section',
@@ -334,8 +341,8 @@ def _removed_students_list(school, q='', grade=''):
 @never_cache
 def admin_add_student(request):
     """
-    Admin-facing student management hub with four tabs:
-      Directory | Add Student | Move/Promote | Removed Students
+    Admin-facing student management hub with five tabs:
+      Directory | Add Student | Move/Promote | Graduates | Removed Students
     """
     school = get_request_school(request)
     if not school:
@@ -343,7 +350,8 @@ def admin_add_student(request):
         return redirect('welcome_page')
 
     current_year      = datetime.date.today().year
-    VALID_TABS        = ('directory', 'add_student', 'move_student', 'removed_students')
+    VALID_TABS        = ('directory', 'add_student', 'move_student',
+                         'graduates', 'removed_students')
     requested_tab     = request.GET.get('tab', 'directory')
     active_tab        = requested_tab if requested_tab in VALID_TABS else 'directory'
     school_section    = get_request_school_section(request) or 'JSS'
@@ -434,14 +442,23 @@ def admin_add_student(request):
             if removed_id:
                 try:
                     if restore_source == 'student':
-                        # New soft-delete approach: just flip flags
-                        student = Student.all_objects.get(pk=removed_id, school=school, is_active=False, status='Removed')
+                        # New soft-delete approach: just flip flags.
+                        # Graduates may be re-admitted too (they arrive from
+                        # the Graduation Roll), so accept either inactive state.
+                        student = Student.all_objects.get(
+                            pk=removed_id, school=school, is_active=False,
+                            status__in=('Removed', 'Graduated'),
+                        )
+                        was_graduated = student.status == 'Graduated'
                         student.is_active = True
                         student.status = 'Active'
                         student.date_removed = None
                         student.deleted_by = None
                         student.save(update_fields=['is_active', 'status', 'date_removed', 'deleted_by'])
-                        messages.success(request, f"✓ {student.name} has been restored to {student.class_name} {student.stream}.")
+                        if was_graduated:
+                            messages.success(request, f"✓ {student.name} has been re-admitted to {student.class_name} {student.stream}.")
+                        else:
+                            messages.success(request, f"✓ {student.name} has been restored to {student.class_name} {student.stream}.")
                     else:
                         # Legacy RemovedStudent table
                         removed = RemovedStudent.objects.get(pk=removed_id, school=school)
@@ -479,7 +496,11 @@ def admin_add_student(request):
                         messages.success(request, f"✓ {removed.name} has been restored to {removed.class_name} {removed.stream}.")
                 except (Student.DoesNotExist, RemovedStudent.DoesNotExist):
                     messages.error(request, "Removed student record not found.")
-            return redirect('/school-admin/registration/?tab=removed_students')
+            # Return to whichever tab the re-admit was started from.
+            origin = request.POST.get('origin_tab', '')
+            if origin not in ('removed_students', 'graduates'):
+                origin = 'removed_students'
+            return redirect(f'/school-admin/registration/?tab={origin}')
 
         # --- Mass promotion / graduation / move ---
         elif mode == 'promote':
@@ -639,6 +660,12 @@ def admin_add_student(request):
         'move_class_label': '',
         'removed_students': RemovedStudent.objects.none(),
         'removed_query':    '',
+        'graduates':        [],
+        'graduates_query':  '',
+        'graduates_grade':  '',
+        'graduates_total':  0,
+        'graduates_year':   0,
+        'graduates_latest': None,
     }
     for i, g in enumerate(grades_for_section[:3]):
         context[f'grade_{i+1}_name'] = g
@@ -736,9 +763,26 @@ def admin_add_student(request):
     elif tab == 'removed_students':
         removed_query = request.GET.get('q', '').strip()
         removed_grade = request.GET.get('grade', '').strip()
-        context['removed_students'] = _removed_students_list(school, removed_query, removed_grade)
+        context['removed_students'] = _offrolled_students_list(school, removed_query, removed_grade)
         context['removed_query'] = removed_query
         context['removed_grade'] = removed_grade
+
+    # 5. HANDLE GRADUATES STATE (the Graduation Roll — premium alumni view)
+    elif tab == 'graduates':
+        graduates_query = request.GET.get('q', '').strip()
+        graduates_grade = request.GET.get('grade', '').strip()
+        graduates = _offrolled_students_list(
+            school, graduates_query, graduates_grade, kind='graduates',
+        )
+        dated = [r['removed_at'] for r in graduates if r['removed_at']]
+        context['graduates'] = graduates
+        context['graduates_query'] = graduates_query
+        context['graduates_grade'] = graduates_grade
+        context['graduates_total'] = len(graduates)
+        context['graduates_year'] = sum(
+            1 for at in dated if at.year == current_year
+        )
+        context['graduates_latest'] = max(dated) if dated else None
 
     return render(request, 'students/admin_add_student.html', context)
 
@@ -1316,32 +1360,25 @@ def admin_student_delete(request, student_id):
     return HttpResponse(_search_form_shell())
 
 
-@login_required(login_url='login')
-@school_admin_required
-@never_cache
-def admin_removed_export(request):
-    """CSV export for the Removed Students tab (honours the q + grade filters).
+def _offrolled_csv_response(school, q, grade, kind):
+    """CSV body shared by the Removed and Graduates exports.
 
-    Rows come from the same helper that builds the on-screen table, so the
+    Rows come from the same helper that builds each on-screen table, so a
     download always matches what the admin sees.
     """
     import csv
     import io as _io
 
-    school = get_request_school(request)
-    if not school:
-        raise Http404
-
-    q = request.GET.get('q', '').strip()
-    grade = request.GET.get('grade', '').strip()
-    rows = _removed_students_list(school, q, grade)
+    rows = _offrolled_students_list(school, q, grade, kind=kind)
+    graduates = kind == 'graduates'
 
     buf = _io.StringIO(newline='')
     writer = csv.writer(buf)
     writer.writerow([
         'Name', 'Admission No', 'Assessment No', 'Class', 'Stream',
         'Status', 'Gender', 'Religion', 'Guardian Name', 'Guardian Phone',
-        'Removed By', 'Date Removed',
+        'Graduated By' if graduates else 'Removed By',
+        'Graduated On' if graduates else 'Date Removed',
     ])
     for r in rows:
         removed_at = r['removed_at']
@@ -1355,14 +1392,48 @@ def admin_removed_export(request):
             removed_at.strftime('%d/%m/%Y') if removed_at else '',
         ])
 
+    filename = (
+        f'graduates_{datetime.date.today().isoformat()}.csv' if graduates
+        else f'removed_students_{datetime.date.today().isoformat()}.csv'
+    )
     response = HttpResponse(
         '\ufeff' + buf.getvalue(),
         content_type='text/csv; charset=utf-8',
     )
-    response['Content-Disposition'] = (
-        f'attachment; filename="removed_students_{datetime.date.today().isoformat()}.csv"'
-    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
+
+
+@login_required(login_url='login')
+@school_admin_required
+@never_cache
+def admin_removed_export(request):
+    """CSV export for the Removed Students tab (honours the q + grade filters)."""
+    school = get_request_school(request)
+    if not school:
+        raise Http404
+    return _offrolled_csv_response(
+        school,
+        request.GET.get('q', '').strip(),
+        request.GET.get('grade', '').strip(),
+        kind='removed',
+    )
+
+
+@login_required(login_url='login')
+@school_admin_required
+@never_cache
+def admin_graduates_export(request):
+    """CSV export for the Graduates tab — the Graduation Roll (q + grade filters)."""
+    school = get_request_school(request)
+    if not school:
+        raise Http404
+    return _offrolled_csv_response(
+        school,
+        request.GET.get('q', '').strip(),
+        request.GET.get('grade', '').strip(),
+        kind='graduates',
+    )
 
 
 @login_required(login_url='login')

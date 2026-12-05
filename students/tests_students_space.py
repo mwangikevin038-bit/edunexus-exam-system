@@ -3,6 +3,7 @@ Students registration-space suite.
 
 Covers the admin registration hub (students_mgmt): tab whitelist, XSS
 escaping, single-sourced search shell, Removed-tab filters + CSV export,
+the separate Graduates tab (Graduation Roll) with its own filters + CSV,
 restore roundtrip, promote guard, and the admin palette contract.
 
 Runs against the isolated Django TEST database (test_*) — the real
@@ -103,6 +104,13 @@ class StudentsSpaceBase(TestCase):
         student.date_removed = timezone.now()
         student.save(update_fields=["is_active", "status", "date_removed"])
 
+    def _graduate(self, student):
+        """Same soft-delete shape the promotion engine writes for Grade 9."""
+        student.is_active = False
+        student.status = "Graduated"
+        student.date_removed = timezone.now()
+        student.save(update_fields=["is_active", "status", "date_removed"])
+
 
 class TabWhitelistTests(StudentsSpaceBase):
     def test_unknown_tab_falls_back_to_directory(self):
@@ -115,6 +123,7 @@ class TabWhitelistTests(StudentsSpaceBase):
             "directory": "Student Directory",
             "add_student": "Add Student",
             "move_student": "Move &amp; Promote",
+            "graduates": "Graduates",
             "removed_students": "Removed Students",
         }
         for tab, h1 in expectations.items():
@@ -292,6 +301,137 @@ class RemovedTabTests(StudentsSpaceBase):
         )
 
 
+class GraduatesTabTests(StudentsSpaceBase):
+    """The Graduation Roll is a tab of its own — never mixed with Removed."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.graduate = Student.objects.create(
+            school=cls.school, admission_no="ADM010",
+            name="G9 Mercy Kips", class_name="Grade 9", stream="Main",
+            term="Term 4", year=2026, gender="Female",
+            school_section="JSS", guardian=cls.guardian,
+        )
+
+    def test_tabs_are_fully_separated(self):
+        self._soft_delete(self.student)   # Amina  → Removed
+        self._graduate(self.graduate)     # Mercy  → Graduates
+
+        body = self.client.get(
+            "/school-admin/registration/", {"tab": "removed_students"},
+        ).content.decode()
+        self.assertIn("Amina Wanjiku", body)
+        self.assertNotIn("G9 Mercy Kips", body)
+        self.assertNotIn("🎓 Graduated", body)
+
+        body = self.client.get(
+            "/school-admin/registration/", {"tab": "graduates"},
+        ).content.decode()
+        self.assertIn("G9 Mercy Kips", body)
+        self.assertIn("Graduation Roll", body)
+        self.assertNotIn("Amina Wanjiku", body)
+
+    def test_graduates_search_and_grade_filter(self):
+        self._graduate(self.graduate)
+
+        resp = self.client.get(
+            "/school-admin/registration/",
+            {"tab": "graduates", "q": "ADM010"},
+        )
+        self.assertContains(resp, "G9 Mercy Kips")
+        resp = self.client.get(
+            "/school-admin/registration/",
+            {"tab": "graduates", "q": "ZZZZ"},
+        )
+        self.assertNotContains(resp, "G9 Mercy Kips")
+
+        resp = self.client.get(
+            "/school-admin/registration/",
+            {"tab": "graduates", "grade": "Grade 8"},
+        )
+        self.assertNotContains(resp, "G9 Mercy Kips")
+        resp = self.client.get(
+            "/school-admin/registration/",
+            {"tab": "graduates", "grade": "Grade 9"},
+        )
+        self.assertContains(resp, "G9 Mercy Kips")
+
+    def test_graduates_stats_strip(self):
+        self._graduate(self.graduate)
+        resp = self.client.get(
+            "/school-admin/registration/", {"tab": "graduates"})
+        self.assertEqual(resp.context["graduates_total"], 1)
+        self.assertEqual(resp.context["graduates_year"], 1)
+        self.assertIsNotNone(resp.context["graduates_latest"])
+
+        body = resp.content.decode()
+        self.assertIn("Total Graduates", body)
+        self.assertIn("Graduated in", body)
+        self.assertIn("Latest Graduation", body)
+
+    def test_graduates_csv_export_matches_view(self):
+        self._graduate(self.graduate)
+        self._soft_delete(self.student)
+
+        resp = self.client.get("/school-admin/registration/graduates-export/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/csv", resp["Content-Type"])
+        body = resp.content.decode("utf-8-sig")
+        self.assertTrue(body.startswith("Name,Admission No"))
+        self.assertIn("G9 Mercy Kips", body)
+        self.assertNotIn("Amina Wanjiku", body)   # removed learners stay out
+        self.assertIn("Graduated On", body)
+        # Raw bytes carry the UTF-8 BOM for Excel; filename says graduates.
+        self.assertTrue(resp.content.startswith(b"\xef\xbb\xbf"))
+        self.assertIn("graduates_", resp["Content-Disposition"])
+
+        # The q filter travels with the download too.
+        resp = self.client.get(
+            "/school-admin/registration/graduates-export/", {"q": "ZZZZ"})
+        self.assertNotIn("G9 Mercy Kips", resp.content.decode("utf-8-sig"))
+
+    def test_legacy_removed_rows_never_enter_the_graduation_roll(self):
+        RemovedStudent.objects.create(
+            school=self.school, original_student_id=424242,
+            admission_no="ADM777", name="Legacy Kid",
+            class_name="Grade 5", stream="A",
+            term="Term 1", year=2026,
+        )
+        self._graduate(self.graduate)
+
+        body = self.client.get(
+            "/school-admin/registration/", {"tab": "graduates"},
+        ).content.decode()
+        self.assertNotIn("Legacy Kid", body)
+        self.assertIn("G9 Mercy Kips", body)
+
+        body = self.client.get(
+            "/school-admin/registration/", {"tab": "removed_students"},
+        ).content.decode()
+        self.assertIn("Legacy Kid", body)
+
+    def test_re_admit_from_graduates_tab_restores_the_learner(self):
+        self._graduate(self.graduate)
+        resp = self.client.post(
+            "/school-admin/registration/",
+            {
+                "registration_mode": "restore_student",
+                "removed_student_id": self.graduate.pk,
+                "restore_source": "student",
+                "origin_tab": "graduates",
+            },
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.graduate.refresh_from_db()
+        self.assertTrue(self.graduate.is_active)
+        self.assertEqual(self.graduate.status, "Active")
+        # Landed back on the Graduation Roll's page, not the Removed tab.
+        self.assertIn("tab=graduates", resp.redirect_chain[-1][0])
+        self.assertNotIn("G9 Mercy Kips", resp.content.decode())
+
+
 class PromoteGuardTests(StudentsSpaceBase):
     def test_non_numeric_source_class_does_not_500(self):
         weird = Student.objects.create(
@@ -348,7 +488,8 @@ class PaletteContractTests(StudentsSpaceBase):
             self.assertNotIn(color, low, f"{label} contains forbidden {color}")
 
     def test_page_tabs_are_clean(self):
-        for tab in ("directory", "add_student", "move_student", "removed_students"):
+        for tab in ("directory", "add_student", "move_student",
+                    "graduates", "removed_students"):
             resp = self.client.get("/school-admin/registration/", {"tab": tab})
             self._assert_clean(resp.content.decode(), f"tab={tab}")
 
@@ -843,16 +984,25 @@ class PromotionWizardTests(PromotionBase):
         self.assertIsNone(resp.context["promotion_banner"])
         self.assertNotIn("promotion is pending", resp.content.decode())
 
-    def test_graduates_appear_in_removed_tab_with_badge(self):
+    def test_graduates_get_their_own_tab_not_removed(self):
         self._run()
 
+        # The Graduation Roll is a dedicated, palette-clean tab…
         resp = self.client.get(
-            "/school-admin/registration/", {"tab": "removed_students"})
+            "/school-admin/registration/", {"tab": "graduates"})
         self.assertEqual(resp.status_code, 200)
         body = resp.content.decode()
         self.assertIn("G9 Mercy Kips", body)
-        self.assertIn("🎓 Graduated", body)
-        # Active learners stay out of the Removed tab.
+        self.assertIn("Graduation Roll", body)
+        # Active learners stay out of the roll.
         self.assertNotIn("G1 Fay Kilo", body)
         self.assertNotIn("Amina Wanjiku", body)
+        self._assert_no_forbidden(body, "graduates tab")
+
+        # …and graduates no longer leak into the Removed tab.
+        resp = self.client.get(
+            "/school-admin/registration/", {"tab": "removed_students"})
+        body = resp.content.decode()
+        self.assertNotIn("G9 Mercy Kips", body)
+        self.assertNotIn("🎓 Graduated", body)
         self._assert_no_forbidden(body, "removed tab")

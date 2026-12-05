@@ -62,6 +62,7 @@ PRESETS = {
         ("{% url 'admin_add_student' %}?tab=directory", "Search Student", "ph-magnifying-glass"),
         ("{% url 'admin_add_student' %}?tab=add_student", "Add Student", "ph-user-plus"),
         ("{% url 'admin_add_student' %}?tab=move_student", "Move Students", "ph-arrows-left-right"),
+        ("{% url 'admin_add_student' %}?tab=graduates", "Graduates", "ph-graduation-cap"),
         ("{% url 'admin_add_student' %}?tab=removed_students", "Deleted Students", "ph-trash"),
     ],
     "comment_sections": [
