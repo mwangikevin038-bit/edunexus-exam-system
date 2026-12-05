@@ -20,7 +20,7 @@ from .constants import (
     RELIGION_SUBJECTS,
     RELIGION_TAG,
 )
-from ..models import ClassTeacherMasterComment, Mark, MarkSubmission, SchoolHeadteacherComment, Student, SubjectAssignment, Teacher, TermDate
+from ..models import ClassTeacherMasterComment, ExamSummary, Mark, MarkSubmission, SchoolHeadteacherComment, Student, SubjectAssignment, Teacher, TermDate
 from ..school_scope import get_current_school, get_current_school_section
 from ..security import user_has_main_school_admin_override
 from ..security.integrity import compute_mark_checksum
@@ -618,11 +618,13 @@ def get_cached_class_averages(school, class_name, stream, year, term, assessment
                 return avg_map
 
     # ── Fallback: live Mark aggregation ─────────────────────────────────
+    # Snapshot columns keep a past year's class averages matching the cohort
+    # that sat the exam, even after those learners have been promoted.
     class_subject_avgs = (
         Mark.all_objects.filter(
             school=school,
-            student__class_name=class_name,
-            student__stream=stream,
+            class_name=class_name,
+            stream=stream,
             year=year, term=term, exam_type=assessment,
             subject__in=published_subjects_qs,
         )
@@ -694,9 +696,11 @@ def get_published_subject_codes(class_name, stream, year, term, exam_name, sub_s
         return published_codes
 
     # ── 2. Subjects that have marks entered (even if not published) ────
+    # Snapshot columns: the learner's cohort AT THE TIME the mark was
+    # recorded, so a past year's report still resolves after promotion.
     mark_filters = dict(
-        student__class_name=class_name,
-        student__stream=stream,
+        class_name=class_name,
+        stream=stream,
         year=year,
         term=term,
         exam_type=exam_name,
@@ -797,9 +801,10 @@ def get_stream_submission_summary(class_name, stream, exam):
     )
 
     # Batch-fetch ALL marks for this class/stream/exam in ONE query
+    # (snapshot columns: the cohort that actually sat this exam)
     all_marks = Mark.all_objects.filter(
-        student__class_name=class_name,
-        student__stream=stream,
+        class_name=class_name,
+        stream=stream,
         term=exam.term,
         exam_type=exam.name,
         year=exam.year,
@@ -1198,8 +1203,8 @@ def latest_published_exam(school, class_name=None):
     for ex in pool:
         if ExamSummary.all_objects.filter(
             school=school, exam_name=ex.name, term=ex.term, year=ex.year,
-            school_section=ex.school_section, student__class_name=class_name,
-        ).exists():
+            school_section=ex.school_section,
+        ).filter(Q(class_name=class_name) | Q(student__class_name=class_name)).exists():
             return ex
     return pool[0]
 
@@ -1233,6 +1238,132 @@ def resolve_class_teachers_for_grade(school, grade, stream=None, candidates=None
         elif remainder == grade_target or remainder.startswith(grade_target + ' '):
             out.append(teacher)
     return out
+
+
+# ── Cohort balancing shared by Classes → Split Streams and the promotion wizard
+
+_TERM_NUM = {'Term 1': 1, 'Term 2': 2, 'Term 3': 3}
+
+
+def enrolled_or_graduated_q():
+    """Marks/summaries of learners still enrolled plus 🎓 graduates.
+
+    Report queries for a past exam must keep counting the cohort that sat it:
+    graduation flips ``is_active`` off, which would otherwise empty last
+    year's Grade 9 broadsheet the moment the New-Year promotion ran.
+    """
+    return Q(student__is_active=True) | Q(student__status='Graduated')
+
+
+def cohort_roster(school, grade, streams, year, ids=None):
+    """Active learners of ``grade``/``streams`` for exams of ``year``.
+
+    The live Student rows only describe this cohort while no promotion has
+    moved them on: once the New-Year rollover runs for year ``Y``, every exam
+    older than ``Y`` belongs to a cohort that has since progressed a grade (or
+    graduated). Those rosters are rebuilt from ``ids`` — the learners who
+    actually sat the exam, gathered from its marks/summaries.
+
+    ``streams`` is a list of stream names (``None`` = every stream).
+    """
+    # Local import: students.promotion lazily imports this module's split
+    # helpers, so the reverse edge must stay inside the function body.
+    from ..promotion import latest_promotion_year
+
+    promo_year = latest_promotion_year(school)
+    if promo_year is None or (year is not None and int(year) >= promo_year):
+        qs = Student.all_objects.filter(
+            school=school, class_name=grade, is_active=True,
+        )
+        if streams is not None:
+            qs = qs.filter(stream__in=list(streams))
+        return qs
+    if not ids:
+        return Student.all_objects.none()
+    return Student.all_objects.filter(school=school, id__in=set(ids))
+
+
+def latest_summary_perf(school, grade_name, student_ids=None):
+    """``{student_id: total_marks}`` from each learner's NEWEST ExamSummary.
+
+    Uses whichever (year, term) actually exists instead of assuming
+    "Term 3 of the current year" — that assumption silently scored every
+    learner 0 between the January rollover and the first Term 3 exam.
+
+    ``grade_name`` is only applied when ``student_ids`` is omitted: callers
+    that pass ids already scope the cohort, and a grade filter would hide the
+    summaries a learner earned before being promoted into this grade.
+    """
+    qs = ExamSummary.all_objects.filter(school=school)
+    if student_ids is not None:
+        qs = qs.filter(student_id__in=student_ids)
+    elif grade_name:
+        qs = qs.filter(Q(class_name=grade_name) | Q(student__class_name=grade_name))
+    best = {}
+    for sid, term, year, total in qs.values_list(
+        'student_id', 'term', 'year', 'total_marks'
+    ):
+        rank = (year, _TERM_NUM.get(term, 0))
+        if sid not in best or rank > best[sid][0]:
+            best[sid] = (rank, total)
+    return {sid: val[1] for sid, val in best.items()}
+
+
+def balanced_stream_split(items, stream_names):
+    """Snake-draft distribution of learners across streams (gender + performance).
+
+    Shared by Classes → Split Streams and the New-Year promotion wizard so both
+    produce identical, balanced cohorts. ``items`` are dicts with
+    id/gender/name/total_marks. Returns ``(groups, stats)`` where ``groups``
+    maps stream name → [student ids] and ``stats`` maps stream name →
+    ``{'boys': n, 'girls': n, 'perf': total}``.
+
+    The snake pattern (1→2→3→3→2→1) keeps each gender's top performers spread
+    evenly instead of piling them into the first stream.
+    """
+    names = list(stream_names)
+    n = len(names)
+    groups = {name: [] for name in names}
+    stats = {name: {'boys': 0, 'girls': 0, 'perf': 0} for name in names}
+    if n == 0:
+        return groups, stats
+
+    def _sorted(gender):
+        return sorted(
+            (s for s in items if (s.get('gender') or 'Not Specified') == gender),
+            key=lambda x: (-x.get('total_marks', 0), x.get('name', ''), x.get('id', 0)),
+        )
+
+    boys = _sorted('Male')
+    girls = _sorted('Female')
+    other = [
+        s for s in items
+        if (s.get('gender') or 'Not Specified') not in ('Male', 'Female')
+    ]
+    other.sort(key=lambda x: (-x.get('total_marks', 0), x.get('name', ''), x.get('id', 0)))
+
+    def snake_distribute(items_list, gender_key):
+        reverse = False
+        idx = 0
+        while idx < len(items_list):
+            for pos in range(n):
+                if idx >= len(items_list):
+                    break
+                stream_idx = pos if not reverse else n - 1 - pos
+                sname = names[stream_idx]
+                groups[sname].append(items_list[idx]['id'])
+                stats[sname]['perf'] += items_list[idx].get('total_marks', 0)
+                stats[sname]['boys' if gender_key == 'Male' else 'girls'] += 1
+                idx += 1
+            reverse = not reverse
+
+    snake_distribute(boys, 'Male')
+    snake_distribute(girls, 'Female')
+    for i, s in enumerate(other):
+        sname = names[i % n]
+        groups[sname].append(s['id'])
+        stats[sname]['perf'] += s.get('total_marks', 0)
+    return groups, stats
 
 
 def form_field_edited(request, key, current):
@@ -2378,8 +2509,8 @@ def get_subject_marks(class_name, stream, subject, term, exam_type, year):
     subject_code = subject.code if hasattr(subject, 'code') else subject
     school = get_current_school()
     marks = Mark.all_objects.filter(
-        student__class_name=class_name,
-        student__stream=stream,
+        class_name=class_name,
+        stream=stream,
         subject=subject,
         term=term,
         exam_type=exam_type,
@@ -2450,8 +2581,8 @@ def get_class_leaderboard(school, class_name, stream, year, term, assessment, pu
     class_scores = (
         Mark.all_objects.filter(
             school=school,
-            student__class_name=class_name,
-            student__stream=stream,
+            class_name=class_name,
+            stream=stream,
             year=year,
             term=term,
             exam_type=assessment,
@@ -2503,14 +2634,14 @@ def get_student_totals_with_rank(school, class_name, stream, year, term, assessm
 
     base_filter = dict(
         school=school,
-        student__class_name=class_name,
+        class_name=class_name,
         year=year,
         term=term,
         exam_type=assessment,
         subject__in=published_subjects_qs,
     )
     if stream is not None:
-        base_filter['student__stream'] = stream
+        base_filter['stream'] = stream
 
     return (
         Mark.all_objects
@@ -2602,12 +2733,11 @@ def build_exam_result_snapshot(school, exam, class_name, stream):
     # 3. Get Subject objects
     published_subjects_qs = Subject.all_objects.filter(school=school, code__in=published_subject_codes)
 
-    # 4. Get all marks for this stream in one query
+    # 4. Get all marks for this stream in one query (snapshot cohort)
     all_marks = Mark.all_objects.filter(
         school=school,
-        student__class_name=class_name,
-        student__stream=stream,
-        student__is_active=True,
+        class_name=class_name,
+        stream=stream,
         term=exam.term,
         exam_type=exam.name,
         year=exam.year,
@@ -2632,8 +2762,8 @@ def build_exam_result_snapshot(school, exam, class_name, stream):
             term=exam.term,
             year=exam.year,
             exam_name=exam.name,
-            student__class_name=class_name,
-            student__stream=stream,
+            class_name=class_name,
+            stream=stream,
         )
     }
 
@@ -3463,7 +3593,7 @@ def build_report_card_context(
     all_marks_qs = Mark.all_objects.filter(
         school=school, year=year, term=term, exam_type=db_assessment,
         subject__in=published_subjects_qs, school_section=sample.school_section,
-        student__class_name=grade, student__stream=stream,
+        class_name=grade, stream=stream,
     ).select_related('subject').order_by('subject', '-date_recorded', '-id')
 
     marks_by_student = {}
@@ -3476,10 +3606,9 @@ def build_report_card_context(
     # ── 6. Grade-wide ExamSummary for rank + counts ──────────────────────────
     summaries_qs = ExamSummary.all_objects.filter(
         school=school,
-        student__class_name=grade, year=year, term=term, exam_name=db_assessment,
+        class_name=grade, year=year, term=term, exam_name=db_assessment,
         school_section=sample.school_section, sub_section=sample.sub_section,
-        student__is_active=True,
-    ).select_related('student')
+    ).filter(enrolled_or_graduated_q()).select_related('student')
     grade_sorted    = sorted(summaries_qs, key=lambda s: (-s.total_marks, -s.total_points))
     grade_rank_map  = {s.student_id: rank for rank, s in enumerate(grade_sorted, start=1)}
     total_class_count = len(grade_sorted)

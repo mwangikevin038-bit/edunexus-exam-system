@@ -17,9 +17,35 @@ TERM_CHOICES = Student.TERM_CHOICES
 RELIGION_CHOICES = Student.RELIGION_CHOICES
 GENDER_CHOICES = Student.GENDER_CHOICES
 
-# Dynamic year choices
+# Dynamic year choices — recomputed per request via year_choices(): the
+# module-level list is frozen at import, so a server left running across
+# New Year would never offer the new year on any form.
 import datetime
 YEAR_CHOICES = [(r, str(r)) for r in range(2024, datetime.date.today().year + 1)]
+
+
+def year_choices():
+    """Fresh ``[(year, str(year)), …]`` through the current calendar year."""
+    return [(r, str(r)) for r in range(2024, datetime.date.today().year + 1)]
+
+
+def refresh_year_choices(form):
+    """Re-evaluate a form's year dropdown against today's date.
+
+    ``YEAR_CHOICES`` is baked in at class-definition (import) time, so a
+    long-running server would keep offering only last year's list after the
+    calendar rolls — and a submitted new-year value would then fail ChoiceField
+    validation. ChoiceFields own their choices; plain model fields keep them
+    on the widget.
+    """
+    field = form.fields.get('year')
+    if field is None:
+        return
+    choices = year_choices()
+    if isinstance(field, forms.ChoiceField):
+        field.choices = choices
+    else:
+        field.widget.choices = choices
 
 
 def get_stream_choices(school=None, grade_name=None):
@@ -73,6 +99,7 @@ class StudentForm(SecureFormMixin, forms.ModelForm):
 
     def __init__(self, *args, school=None, school_section=None, **kwargs):
         super().__init__(*args, **kwargs)
+        refresh_year_choices(self)
         self.fields['stream'].choices = get_stream_choices(school)
         self._school_section = school_section
         if school_section in ('PRIMARY', 'LOWER_PRIMARY'):
@@ -127,6 +154,7 @@ class StudentEditForm(SecureFormMixin, forms.ModelForm):
 
     def __init__(self, *args, school=None, **kwargs):
         super().__init__(*args, **kwargs)
+        refresh_year_choices(self)
         grade_name = None
         if self.instance and self.instance.pk:
             grade_name = self.instance.class_name
@@ -148,6 +176,10 @@ class MarkEntryForm(SecureFormMixin, forms.ModelForm):
             'year': forms.Select(attrs={'class': 'form-control'}, choices=YEAR_CHOICES),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        refresh_year_choices(self)
+
 
 # 3. Form for selecting Class/Subject before Bulk Entry
 class MarkFilterForm(SecureFormMixin, forms.Form):
@@ -159,6 +191,7 @@ class MarkFilterForm(SecureFormMixin, forms.Form):
 
     def __init__(self, *args, school=None, **kwargs):
         super().__init__(*args, **kwargs)
+        refresh_year_choices(self)
         self.fields['stream'].choices = get_stream_choices(school)
         if school:
             self.fields['subject'].queryset = Subject.objects.filter(school=school, is_active=True).order_by('grade', 'code')

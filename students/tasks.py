@@ -13,6 +13,7 @@ from celery import shared_task
 from channels.layers import get_channel_layer
 from django.core.cache import caches
 from django.db import transaction
+from django.db.models import Q
 
 logger = logging.getLogger("students.csv_tasks")
 
@@ -454,10 +455,14 @@ def populate_exam_summaries(
         # row under a duplicate Subject or a double-submit must not count
         # twice), so summaries must aggregate the same way or totals would
         # be inflated relative to the printed cells.
+        # class_name/stream are Mark's own cohort snapshots: the grade and
+        # stream the learner SAT this exam in. A live student join would
+        # re-point last year's marks at whichever grade the learner occupies
+        # after the New-Year promotion.
         raw_marks = (
             Mark.all_objects.filter(
                 school=school,
-                student__class_name=grade,
+                class_name=grade,
                 year=year,
                 term=term,
                 exam_type=exam_name,
@@ -465,11 +470,16 @@ def populate_exam_summaries(
                 sub_section=sub_section,
             )
             .values('student_id', 'subject__code', 'score', 'points',
-                    'date_recorded', 'id')
+                    'date_recorded', 'id', 'stream')
         )
 
+        mark_ids = set()
+        mark_streams = {}
         latest = {}
         for row in raw_marks:
+            mark_ids.add(row['student_id'])
+            if row['stream']:
+                mark_streams.setdefault(row['student_id'], row['stream'])
             code = row['subject__code']
             if code is None:
                 continue
@@ -492,25 +502,53 @@ def populate_exam_summaries(
             agg['total_points'] += points
             agg['subject_count'] += 1
 
-        # ── 2. Fetch ALL ACTIVE students in the grade ──────────────────────
-        # Withdrawn / removed learners must not sit in the ranking or inflate
-        # the "position X of Y" denominator on report cards.
-        student_filter = {
-            'school': school,
-            'class_name': grade,
-            'is_active': True,
-        }
-        if school_section == 'PRIMARY':
-            if sub_section:
-                student_filter['sub_section'] = sub_section
-            else:
-                student_filter['school_section'] = 'PRIMARY'
-        elif school_section == 'JSS':
-            student_filter['school_section'] = 'JSS'
-        else:
-            student_filter['school_section'] = school_section
+        # ── 2. Fetch the cohort this exam belongs to ────────────────────────
+        # A current exam reads the live active roster (learners not yet
+        # marked still appear with 0); withdrawn/removed learners must not
+        # sit in the ranking or inflate the "position X of Y" denominator.
+        # Once the New-Year promotion has moved this cohort on, the live rows
+        # describe the NEXT grade — and 🎓 graduates are no longer is_active —
+        # so the roster is rebuilt from mark_ids: the learners who actually
+        # sat (the mark query above already scoped their section).
+        from .promotion import latest_promotion_year
 
-        all_students = list(Student.all_objects.filter(**student_filter))
+        promo_year = latest_promotion_year(school)
+        historical = promo_year is not None and (year is None or int(year) < promo_year)
+
+        if historical:
+            # Cohort = everyone who sat (mark snapshot) ∪ everyone this exam
+            # already has summaries for (fully-absent learners have no marks
+            # but must keep their place in the ranking denominator — and a
+            # re-publish must never shrink the cohort it replaces).
+            prior_ids = set(
+                ExamSummary.all_objects.filter(
+                    school=school, class_name=grade, year=year, term=term,
+                    exam_name=exam_name, school_section=school_section,
+                    sub_section=sub_section,
+                ).values_list('student_id', flat=True)
+            )
+            cohort_ids = mark_ids | prior_ids
+            roster = Student.all_objects.filter(
+                school=school, id__in=cohort_ids,
+            ).filter(Q(is_active=True) | Q(status='Graduated'))
+        else:
+            student_filter = {
+                'school': school,
+                'class_name': grade,
+                'is_active': True,
+            }
+            if school_section == 'PRIMARY':
+                if sub_section:
+                    student_filter['sub_section'] = sub_section
+                else:
+                    student_filter['school_section'] = 'PRIMARY'
+            elif school_section == 'JSS':
+                student_filter['school_section'] = 'JSS'
+            else:
+                student_filter['school_section'] = school_section
+            roster = Student.all_objects.filter(**student_filter)
+
+        all_students = list(roster)
         student_ids = [s.id for s in all_students]
 
         # ── 3. Compute stream_rank and grade_rank in Python ────────────────
@@ -528,7 +566,9 @@ def populate_exam_summaries(
 
         stream_groups = defaultdict(list)
         for s in all_students:
-            stream_groups[s.stream].append(s.id)
+            # the stream the learner SAT in — their live stream can change
+            # after a merge/split New-Year promotion
+            stream_groups[mark_streams.get(s.id) or s.stream].append(s.id)
 
         stream_ranks = {}
         for stream_name, sids in stream_groups.items():
@@ -599,6 +639,10 @@ def populate_exam_summaries(
                 exam_name=exam_name,
                 school_section=school_section,
                 sub_section=sub_section,
+                # cohort snapshot: the grade/stream the learner SAT in —
+                # explicit, so __init__ never grabs their post-promotion class
+                class_name=grade,
+                stream=mark_streams.get(sid) or student.stream,
                 total_marks=total_marks,
                 total_points=total_points,
                 mean_points=mean_points,
@@ -614,9 +658,13 @@ def populate_exam_summaries(
 
         # ── 6. Atomic bulk upsert ──────────────────────────────────────────
         with transaction.atomic():
+            # Snapshot delete: only this grade's summaries for this exam.
+            # Joining the live student would miss the previous cohort's rows
+            # (their learners now sit in the next grade) and could wipe the
+            # NEXT grade's summaries when names collide after promotion.
             ExamSummary.all_objects.filter(
                 school=school,
-                student__class_name=grade,
+                class_name=grade,
                 year=year,
                 term=term,
                 exam_name=exam_name,

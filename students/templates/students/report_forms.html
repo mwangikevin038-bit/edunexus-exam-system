@@ -1,4 +1,5 @@
 {% extends 'students/base.html' %}
+{% load students_extras %}
 {% load nav %}
 {% load static %}
 
@@ -141,7 +142,7 @@
   </div>
 
   <div class="rf-footer">
-    &copy; 2026 <a href="#">EduNexus</a>. All Rights Reserved.
+    &copy; {% current_year %} <a href="#">EduNexus</a>. All Rights Reserved.
   </div>
 </div>
 

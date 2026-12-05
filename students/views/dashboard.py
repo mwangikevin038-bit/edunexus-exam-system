@@ -274,17 +274,23 @@ def _published_stats(mark_qs, tuples_by_exam):
         student__is_active=True,
     ).values_list(
         'exam_type', 'term', 'year', 'subject_id',
+        'class_name', 'stream',
         'student__class_name', 'student__stream', 'student__previous_stream',
         'score', 'points', 'student_id',
     )
 
     exact, with_prev = {}, {}
     stream_scores, overall_scores = {}, {}
-    for ename, eterm, eyear, sid, cls, strm, pstrm, score, points, spk in rows:
+    for (ename, eterm, eyear, sid, snap_cls, snap_strm,
+         cur_cls, cur_strm, pstrm, score, points, spk) in rows:
         key = (ename, eterm, eyear)
         tuples = tuples_by_exam.get(key)
         if not tuples:
             continue
+        # The mark's own cohort snapshot survives promotion; fall back to the
+        # learner's current class only for pre-backfill rows.
+        cls = snap_cls or cur_cls
+        strm = snap_strm or cur_strm
         matched = (cls, strm, sid) in tuples
         if matched:
             exact.setdefault((key, cls), []).append((score, points, spk))
@@ -1035,13 +1041,13 @@ def dashboard(request):
                 _mf['school_section'] = 'JSS'
             _entries = (
                 Mark.objects.filter(**_mf)
-                .values('subject_id', 'student__class_name', 'student__stream')
+                .values('subject_id', 'class_name', 'stream')
                 .annotate(student_count=Count('student_id', distinct=True))
             )
             _mmap = {}
             for _e in _entries:
-                _mmap[(_e['subject_id'], _e['student__class_name'],
-                       _e['student__stream'])] = _e['student_count']
+                _mmap[(_e['subject_id'], _e['class_name'],
+                       _e['stream'])] = _e['student_count']
             _marks_by_ref[_ref.pk] = _mmap
 
         if _ref is None:
@@ -1558,6 +1564,10 @@ def school_admin_dashboard(request):
             else f"Term 1 | {current_year}"
         )
 
+    # New-Year promotion: pending banner payload (None when nothing to do).
+    from ..promotion import banner_state as _promotion_banner
+    promotion_banner = _promotion_banner(school)
+
     return render(request, 'students/dashboard_admin.html', {
         'total_students':       total_students,
         'total_teachers':       total_teachers,
@@ -1578,6 +1588,7 @@ def school_admin_dashboard(request):
         'mark_entry_badge':     mark_entry_badge,
         'mark_entry_warning':   mark_entry_warning,
         'active_term_label':    active_term_label,
+        'promotion_banner':     promotion_banner,
         'grade_performance_cards': grade_performance_cards,
         'exam_label':           exam_label,
         'grade_performance_rows': [],  # deprecated, kept for compatibility

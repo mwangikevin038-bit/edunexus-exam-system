@@ -1,3 +1,4 @@
+{% load students_extras %}
 ﻿{% extends 'students/base.html' %}
 {% load nav %}
 {% load static %}
@@ -20,7 +21,7 @@
        â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
     @media print {
         @page { size: A4 portrait; margin: 7mm 5mm 18mm 5mm; }
-        @page { @bottom-center { content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026"; font-family: "Times New Roman", Times, serif; font-size: 7pt; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4pt; border-top: 0.5pt solid #cbd5e1; width: 70%; padding-top: 3pt; } @bottom-right { content: none; } }
+        @page { @bottom-center { content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 {% current_year %}"; font-family: "Times New Roman", Times, serif; font-size: 7pt; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.4pt; border-top: 0.5pt solid #cbd5e1; width: 70%; padding-top: 3pt; } @bottom-right { content: none; } }
 
         * {
             -webkit-print-color-adjust: exact !important;

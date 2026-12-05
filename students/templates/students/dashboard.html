@@ -1,3 +1,4 @@
+{% load students_extras %}
 ﻿{% extends 'students/base.html' %}
 {% load nav %}
 {% load static %}
@@ -408,7 +409,7 @@
 
     {# ── 6 · FOOTER ────────────────────────────────────────────────────── #}
     <footer class="dash-footer">
-        <p>&copy; 2026 EduNexus. All Rights Reserved.</p>
+        <p>&copy; {% current_year %} EduNexus. All Rights Reserved.</p>
         <p class="dash-footer-meta"><i class="ph ph-shield-check"></i> Signed in as {{ user.username }}</p>
     </footer>
 

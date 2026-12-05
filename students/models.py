@@ -4,7 +4,7 @@ import logging
 import uuid
 
 from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.conf import settings
 from django.db import models
 
@@ -543,6 +543,13 @@ class Mark(SchoolScopedModel):
     year = models.IntegerField(default=current_year)
     exam_type = models.CharField(max_length=50, null=True, blank=True)
 
+    # ── Cohort snapshot — the learner's class/stream when the mark was recorded.
+    # Promotion rewrites Student.class_name/stream; historical queries must keep
+    # matching the cohort the mark belongs to. Auto-filled at creation, backfilled
+    # for legacy rows by migration 0091.
+    class_name = models.CharField(max_length=20, blank=True, default='')
+    stream = models.CharField(max_length=20, blank=True, default='')
+
     performance_level = models.CharField(max_length=50, editable=False)
     points = models.IntegerField(editable=False)
 
@@ -552,6 +559,21 @@ class Mark(SchoolScopedModel):
 
     # Optimistic locking: incremented on every save to detect concurrent writes
     version = models.PositiveIntegerField(default=1)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Snapshot the learner's cohort at creation. Runs for save() AND
+        # bulk_create() paths (mark entry builds rows in memory first), and
+        # only for new rows — loaded rows already carry their snapshot.
+        if self._state.adding and not self.class_name and self.student_id:
+            try:
+                student = self.student
+                self.class_name = student.class_name or ''
+                self.stream = student.stream or ''
+            except (ObjectDoesNotExist, ValueError):
+                # student_id points at a missing row — leave the snapshot empty;
+                # the mark cannot be displayed anyway.
+                pass
 
     def clean(self):
         """Validate primary assessment fields and subject-grade consistency."""
@@ -576,9 +598,12 @@ class Mark(SchoolScopedModel):
                 })
 
         if self.subject_id and self.student_id:
-            if self.subject.grade != self.student.class_name:
+            # Compare against the mark's own cohort snapshot so a pre-promotion
+            # mark still validates after the learner progresses a grade.
+            expected_class = self.class_name or self.student.class_name
+            if self.subject.grade != expected_class:
                 raise ValidationError({
-                    'subject': f"Subject {self.subject.code} is for {self.subject.grade}, but student is in {self.student.class_name}."
+                    'subject': f"Subject {self.subject.code} is for {self.subject.grade}, but this mark is for {expected_class}."
                 })
             if self.subject.school_section != self.school_section:
                 raise ValidationError({
@@ -616,6 +641,15 @@ class Mark(SchoolScopedModel):
         return '-', 0
 
     def save(self, *args, **kwargs):
+        # Safety net for rows constructed without a student FK at __init__ time
+        # (the snapshot is normally filled there); no-op once the snapshot exists.
+        if not self.class_name and self.student_id:
+            try:
+                self.class_name = self.student.class_name or ''
+                self.stream = self.student.stream or ''
+            except (ObjectDoesNotExist, ValueError):
+                pass
+
         if self.pk and self.integrity_checksum and not verify_mark_checksum(self):
             logger.critical(
                 "Mark integrity violation detected: mark_id=%s student_id=%s school_id=%s",
@@ -661,6 +695,7 @@ class Mark(SchoolScopedModel):
             models.Index(fields=['student'], name='mark_student_idx'),
             models.Index(fields=['school', 'year', 'term', 'exam_type', 'student', 'subject'], name='mark_report_card_idx'),
             models.Index(fields=['school', 'year', 'term', 'exam_type', 'subject', 'student'], name='mark_subject_roster_idx'),
+            models.Index(fields=['school', 'class_name', 'year', 'term', 'exam_type'], name='mark_cohort_idx'),
         ]
         constraints = [
             models.UniqueConstraint(
@@ -1864,6 +1899,12 @@ class ExamSummary(SchoolScopedModel):
         blank=True,
     )
 
+    # ── Cohort snapshot — class/stream when the summary was computed ──────
+    # (promotion rewrites Student.class_name/stream; historical result views
+    # must keep matching the cohort the summary was computed for).
+    class_name = models.CharField(max_length=20, blank=True, default='')
+    stream = models.CharField(max_length=20, blank=True, default='')
+
     # ── Aggregated results ────────────────────────────────────────────
     total_marks = models.PositiveIntegerField(default=0)
     total_points = models.PositiveIntegerField(default=0)
@@ -1909,6 +1950,18 @@ class ExamSummary(SchoolScopedModel):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Snapshot the learner's cohort at creation (bulk_create paths included);
+        # only new rows — loaded rows already carry their snapshot.
+        if self._state.adding and not self.class_name and self.student_id:
+            try:
+                student = self.student
+                self.class_name = student.class_name or ''
+                self.stream = student.stream or ''
+            except (ObjectDoesNotExist, ValueError):
+                pass
+
     class Meta:
         unique_together = (
             'school',
@@ -1924,6 +1977,7 @@ class ExamSummary(SchoolScopedModel):
             models.Index(fields=['school', 'student', 'year'], name='summary_student_idx'),
             models.Index(fields=['school', 'year', 'term', 'exam_name', 'total_marks'], name='summary_rank_idx'),
             models.Index(fields=['school', 'year', 'term', 'exam_name', 'school_section', 'sub_section'], name='summary_section_idx'),
+            models.Index(fields=['school', 'class_name', 'year', 'term', 'exam_name'], name='summary_cohort_idx'),
         ]
         ordering = ['student__admission_no']
         verbose_name = 'Exam Summary'
@@ -2066,6 +2120,44 @@ class ExamResultSnapshot(SchoolScopedModel):
             class_name=class_name,
             stream=stream,
         ).order_by('-published_at').first()
+
+
+# -------------------- Annual Promotion Marker --------------------
+class AnnualPromotion(SchoolScopedModel):
+    """One-shot marker that the New-Year learner promotion ran for ``year``.
+
+    The unique ``(school, year)`` row is created inside the same transaction
+    as the promotion writes, so the rollover can only ever execute once per
+    school per year — even under concurrent admin logins.
+    """
+
+    year = models.PositiveIntegerField()
+    promoted_at = models.DateTimeField(auto_now_add=True)
+    promoted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='promotions_run',
+        help_text='Admin who ran the promotion wizard',
+    )
+    counts = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="{'Grade 1': 30, ..., 'graduated': 86}",
+    )
+    stream_plan = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Audit of every stream move (merge/split/keep) performed',
+    )
+
+    class Meta:
+        unique_together = ('school', 'year')
+        ordering = ['-year']
+
+    def __str__(self):
+        return f"Annual promotion {self.year} (school {self.school_id})"
 
 
 # -------------------- Removed Student Model --------------------

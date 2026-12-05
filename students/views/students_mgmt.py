@@ -27,6 +27,7 @@ from .constants import GRADE_CHOICES, TERM_CHOICES, get_streams_for_school, norm
 from ..forms import StudentForm
 from .helpers import (
     dedup_marks_latest_by_code,
+    enrolled_or_graduated_q,
     exam_covers_class,
     filter_exams_by_classes,
     get_class_teacher_scope,
@@ -247,11 +248,12 @@ def _removed_students_list(school, q='', grade=''):
 
     Shared by the page's GET state and the CSV export so both always agree.
     """
-    # Soft-deleted students (new approach)
+    # Soft-deleted students (new approach) — includes 🎓 graduates, whose
+    # final Grade 9 cohort must stay visible alongside removed learners.
     soft_deleted = Student.all_objects.filter(
-        school=school, is_active=False, status='Removed'
+        school=school, is_active=False, status__in=('Removed', 'Graduated')
     ).select_related('deleted_by', 'guardian').values(
-        'id', 'admission_no', 'name', 'class_name', 'stream',
+        'id', 'admission_no', 'name', 'class_name', 'stream', 'status',
         'gender', 'religion', 'assessment_no', 'school_section',
         'sub_section', 'term', 'year', 'date_removed',
         'deleted_by__first_name', 'deleted_by__last_name',
@@ -288,6 +290,7 @@ def _removed_students_list(school, q='', grade=''):
             'removed_by_name': f"{s['deleted_by__first_name'] or ''} {s['deleted_by__last_name'] or ''}".strip() or 'System',
             'guardian_name': s['guardian__name'] or '',
             'guardian_phone': s['guardian__phone'] or '',
+            'status': s['status'] or 'Removed',
             'source': 'student',
         })
     for r in legacy_removed:
@@ -308,6 +311,7 @@ def _removed_students_list(school, q='', grade=''):
             'removed_by_name': f"{r['removed_by__first_name'] or ''} {r['removed_by__last_name'] or ''}".strip() or 'System',
             'guardian_name': r['guardian_name'] or '',
             'guardian_phone': r['guardian_phone'] or '',
+            'status': 'Removed',
             'source': 'removed_student',
         })
 
@@ -497,7 +501,9 @@ def admin_add_student(request):
                         return redirect('/school-admin/registration/?tab=move_student')
                     if target_class == 'Graduated':
                         from django.utils import timezone
-                        cohort.update(is_active=False, status='Graduated', class_name='Graduated', date_removed=timezone.now())
+                        # Keep the learner's final grade/stream — historical
+                        # queries and the Removed Students tab need it.
+                        cohort.update(is_active=False, status='Graduated', date_removed=timezone.now())
                         messages.success(request, f"🎓 {affected_count} students graduated.")
                     else:
                         update_fields = {'class_name': target_class}
@@ -522,7 +528,7 @@ def admin_add_student(request):
                             messages.warning(request, f"Are you sure you want to graduate {affected_count} students from {source_class}? Submit again with confirmation.")
                             return redirect('/school-admin/registration/?tab=move_student')
                         from django.utils import timezone
-                        cohort.update(is_active=False, status='Graduated', class_name='Graduated', date_removed=timezone.now())
+                        cohort.update(is_active=False, status='Graduated', date_removed=timezone.now())
                         messages.success(request, f"🎓 {affected_count} students graduated from {source_class}.")
                     else:
                         # Promote to next grade
@@ -534,6 +540,53 @@ def admin_add_student(request):
                         messages.success(request, f"🚀 {affected_count} students promoted from {source_class} to {next_grade}.")
                 else:
                     messages.warning(request, f"⚠️ No students found in {source_class}.")
+            return redirect('/school-admin/registration/?tab=move_student')
+
+        # --- New-Year promotion wizard (one-click grade rollover) ---
+        elif mode == 'promote_year':
+            from ..promotion import (
+                PromotionError,
+                banner_state,
+                run_promotion,
+            )
+
+            confirm = request.POST.get('confirm', '').strip()
+            if confirm != 'yes':
+                messages.warning(
+                    request,
+                    "Review the promotion preview, then submit again with confirmation.",
+                )
+                return redirect('/school-admin/registration/?tab=move_student')
+
+            state = banner_state(school)
+            if state is None:
+                messages.info(request, "No promotion is pending — everything is up to date.")
+                return redirect('/school-admin/registration/?tab=move_student')
+
+            target_year = state['target_year']
+            client_ip = (
+                request.META.get('HTTP_X_FORWARDED_FOR', '').split(',')[0].strip()
+                or request.META.get('REMOTE_ADDR', '')
+                or None
+            )
+            try:
+                result = run_promotion(
+                    school, target_year, user=request.user, client_ip=client_ip
+                )
+            except PromotionError as exc:
+                messages.error(request, f"⚠️ {exc}")
+                return redirect('/school-admin/registration/?tab=move_student')
+
+            moved = ', '.join(
+                f"{k}: {v}" for k, v in sorted(result['counts'].items())
+                if k != 'graduated' and v
+            ) or 'no learners to move'
+            messages.success(
+                request,
+                f"🎓 Academic Year {target_year} promotion complete — "
+                f"{result['promoted']} learners advanced ({moved}); "
+                f"{result['graduated']} Grade 9 learners graduated.",
+            )
             return redirect('/school-admin/registration/?tab=move_student')
 
     # --------------------------------------------------------------------------
@@ -659,6 +712,25 @@ def admin_add_student(request):
             ).order_by('adm_int')
             context['move_students'] = move_students
             context['move_class_label'] = f"{move_grade} {move_stream}"
+
+        # New-Year promotion wizard: read-only preview of the grade cascade.
+        from ..promotion import banner_state, build_preview, latest_promotion_year
+
+        state = banner_state(school)
+        if state is not None:
+            context['promotion'] = build_preview(school, state['target_year'])
+        else:
+            # Not pending: show the last run's Completed receipt when one
+            # exists (build_preview detects the marker), else the schedule
+            # for the next target year.
+            last_run = latest_promotion_year(school)
+            if last_run is not None:
+                context['promotion'] = build_preview(school, last_run)
+            else:
+                from ..promotion import promotion_target
+
+                target_year, _can_run = promotion_target(school)
+                context['promotion'] = build_preview(school, target_year)
 
     # 4. HANDLE REMOVED STUDENTS STATE
     elif tab == 'removed_students':
@@ -1268,14 +1340,16 @@ def admin_removed_export(request):
     writer = csv.writer(buf)
     writer.writerow([
         'Name', 'Admission No', 'Assessment No', 'Class', 'Stream',
-        'Gender', 'Religion', 'Guardian Name', 'Guardian Phone',
+        'Status', 'Gender', 'Religion', 'Guardian Name', 'Guardian Phone',
         'Removed By', 'Date Removed',
     ])
     for r in rows:
         removed_at = r['removed_at']
         writer.writerow([
             r['name'], r['admission_no'], r['assessment_no'],
-            r['class_name'], r['stream'], r['gender'], r['religion'],
+            r['class_name'], r['stream'],
+            'Graduated' if r.get('status') == 'Graduated' else 'Removed',
+            r['gender'], r['religion'],
             r['guardian_name'], r['guardian_phone'],
             r['removed_by_name'],
             removed_at.strftime('%d/%m/%Y') if removed_at else '',
@@ -3873,15 +3947,15 @@ def api_analysis_data(request):
         if exam.sub_section:
             scoped_summaries = scoped_summaries.filter(sub_section=exam.sub_section)
         auto_grades_list = list(
-            scoped_summaries.values_list('student__class_name', flat=True)
+            scoped_summaries.values_list('class_name', flat=True)
             .distinct()
-            .order_by('student__class_name')
+            .order_by('class_name')
         )
         if not auto_grades_list:
             auto_grades_list = list(
-                base_summaries.values_list('student__class_name', flat=True)
+                base_summaries.values_list('class_name', flat=True)
                 .distinct()
-                .order_by('student__class_name')
+                .order_by('class_name')
             )
         if auto_grades_list:
             class_name_filter = auto_grades_list[0]
@@ -3890,17 +3964,20 @@ def api_analysis_data(request):
     if class_name_filter:
         all_students = all_students.filter(class_name=class_name_filter)
 
+    # This analysis is for a FIXED exam, so its cohort is historical: read the
+    # snapshot columns and keep 🎓 graduates (is_active flips off at graduation,
+    # which used to empty last year's exam the moment promotion ran).
     summaries_all = ExamSummary.all_objects.filter(
+        enrolled_or_graduated_q(),
         school=school, exam_name=exam.name, term=exam.term, year=exam.year,
-        student__is_active=True,
     )
     if class_name_filter:
-        summaries_all = summaries_all.filter(student__class_name=class_name_filter)
+        summaries_all = summaries_all.filter(class_name=class_name_filter)
 
     # summaries = stream-filtered subset for stats; summaries_all = full grade for chart
     summaries = summaries_all
     if stream_filter:
-        summaries = summaries_all.filter(student__stream=stream_filter)
+        summaries = summaries_all.filter(stream=stream_filter)
 
     # Teachers: detect section/sub_section from actual student data (their view is scoped)
     # Admins: already set from exam object above — no override needed
@@ -3929,19 +4006,19 @@ def api_analysis_data(request):
 
     # streams for chart = ALL streams in the grade; streams for breakdown = filtered
     streams_all = list(
-        summaries_all.values_list('student__stream', flat=True).distinct().order_by('student__stream')
+        summaries_all.values_list('stream', flat=True).distinct().order_by('stream')
     )
     streams = list(
-        summaries.values_list('student__stream', flat=True).distinct().order_by('student__stream')
+        summaries.values_list('stream', flat=True).distinct().order_by('stream')
     )
-    grade_name = summaries_all.values_list('student__class_name', flat=True).first() or exam.name
+    grade_name = summaries_all.values_list('class_name', flat=True).first() or exam.name
 
     student_ids_all = summaries_all.values_list('student_id', flat=True).distinct()
 
     all_marks = Mark.all_objects.filter(
+        enrolled_or_graduated_q(),
         student__school=school,
         student_id__in=student_ids_all,
-        student__is_active=True,
         term=exam.term,
         year=exam.year,
         exam_type=exam.name,
@@ -3949,9 +4026,9 @@ def api_analysis_data(request):
 
     # filtered marks = for stats only (selected stream)
     filtered_marks = Mark.all_objects.filter(
+        enrolled_or_graduated_q(),
         student__school=school,
         student_id__in=student_ids,
-        student__is_active=True,
         term=exam.term,
         year=exam.year,
         exam_type=exam.name,
@@ -4035,22 +4112,22 @@ def api_analysis_data(request):
     prev_subject_perf = {}
     if prev_exam:
         prev_summaries = ExamSummary.all_objects.filter(
+            enrolled_or_graduated_q(),
             school=school, exam_name=prev_exam.name, term=prev_exam.term, year=prev_exam.year,
-            student__is_active=True,
         )
         if class_name_filter:
-            prev_summaries = prev_summaries.filter(student__class_name=class_name_filter)
+            prev_summaries = prev_summaries.filter(class_name=class_name_filter)
         prev_student_ids = prev_summaries.values_list('student_id', flat=True).distinct()
         prev_all_marks = Mark.all_objects.filter(
+            enrolled_or_graduated_q(),
             student__school=school, student_id__in=prev_student_ids,
-            student__is_active=True,
             term=prev_exam.term, year=prev_exam.year, exam_type=prev_exam.name,
         ).exclude(is_absent=True)
         prev_total_pts = 0
         prev_total_mks = 0
         prev_total_count = 0
         for s in streams_all:
-            s_ids = prev_summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+            s_ids = prev_summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             s_marks = prev_all_marks.filter(student_id__in=s_ids)
             prev_total_pts += sum((m.points or 0) for m in s_marks)
             prev_total_mks += sum(m.score for m in s_marks)
@@ -4074,7 +4151,7 @@ def api_analysis_data(request):
     # ── Stream stats (for chart — ALL streams) ────────────────────────────
     stream_stats = {}
     for s in streams_all:
-        s_ids = summaries_all.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+        s_ids = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
         s_marks = all_marks.filter(student_id__in=s_ids)
         total_pts = sum((m.points or 0) for m in s_marks)
         total_marks_sum = sum(m.score for m in s_marks)
@@ -4123,8 +4200,8 @@ def api_analysis_data(request):
     # ── Grade breakdown ──────────────────────────────────────────────────
     grade_breakdown = []
     for s in streams_all:
-        s_ids = summaries_all.filter(student__stream=s).values_list('student_id', flat=True).distinct()
-        s_summaries = summaries_all.filter(student__stream=s)
+        s_ids = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
+        s_summaries = summaries_all.filter(stream=s)
         row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': len(s_ids)}
         for lvl in breakdown_levels:
             row[lvl] = 0
@@ -4221,7 +4298,7 @@ def api_analysis_data(request):
             continue
         subj_rows = []
         for s in streams_all:
-            s_ids_list = summaries_all.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+            s_ids_list = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
             subj_marks = all_marks.filter(student_id__in=s_ids_list, subject__name=subj_name)
             marked_ids = list(subj_marks.values_list('student_id', flat=True).distinct())
             row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': len(marked_ids)}
@@ -4365,7 +4442,7 @@ def api_analysis_data(request):
     gender_streams = {}
     for s in streams:
         s_student_ids = list(
-            summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+            summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
         )
         s_students = Student.all_objects.filter(id__in=s_student_ids)
         girls = s_students.filter(gender='Female').count()
@@ -4449,7 +4526,7 @@ def api_analysis_data(request):
         sg = {}
         for s in streams:
             s_ids_list = list(
-                summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+                summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             )
             subj_marks = all_marks.filter(student_id__in=s_ids_list, subject__name=subj_name)
             marked_ids = list(subj_marks.values_list('student_id', flat=True).distinct())
@@ -4563,7 +4640,7 @@ def api_analysis_data(request):
             school=school, exam_name=pe.name, term=pe.term, year=pe.year,
         )
         if class_name_filter:
-            pe_summaries = pe_summaries.filter(student__class_name=class_name_filter)
+            pe_summaries = pe_summaries.filter(class_name=class_name_filter)
         if pe_summaries.exists():
             seen_pot_names.add(key)
             pot_unique_exams.append(pe)
@@ -4575,7 +4652,7 @@ def api_analysis_data(request):
             school=school, exam_name=pot_exam.name, term=pot_exam.term, year=pot_exam.year,
         )
         if class_name_filter:
-            pot_summaries = pot_summaries.filter(student__class_name=class_name_filter)
+            pot_summaries = pot_summaries.filter(class_name=class_name_filter)
         if not pot_summaries.exists():
             continue
         pot_labels.append(f"{grade_name} {pot_exam.term}, {pot_exam.name}, {pot_exam.year}")
@@ -4585,7 +4662,7 @@ def api_analysis_data(request):
             term=pot_exam.term, year=pot_exam.year, exam_type=pot_exam.name,
         )
         for s in streams_all:
-            s_ids = pot_summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+            s_ids = pot_summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             s_marks = pot_all_marks.filter(student_id__in=s_ids)
             total_pts = sum((m.points or 0) for m in s_marks)
             count = s_marks.count() if s_marks.count() > 0 else 1

@@ -36,7 +36,9 @@ from .helpers import (
     calculate_broadsheet_plv,
     calculate_primary_plv,
     calculate_report_plv,
+    cohort_roster,
     dedup_marks_latest_by_code,
+    enrolled_or_graduated_q,
     extract_ct_remark,
     extract_ht_remark,
     fetch_class_teacher_comment,
@@ -248,8 +250,9 @@ def results_list(request):
                 }
 
             # Build broadsheet rows from snapshot (same keys as live path / template)
-            students = Student.all_objects.filter(
-                school=school, class_name=grade, stream=stream, is_active=True,
+            students = cohort_roster(
+                school, grade, [stream], year,
+                ids=set(student_data),
             ).order_by('admission_no')
             student_count = len(student_data)
 
@@ -349,7 +352,7 @@ def results_list(request):
                 db_sub = None
             summaries_qs = ExamSummary.all_objects.filter(
                 school=school,
-                student__class_name=grade,
+                class_name=grade,
                 student__is_active=True,
                 year=year,
                 term=term,
@@ -362,8 +365,8 @@ def results_list(request):
             # Fetch all marks for this class in ONE query (no N+1 prefetch)
             all_marks = Mark.all_objects.filter(
                 school=school,
-                student__class_name=grade,
-                student__stream=stream,
+                class_name=grade,
+                stream=stream,
                 student__is_active=True,
                 year=year, term=term, exam_type=exam_type,
                 subject__in=published_subjects_qs,
@@ -378,8 +381,9 @@ def results_list(request):
                 marks_by_student[_sid] = dedup_marks_latest_by_code(marks_by_student[_sid])
             deduped_marks = [m for _lst in marks_by_student.values() for m in _lst]
 
-            students = Student.all_objects.filter(
-                school=school, class_name=grade, stream=stream, is_active=True,
+            students = cohort_roster(
+                school, grade, [stream], year,
+                ids=set(marks_by_student) | set(totals_map),
             ).order_by('admission_no')
             student_count = students.count()
 
@@ -769,9 +773,14 @@ def _build_individual_report_context(request, school, student, is_admin_view):
     ).first()
 
     # Grade-wide rank: same scope the summary was built with — this student's
-    # grade (all streams), active learners only. Filtering by section alone
+    # grade (all streams). Filtering by section alone
     # made the denominator school-wide while `summary.grade_rank` stayed
     # grade-wide, so "position 4/98" was printed for a class of 30.
+    # Snapshot columns + graduated-inclusive scope: a past exam must still
+    # count the cohort that sat it, even once those learners move a grade.
+    _cohort_grade = (summary.class_name if summary and summary.class_name else None) \
+        or next((m.class_name for m in marks if m.class_name), '') \
+        or student.class_name
     grade_summaries = ExamSummary.all_objects.filter(
         school=school,
         year=year,
@@ -779,9 +788,8 @@ def _build_individual_report_context(request, school, student, is_admin_view):
         exam_name=db_assessment,
         school_section=student.school_section,
         sub_section=student.sub_section,
-        student__class_name=student.class_name,
-        student__is_active=True,
-    )
+        class_name=_cohort_grade,
+    ).filter(enrolled_or_graduated_q())
 
     # READ-ONLY FALLBACK: If ExamSummary not populated, compute from live marks
     class_count = grade_summaries.count()
@@ -806,9 +814,8 @@ def _build_individual_report_context(request, school, student, is_admin_view):
                 school=school,
                 year=year, term=term,
                 exam_type=db_assessment, school_section=student.school_section,
-                student__class_name=student.class_name,
-                student__is_active=True,
-            )
+                class_name=_cohort_grade,
+            ).filter(enrolled_or_graduated_q())
             .values('student_id')
             .annotate(student_total=Sum('score'))
         )
@@ -864,7 +871,8 @@ def _build_individual_report_context(request, school, student, is_admin_view):
     class_subject_avgs = (
         Mark.all_objects.filter(
             school=school,
-            student__class_name=student.class_name, student__stream=student.stream,
+            class_name=_cohort_grade,
+            stream=student.stream,
             year=year, term=term, exam_type=db_assessment,
             subject__in=published_subjects_qs,
         )
@@ -1396,8 +1404,8 @@ def bulk_report_cards(request):
         exam_type=db_assessment,
         subject__in=published_subjects_qs,
         school_section=sample.school_section,
-        student__class_name=sample.class_name,
-        student__stream=sample.stream,
+        class_name=sample.class_name,
+        stream=sample.stream,
     ).select_related('subject').order_by('subject', '-date_recorded', '-id')
 
     marks_by_student_bulk = {}
@@ -1421,13 +1429,13 @@ def bulk_report_cards(request):
     from ..models import ExamSummary
     summaries_qs = ExamSummary.all_objects.filter(
         school=school,
-        student__class_name=sample.class_name,
+        class_name=sample.class_name,
         year=year,
         term=term,
         exam_name=db_assessment,
         school_section=sample.school_section,
         sub_section=sample.sub_section,
-    )
+    ).filter(enrolled_or_graduated_q())
     # Grade-wide map: student_id → ExamSummary
     all_summaries = {s.student_id: s for s in summaries_qs}
     total_class_count = len(all_summaries)
@@ -2243,13 +2251,12 @@ def build_broadsheet_for_merit_list(request, school, grade, stream, exam, force_
         db_sub = None
     summaries_qs = ExamSummary.all_objects.filter(
         school=school,
-        student__class_name=grade,
-        student__is_active=True,
+        class_name=grade,
         year=exam.year,
         term=exam.term,
         exam_name=exam.name,
         school_section=db_section,
-    )
+    ).filter(enrolled_or_graduated_q())
     if db_sub:
         summaries_qs = summaries_qs.filter(sub_section=db_sub)
     else:
@@ -2258,9 +2265,8 @@ def build_broadsheet_for_merit_list(request, school, grade, stream, exam, force_
 
     all_marks = Mark.all_objects.filter(
         school=school,
-        student__class_name=grade,
-        student__stream__in=actual_streams if is_combined else [stream],
-        student__is_active=True,
+        class_name=grade,
+        stream__in=actual_streams if is_combined else [stream],
         year=exam.year, term=exam.term, exam_type=exam.name,
         subject__in=published_subjects_qs,
     ).select_related('subject').order_by('subject', '-date_recorded', '-id')
@@ -2272,8 +2278,11 @@ def build_broadsheet_for_merit_list(request, school, grade, stream, exam, force_
         marks_by_student[_sid] = dedup_marks_latest_by_code(marks_by_student[_sid])
     deduped_marks = [m for _lst in marks_by_student.values() for m in _lst]
 
-    students = Student.all_objects.filter(
-        school=school, class_name=grade, stream__in=actual_streams if is_combined else [stream], is_active=True,
+    students = cohort_roster(
+        school, grade,
+        actual_streams if is_combined else [stream],
+        exam.year,
+        ids=set(marks_by_student) | set(totals_map),
     ).order_by('admission_no')
 
     broadsheet = []

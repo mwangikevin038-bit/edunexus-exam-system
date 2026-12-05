@@ -1,4 +1,5 @@
 {% extends 'students/base.html' %}
+{% load students_extras %}
 {% load static %}
 
 {% block title %}EDUNEXUS — Smart Exam Management &amp; Analytics for Kenyan Schools{% endblock %}
@@ -1242,7 +1243,7 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                 </nav>
             </div>
             <div class="lp-footer-bottom">
-                <div class="lp-footer-copy">&copy; 2026 EDUNEXUS Exam Management System. All Rights Reserved.</div>
+                <div class="lp-footer-copy">&copy; {% current_year %} EDUNEXUS Exam Management System. All Rights Reserved.</div>
                 <div class="lp-footer-chip"><i class="bi bi-patch-check" aria-hidden="true"></i> Aligned to Kenya's CBE curriculum</div>
             </div>
         </div>

@@ -9,13 +9,14 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 
 from .helpers import (
+    cohort_roster,
     get_class_teacher_scope,
     get_preview_contexts_for_user,
     get_published_contexts_for_user,
     get_teacher_for_user,
     user_has_main_school_admin_override,
 )
-from ..models import Mark, MarkSubmission, Student
+from ..models import Mark, MarkSubmission
 from ..security import (
     get_request_school,
     get_request_school_section,
@@ -67,16 +68,18 @@ def reports_hub(request):
         marks_qs = Mark.objects.filter(
             school=school,
             year=year, term=term, exam_type=exam,
-            student__class_name=grade, student__stream=stream,
+            class_name=grade, stream=stream,
         ).exclude(is_absent=True)
 
         # Class mean
         agg = marks_qs.aggregate(avg=Avg('score'))
         ctx['class_mean'] = round(agg['avg'], 1) if agg['avg'] else 0
 
-        # Student count
-        ctx['student_count'] = Student.objects.filter(
-            school=school, class_name=grade, stream=stream, is_active=True,
+        # Student count — the cohort that sat this context's exam (falls back
+        # to the live roster only while no promotion has moved them on).
+        ctx['student_count'] = cohort_roster(
+            school, grade, [stream], year,
+            ids=marks_qs.values_list('student_id', flat=True),
         ).count()
 
         # Top 3 students by total points

@@ -1,5 +1,6 @@
 {% extends 'students/base.html' %} 
 {% load static %} 
+{% load students_extras %}
 
 {% block content %} 
 <style> 
@@ -242,9 +243,11 @@
                         <label class="form-label">Academic Year:</label> 
                         <select name="year" class="form-select" required> 
                             <option value="" selected disabled>Select Year</option> 
-                            <option>2024</option> 
-                            <option>2025</option> 
-                            <option>2026</option> 
+                            {% year_range as years %}
+                            {% current_year as cy %}
+                            {% for y in years %}
+                            <option {% if y == cy %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
                         </select> 
                     </div>
                 </div>

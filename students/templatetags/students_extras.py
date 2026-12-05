@@ -5,6 +5,21 @@ from django.template.base import TemplateSyntaxError, Variable, VariableDoesNotE
 register = template.Library()
 
 
+@register.simple_tag
+def current_year():
+    """This calendar year — keeps © footers and print watermarks from going
+    stale the moment the server crosses New Year (they were hardcoded)."""
+    import datetime
+    return datetime.date.today().year
+
+
+@register.simple_tag
+def year_range():
+    """``2024 … current year`` — selectable academic years for form dropdowns."""
+    import datetime
+    return list(range(2024, datetime.date.today().year + 1))
+
+
 @register.simple_tag(takes_context=True)
 def school_from(context, *names):
     """First present, truthy context variable — returned as the object itself.

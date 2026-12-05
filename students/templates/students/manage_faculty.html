@@ -1,4 +1,5 @@
 {% extends 'students/base.html' %}
+{% load students_extras %}
 {% load nav %}
 {% load static %}
 
@@ -2042,7 +2043,7 @@
         </tbody>
       </table>
       </div>
-      <div class="print-watermark">GENERATED FROM EDUNEXUS EXAM SYSTEM &copy;2026</div>
+      <div class="print-watermark">GENERATED FROM EDUNEXUS EXAM SYSTEM &copy;{% current_year %}</div>
     </div>
   </div>
   <!-- EDIT TEACHER MODAL -->

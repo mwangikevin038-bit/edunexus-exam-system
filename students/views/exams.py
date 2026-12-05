@@ -252,8 +252,8 @@ def select_exam(request):
             term=selected_exam.term,
             exam_type=selected_exam.name,
             year=selected_exam.year,
-            student__class_name=selected_assignment.class_name,
-            student__stream=selected_assignment.stream,
+            class_name=selected_assignment.class_name,
+            stream=selected_assignment.stream,
             school_section=selected_assignment.school_section,
         ).first()
 
@@ -635,7 +635,7 @@ def select_exam(request):
             Mark.all_objects
             .filter(agg_filters)
             .values(
-                'student__class_name', 'student__stream', 'subject_id',
+                'class_name', 'stream', 'subject_id',
                 'school_section', 'sub_section',
             )
             .annotate(
@@ -645,7 +645,7 @@ def select_exam(request):
         )
         for row in agg_rows:
             marks_agg[(
-                row['student__class_name'], row['student__stream'],
+                row['class_name'], row['stream'],
                 row['subject_id'], row['school_section'], row['sub_section'],
             )] = (row['captured'], row['absent'])
 
@@ -1323,7 +1323,7 @@ def manage_exams(request):
                         'term': exam.term, 'year': exam.year,
                         'school_section': exam.school_section,
                         'sub_section': exam.sub_section,
-                        'student__class_name': delete_class,
+                        'class_name': delete_class,
                     }
                     base_sub_q = {
                         'school': school, 'exam_name': exam.name,
@@ -1365,7 +1365,7 @@ def manage_exams(request):
                         term=exam.term, year=exam.year,
                         school_section=exam.school_section,
                         sub_section=exam.sub_section,
-                        student__class_name=delete_class,
+                        class_name=delete_class,
                     ).delete()
                     ExamResultSnapshot.all_objects.filter(
                         school=school, exam_name=exam.name,
@@ -1655,7 +1655,7 @@ def manage_exams(request):
                     sub_section=withdraw_exam.sub_section,
                 )
                 if withdraw_class:
-                    summary_filter['student__class_name'] = withdraw_class
+                    summary_filter['class_name'] = withdraw_class
                 ExamSummary.all_objects.filter(**summary_filter).delete()
 
                 snapshot_filter = dict(
@@ -1786,7 +1786,7 @@ def manage_exams(request):
             Mark.all_objects.filter(
                 school=school, year=selected_year,
             ).values_list(
-                'exam_type', 'term', 'student__class_name', 'school_section', 'subject_id',
+                'exam_type', 'term', 'class_name', 'school_section', 'subject_id',
             ).distinct()
         )
         year_submissions = [
@@ -2018,15 +2018,18 @@ def manage_exams(request):
             context['create_default_year'] = pf['year']
         elif explicit_year in year_list:
             context['create_default_year'] = explicit_year
+        elif current_year in year_list:
+            # Calendar year first: selected_year silently falls back to the
+            # newest year that HAS exams, which pinned January's first
+            # create to last year before any exam existed in the new one.
+            context['create_default_year'] = current_year
         elif selected_year in year_list:
             context['create_default_year'] = selected_year
-        elif current_year in year_list:
-            context['create_default_year'] = current_year
         else:
             context['create_default_year'] = year_list[0]
     else:
         context['create_default_year'] = (
-            selected_year if selected_year in context["year_range"] else current_year
+            current_year if current_year in context["year_range"] else selected_year
         )
 
     # ── Grading configs for the Grading Systems tab ──
@@ -2363,15 +2366,15 @@ def analyse_exam(request):
         if exam.sub_section:
             scoped_summaries = scoped_summaries.filter(sub_section=exam.sub_section)
         auto_grades_list = list(
-            scoped_summaries.values_list('student__class_name', flat=True)
+            scoped_summaries.values_list('class_name', flat=True)
             .distinct()
-            .order_by('student__class_name')
+            .order_by('class_name')
         )
         if not auto_grades_list:
             auto_grades_list = list(
-                base_summaries.values_list('student__class_name', flat=True)
+                base_summaries.values_list('class_name', flat=True)
                 .distinct()
-                .order_by('student__class_name')
+                .order_by('class_name')
             )
         if len(auto_grades_list) >= 1:
             class_name_filter = auto_grades_list[0]
@@ -2387,7 +2390,7 @@ def analyse_exam(request):
         school=school, exam_name=exam.name, term=exam.term, year=exam.year,
     )
     if class_name_filter:
-        summaries = summaries.filter(student__class_name=class_name_filter)
+        summaries = summaries.filter(class_name=class_name_filter)
 
     from django.db.models import Q
 
@@ -2451,9 +2454,9 @@ def analyse_exam(request):
         students_who_sat = summaries.values('student_id').distinct().count()
         student_ids = list(summaries.values_list('student_id', flat=True).distinct())
         streams = list(
-            summaries.values_list('student__stream', flat=True).distinct().order_by('student__stream')
+            summaries.values_list('stream', flat=True).distinct().order_by('stream')
         )
-        grade_name = summaries.values_list('student__class_name', flat=True).first() or exam.name
+        grade_name = summaries.values_list('class_name', flat=True).first() or exam.name
 
     if class_name_filter:
         grade_name = class_name_filter
@@ -2548,7 +2551,7 @@ def analyse_exam(request):
         total_all_marks_sum = 0
         total_all_count = 0
         for s in streams:
-            s_ids = list(summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct())
+            s_ids = list(summaries.filter(stream=s).values_list('student_id', flat=True).distinct())
             s_marks = all_marks.filter(student_id__in=s_ids)
             s_count = s_marks.count()
             total_pts = sum(m.points for m in s_marks)
@@ -2597,7 +2600,7 @@ def analyse_exam(request):
             if not has_data:
                 has_data = MarkModel.all_objects.filter(
                     student__school=school,
-                    student__class_name=class_name_filter,
+                    class_name=class_name_filter,
                     exam_type=ex.name,
                     term=ex.term,
                     year=ex.year,
@@ -2628,7 +2631,7 @@ def analyse_exam(request):
                 if not has_data:
                     has_data = MarkModel.all_objects.filter(
                         student__school=school,
-                        student__class_name=class_name_filter,
+                        class_name=class_name_filter,
                         exam_type=ex.name,
                         term=ex.term,
                         year=ex.year,
@@ -2665,7 +2668,7 @@ def analyse_exam(request):
             'school_section': section,
         }
         if class_name_filter:
-            prev_marks_filter['student__class_name'] = class_name_filter
+            prev_marks_filter['class_name'] = class_name_filter
         prev_all_marks = Mark.all_objects.filter(**prev_marks_filter)
         if sub_section:
             prev_all_marks = prev_all_marks.filter(
@@ -2678,13 +2681,10 @@ def analyse_exam(request):
         prev_total_marks_sum = 0
         prev_total_count = 0
         for s in streams:
-            s_ids = Student.all_objects.filter(
-                school=school, stream=s, is_active=True, status='Active',
-            )
-            if class_name_filter:
-                s_ids = s_ids.filter(class_name=class_name_filter)
-            s_ids = s_ids.values_list('id', flat=True)
-            s_marks = prev_all_marks.filter(student_id__in=s_ids)
+            # The baseline is historical: read the PREVIOUS exam's own cohort
+            # from Mark's snapshot (a live-roster lookup found nothing once
+            # last year's learners had been promoted into the next grade).
+            s_marks = prev_all_marks.filter(stream=s)
             s_count = s_marks.count()
             prev_total_pts += sum(m.points for m in s_marks)
             prev_total_marks_sum += sum(m.score for m in s_marks)
@@ -2727,8 +2727,8 @@ def analyse_exam(request):
         overall_plv = '-'
         grade_breakdown = []
         for s in streams:
-            s_ids = summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
-            s_summaries = summaries.filter(student__stream=s)
+            s_ids = summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
+            s_summaries = summaries.filter(stream=s)
             row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': s_ids.count()}
             for lvl in breakdown_levels:
                 row[lvl] = 0
@@ -2783,7 +2783,7 @@ def analyse_exam(request):
             all_subj_score = 0
             all_subj_count = 0
             for s in streams:
-                s_ids_list = summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+                s_ids_list = summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
                 subj_marks = all_marks.filter(student_id__in=s_ids_list, subject__name=subj_name)
                 row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': 0}
                 for lvl in breakdown_levels:
@@ -2869,7 +2869,7 @@ def analyse_exam(request):
             if not has_data:
                 has_data = MarkModel.all_objects.filter(
                     student__school=school,
-                    student__class_name=class_name_filter,
+                    class_name=class_name_filter,
                     exam_type=ex.name,
                     term=ex.term,
                     year=ex.year,
@@ -2924,7 +2924,7 @@ def analyse_exam(request):
         )
         pe_summaries = _scope_to_section(pe_summaries, section, sub_section)
         if class_name_filter:
-            pe_summaries = pe_summaries.filter(student__class_name=class_name_filter)
+            pe_summaries = pe_summaries.filter(class_name=class_name_filter)
         if pe_summaries.exists():
             seen_pot_names.add(key)
             pot_unique_exams.append(pe)
@@ -2938,7 +2938,7 @@ def analyse_exam(request):
         )
         pot_summaries = _scope_to_section(pot_summaries, section, sub_section)
         if class_name_filter:
-            pot_summaries = pot_summaries.filter(student__class_name=class_name_filter)
+            pot_summaries = pot_summaries.filter(class_name=class_name_filter)
 
         if not pot_summaries.exists():
             continue
@@ -2962,7 +2962,7 @@ def analyse_exam(request):
             )
 
         for s in streams:
-            s_ids = pot_summaries.filter(student__stream=s).values_list('student_id', flat=True).distinct()
+            s_ids = pot_summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             s_marks = pot_all_marks.filter(student_id__in=s_ids)
             total_pts = sum(m.points for m in s_marks)
             count = s_marks.count()
@@ -4338,8 +4338,8 @@ def select_exam_primary(request):
             term=selected_exam.term,
             exam_type=selected_exam.name,
             year=selected_exam.year,
-            student__class_name=selected_assignment.class_name,
-            student__stream=selected_assignment.stream,
+            class_name=selected_assignment.class_name,
+            stream=selected_assignment.stream,
             school_section=selected_assignment.school_section,
             sub_section=selected_assignment.sub_section,
         ).first()
@@ -6080,8 +6080,8 @@ def upload_results(request):
         term=exam.term,
         exam_type=exam.name,
         year=exam.year,
-        student__class_name=assignment.class_name,
-        student__stream=assignment.stream,
+        class_name=assignment.class_name,
+        stream=assignment.stream,
         school_section=assignment.school_section,
     ).first()
     current_maximum_marks = existing_mark_for_max.maximum_marks if existing_mark_for_max and existing_mark_for_max.maximum_marks else 100
@@ -6254,8 +6254,8 @@ def upload_results(request):
                     year=exam.year,
                     school_section=assignment.school_section,
                     sub_section=assignment.sub_section,
-                    student__class_name=assignment.class_name,
-                    student__stream=assignment.stream,
+                    class_name=assignment.class_name,
+                    stream=assignment.stream,
                 )
             }
 

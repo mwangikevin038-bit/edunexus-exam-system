@@ -283,7 +283,7 @@ def manage_master_comments(request):
             # for this scope so stale frozen text never resurfaces as a fallback.
             Mark.all_objects.filter(
                 school=school, year=year, term=term,
-                student__class_name=grade, student__stream=stream,
+                class_name=grade, stream=stream,
                 exam_type=db_assessment,
             ).update(
                 frozen_class_teacher_comment='',
@@ -1972,11 +1972,15 @@ def teacher_classes(request, teacher_id):
     now = _dt.date.today()
     active_exams = {}
     for section_key in ('JSS', 'PRIMARY'):
+        # Prefer this calendar year, but before the first exam of a new year
+        # exists (January), fall back to the newest active one instead of
+        # showing an empty label all month.
         exams = Exam.all_objects.filter(
-            school=school, school_section=section_key, year=now.year, status='active', is_deleted=False
-        ).order_by('-created_at')
+            school=school, school_section=section_key, status='active', is_deleted=False
+        ).order_by('-year', '-created_at')
         if exams.exists():
-            active_exams[section_key] = exams.first()
+            this_year = exams.filter(year=now.year).first()
+            active_exams[section_key] = this_year or exams.first()
 
     def _mean_grade(avg_score, section_key='PRIMARY'):
         # Always use section-specific default scale
@@ -2012,7 +2016,9 @@ def teacher_classes(request, teacher_id):
         stream = a.stream
         section_key = 'JSS' if class_name in ('Grade 7', 'Grade 8', 'Grade 9') else 'PRIMARY'
 
-        # Base filter for this class/stream
+        # Base filter for this class/stream — the LIVE cohort (this card
+        # describes the assignment's present learners, so student__class_name
+        # is correct here; historical result queries use Mark's snapshot).
         base_filter = dict(
             school=school,
             student__class_name=class_name,

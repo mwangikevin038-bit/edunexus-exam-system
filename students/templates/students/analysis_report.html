@@ -1,4 +1,5 @@
 {% extends 'students/base.html' %}
+{% load students_extras %}
 {% load nav %}
 {% load static %}
 
@@ -368,7 +369,7 @@
       size:A4 portrait;
       margin:6mm 10mm 12mm 10mm;
       @bottom-center{
-        content:"GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";
+        content:"GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 {% current_year %}";
         font-family:"Times New Roman",Times,serif;
         font-size:8pt;
         font-weight:700;
@@ -467,7 +468,7 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 .ar-pot-body canvas{height:250px!important}
 .ar-loading,.ar-loading *{font-family:"Times New Roman",Times,serif!important;font-size:11pt!important;color:#000!important}
 .ar-loading .spinner{border:3px solid #e2e8f0!important;border-top-color:#0891b2!important}
-@page{size:A4 portrait;margin:6mm 10mm 12mm 10mm;@bottom-center{content:"GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";font-family:"Times New Roman",Times,serif;font-size:8pt;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5pt;border-top:0.5pt solid #cbd5e1;width:70%;padding-top:4pt}@bottom-right{content:"Page " counter(page) " of " counter(pages);font-family:"Times New Roman",Times,serif;font-size:8pt;font-weight:700;color:#64748b;width:28%;white-space:nowrap}}
+@page{size:A4 portrait;margin:6mm 10mm 12mm 10mm;@bottom-center{content:"GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 {% current_year %}";font-family:"Times New Roman",Times,serif;font-size:8pt;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5pt;border-top:0.5pt solid #cbd5e1;width:70%;padding-top:4pt}@bottom-right{content:"Page " counter(page) " of " counter(pages);font-family:"Times New Roman",Times,serif;font-size:8pt;font-weight:700;color:#64748b;width:28%;white-space:nowrap}}
 </script>
 
 <div class="ar-wrap">
@@ -544,7 +545,7 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 
   <!-- Report Container (inline) -->
   <div class="ar-report" id="arReport"></div>
-  <div class="print-watermark">GENERATED FROM EDUNEXUS EXAM SYSTEM &copy;2026</div>
+  <div class="print-watermark">GENERATED FROM EDUNEXUS EXAM SYSTEM &copy;{% current_year %}</div>
 </div>
 
 <script src="/static/js/chart.min.js"></script>

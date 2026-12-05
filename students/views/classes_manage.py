@@ -11,7 +11,7 @@ from django.db.models import Count
 from django.shortcuts import redirect, render
 
 from ..security import get_request_school, school_admin_required
-from .helpers import resolve_class_teachers_for_grade
+from .helpers import balanced_stream_split, latest_summary_perf, resolve_class_teachers_for_grade
 
 
 # Section-to-grade mapping
@@ -1196,7 +1196,7 @@ def split_streams(request, grade_id):
     Students are distributed by gender + performance balance.
     """
     from django.db import transaction
-    from ..models import Grade, Stream, Student, SubjectAssignment, ExamSummary, current_year
+    from ..models import Grade, Stream, Student, SubjectAssignment
 
     if request.method != 'POST':
         return redirect('manage_streams', grade_id=grade_id)
@@ -1251,65 +1251,17 @@ def split_streams(request, grade_id):
     )
     student_list = list(students.values('id', 'gender', 'name'))
 
-    # Get latest performance data for smart balancing
-    latest_term = 'Term 3'
-    latest_year = current_year()
-    summaries = ExamSummary.all_objects.filter(
-        school=school,
-        student__class_name=grade.name,
-        term=latest_term,
-        year=latest_year,
-    ).values('student_id', 'total_marks')
-    perf_map = {s['student_id']: s['total_marks'] for s in summaries}
-
+    # Latest performance data for smart balancing — whichever (term, year)
+    # actually has summaries, not a hardcoded "Term 3 of the current year"
+    # (that assumption scored every learner 0 right after the January rollover).
+    perf_map = latest_summary_perf(
+        school, grade.name, [s['id'] for s in student_list]
+    )
     for s in student_list:
         s['total_marks'] = perf_map.get(s['id'], 0)
-        s['gender'] = (s.get('gender') or 'Not Specified')
 
-    # ── Smart Balance Algorithm ───────────────────────────────────────────
-    # Split by gender first, then balance performance within each gender
-    boys = [s for s in student_list if s['gender'] == 'Male']
-    girls = [s for s in student_list if s['gender'] == 'Female']
-    other = [s for s in student_list if s['gender'] not in ('Male', 'Female')]
-
-    # Sort each group by performance descending
-    boys.sort(key=lambda x: (-x['total_marks'], x['name']))
-    girls.sort(key=lambda x: (-x['total_marks'], x['name']))
-    other.sort(key=lambda x: (-x['total_marks'], x['name']))
-
-    n = len(split_names)
-    groups = {name: [] for name in split_names}
-    group_boys = {name: 0 for name in split_names}
-    group_girls = {name: 0 for name in split_names}
-    group_perf = {name: 0 for name in split_names}
-
-    # Distribute boys round-robin (snake: 1→2→3→4→4→3→2→1) for performance balance
-    def snake_distribute(items, groups_dict, gender_key):
-        order = list(range(n))
-        reverse = False
-        idx = 0
-        while idx < len(items):
-            for pos in order:
-                if idx >= len(items):
-                    break
-                stream_idx = pos if not reverse else order[-(pos + 1)]
-                sname = split_names[stream_idx]
-                groups_dict[sname].append(items[idx]['id'])
-                group_perf[sname] += items[idx]['total_marks']
-                if gender_key == 'Male':
-                    group_boys[sname] += 1
-                else:
-                    group_girls[sname] += 1
-                idx += 1
-            reverse = not reverse
-
-    snake_distribute(boys, groups, 'Male')
-    snake_distribute(girls, groups, 'Female')
-    # Distribute 'other' gender students evenly
-    for i, s in enumerate(other):
-        sname = split_names[i % n]
-        groups[sname].append(s['id'])
-        group_perf[sname] += s['total_marks']
+    # ── Smart Balance Algorithm (shared with the promotion wizard) ──────────
+    groups, group_stats = balanced_stream_split(student_list, split_names)
 
     # ── Apply Changes ─────────────────────────────────────────────────────
     with transaction.atomic():
@@ -1378,8 +1330,11 @@ def split_streams(request, grade_id):
     parts = []
     for name in split_names:
         cnt = len(groups[name])
-        avg = group_perf[name] / cnt if cnt else 0
-        parts.append(f"{name}: {cnt} students ({group_boys[name]}B/{group_girls[name]}G, avg {avg:.0f} marks)")
+        avg = group_stats[name]['perf'] / cnt if cnt else 0
+        parts.append(
+            f"{name}: {cnt} students "
+            f"({group_stats[name]['boys']}B/{group_stats[name]['girls']}G, avg {avg:.0f} marks)"
+        )
 
     messages.success(
         request,
@@ -1400,7 +1355,7 @@ def api_split_preview(request, grade_id):
     Uses snake-draft distribution for gender + performance balance.
     """
     from django.http import JsonResponse
-    from ..models import Grade, Student, ExamSummary, current_year
+    from ..models import Grade, Student
 
     school = get_request_school(request)
     if not school:
@@ -1431,88 +1386,49 @@ def api_split_preview(request, grade_id):
     if len(split_names) != num_splits:
         return JsonResponse({'error': 'Invalid parameters'}, status=400)
 
-    students = Student.all_objects.filter(
-        school=school, class_name=grade.name, stream=stream_name, is_active=True,
+    student_list = list(
+        Student.all_objects.filter(
+            school=school, class_name=grade.name, stream=stream_name, is_active=True,
+        ).values('id', 'name', 'gender')
     )
+    for s in student_list:
+        s['gender'] = s.get('gender') or 'Not Specified'
 
-    # Get latest performance data
-    latest_term = 'Term 3'
-    latest_year = current_year()
-    summaries = ExamSummary.all_objects.filter(
-        school=school,
-        student__class_name=grade.name,
-        term=latest_term,
-        year=latest_year,
-    ).values('student_id', 'total_marks')
-    perf_map = {s['student_id']: s['total_marks'] for s in summaries}
+    # Latest performance data for smart balancing — whichever (term, year)
+    # actually has summaries (same helper the promotion wizard uses).
+    perf_map = latest_summary_perf(
+        school, grade.name, [s['id'] for s in student_list]
+    )
+    for s in student_list:
+        s['total_marks'] = perf_map.get(s['id'], 0)
 
-    student_data = []
-    for s in students.values('id', 'name', 'gender'):
-        student_data.append({
-            'id': s['id'],
-            'name': s['name'],
-            'gender': (s.get('gender') or 'Not Specified'),
-            'total_marks': perf_map.get(s['id'], 0),
-        })
-
-    # ── Smart Balance (same algorithm as the view) ────────────────────────
-    boys = [s for s in student_data if s['gender'] == 'Male']
-    girls = [s for s in student_data if s['gender'] == 'Female']
-    other = [s for s in student_data if s['gender'] not in ('Male', 'Female')]
-
-    boys.sort(key=lambda x: (-x['total_marks'], x['name']))
-    girls.sort(key=lambda x: (-x['total_marks'], x['name']))
-    other.sort(key=lambda x: (-x['total_marks'], x['name']))
-
-    n = num_splits
-    groups = {name: [] for name in split_names}
-    group_boys = {name: 0 for name in split_names}
-    group_girls = {name: 0 for name in split_names}
-    group_perf = {name: 0 for name in split_names}
-
-    def snake_distribute(items, groups_dict, gender_key):
-        order = list(range(n))
-        reverse = False
-        idx = 0
-        while idx < len(items):
-            for pos in order:
-                if idx >= len(items):
-                    break
-                stream_idx = pos if not reverse else order[-(pos + 1)]
-                sname = split_names[stream_idx]
-                groups_dict[sname].append(items[idx])
-                group_perf[sname] += items[idx]['total_marks']
-                if gender_key == 'Male':
-                    group_boys[sname] += 1
-                else:
-                    group_girls[sname] += 1
-                idx += 1
-            reverse = not reverse
-
-    snake_distribute(boys, groups, 'Male')
-    snake_distribute(girls, groups, 'Female')
-    for i, s in enumerate(other):
-        sname = split_names[i % n]
-        groups[sname].append(s)
-        group_perf[sname] += s['total_marks']
+    # ── Smart Balance (shared algorithm — identical to Split Streams + promotion)
+    groups, group_stats = balanced_stream_split(student_list, split_names)
+    by_id = {s['id']: s for s in student_list}
 
     result = {
-        'total_students': len(student_data),
-        'total_boys': len(boys),
-        'total_girls': len(girls),
+        'total_students': len(student_list),
+        'total_boys': sum(1 for s in student_list if s['gender'] == 'Male'),
+        'total_girls': sum(1 for s in student_list if s['gender'] == 'Female'),
         'groups': {},
     }
     for name in split_names:
-        cnt = len(groups[name])
-        avg = group_perf[name] / cnt if cnt else 0
+        ids = groups[name]
+        cnt = len(ids)
+        avg = group_stats[name]['perf'] / cnt if cnt else 0
         result['groups'][name] = {
             'count': cnt,
-            'boys': group_boys[name],
-            'girls': group_girls[name],
+            'boys': group_stats[name]['boys'],
+            'girls': group_stats[name]['girls'],
             'avg_marks': round(avg, 1),
             'students': [
-                {'id': s['id'], 'name': s['name'], 'gender': s['gender'], 'marks': s['total_marks']}
-                for s in groups[name]
+                {
+                    'id': sid,
+                    'name': by_id[sid]['name'],
+                    'gender': by_id[sid]['gender'],
+                    'marks': by_id[sid]['total_marks'],
+                }
+                for sid in ids
             ],
         }
 

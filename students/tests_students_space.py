@@ -8,13 +8,35 @@ restore roundtrip, promote guard, and the admin palette contract.
 Runs against the isolated Django TEST database (test_*) — the real
 school_exam_db is never opened for writing by these tests.
 """
+import datetime
+from unittest import mock
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import RemovedStudent, School, Student
+from .models import (
+    AnnualPromotion,
+    ExamSummary,
+    Grade,
+    Mark,
+    RemovedStudent,
+    School,
+    SecurityAuditLog,
+    Stream,
+    Student,
+    Subject,
+)
+from .promotion import (
+    PromotionError,
+    banner_state,
+    build_preview,
+    promotion_target,
+    run_promotion,
+)
+from .security.integrity import verify_mark_checksum
 
 User = get_user_model()
 
@@ -356,3 +378,481 @@ class PaletteContractTests(StudentsSpaceBase):
             {"search_type": "adm_no", "admission_number": "ADM001"},
         )
         self._assert_clean(resp.content.decode(), "results")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Phase 8 — New-Year promotion: rollover engine + one-click wizard
+# ─────────────────────────────────────────────────────────────────────────────
+
+_PROMOTION_SPECS = (
+    ("Grade 1", "PRIMARY", "LOWER", 1),
+    ("Grade 2", "PRIMARY", "LOWER", 2),
+    ("Grade 3", "PRIMARY", "LOWER", 3),
+    ("Grade 4", "PRIMARY", "UPPER", 4),
+    ("Grade 5", "PRIMARY", "UPPER", 5),
+    ("Grade 6", "PRIMARY", "UPPER", 6),
+    ("Grade 7", "JSS", None, 7),
+    ("Grade 8", "JSS", None, 8),
+    ("Grade 9", "JSS", None, 9),
+)
+
+
+class PromotionBase(StudentsSpaceBase):
+    """All 9 grades (one 'Main' stream each) plus learners in the grades the
+    rollover actually touches.
+
+    Default topology mirrors the Kenyan school year: Grade 6 runs two streams
+    (A/B) that must MERGE into Grade 7's single stream, Grade 9 completes
+    school, and every other hop keeps a straight 'Main' → 'Main' or rename
+    path. The calendar is frozen at 4 Dec 2026 so ready/done window
+    assertions never depend on when the suite runs.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+
+        cls.grades = {}
+        for name, sec, sub, order in _PROMOTION_SPECS:
+            grade = Grade.objects.create(
+                school=cls.school, name=name, school_section=sec,
+                sub_section=sub, order=order,
+            )
+            Stream.objects.create(
+                school=cls.school, grade=grade, name="Main", school_section=sec,
+            )
+            cls.grades[name] = grade
+
+        cls.subject = Subject.objects.create(
+            school=cls.school, name="Mathematics", code="121",
+        )
+
+        def learner(n, name, grade, stream, section, sub=None, gender="Male"):
+            return Student.objects.create(
+                school=cls.school, admission_no=f"ADM{n:03d}", name=name,
+                class_name=grade, stream=stream, term="Term 1", year=2026,
+                gender=gender, school_section=section, sub_section=sub,
+                guardian=cls.guardian,
+            )
+
+        cls.g9 = learner(10, "G9 Mercy Kips", "Grade 9", "Main", "JSS")
+        cls.g8 = learner(11, "G8 Peter Mwangi", "Grade 8", "Main", "JSS")
+        cls.g6_a1 = learner(
+            12, "G6 Ada A1", "Grade 6", "A", "PRIMARY", "UPPER", "Female")
+        cls.g6_a2 = learner(13, "G6 Ben A2", "Grade 6", "A", "PRIMARY", "UPPER")
+        cls.g6_b1 = learner(
+            14, "G6 Cora B1", "Grade 6", "B", "PRIMARY", "UPPER", "Female")
+        cls.g6_b2 = learner(15, "G6 Dan B2", "Grade 6", "B", "PRIMARY", "UPPER")
+        cls.g3 = learner(
+            16, "G3 Eve Main", "Grade 3", "Main", "PRIMARY", "LOWER", "Female")
+        cls.g1 = learner(
+            17, "G1 Fay Kilo", "Grade 1", "Main", "PRIMARY", "LOWER", "Female")
+
+    def setUp(self):
+        super().setUp()
+        # Freeze the promotion window (promotion.py is the only module that
+        # reads datetime.date) so banner/receipt states are deterministic.
+        fixed = mock.Mock()
+        fixed.date.today.return_value = datetime.date(2026, 12, 4)
+        patcher = mock.patch("students.promotion.datetime", fixed)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    # ── helpers ────────────────────────────────────────────────────────
+    def _target_year(self):
+        """The year this school promotes into (2027 from the frozen date)."""
+        target, can_run = promotion_target(self.school)
+        self.assertTrue(can_run, "December must sit inside the open window")
+        return target
+
+    def _row(self, preview, source):
+        return next(r for r in preview["rows"] if r["source"] == source)
+
+    def _run(self):
+        return run_promotion(
+            self.school, self._target_year(),
+            user=self.admin_user, client_ip="127.0.0.1",
+        )
+
+    def _assert_no_forbidden(self, body, label):
+        low = body.lower()
+        for color in FORBIDDEN_COLORS:
+            self.assertNotIn(color, low, f"{label} contains forbidden {color}")
+
+
+class PromotionEngineTests(PromotionBase):
+    """build_preview() + run_promotion(): topology, cascade, idempotency."""
+
+    def test_preview_describes_cascade_graduation_and_topology(self):
+        target = self._target_year()
+        preview = build_preview(self.school, target)
+        self.assertEqual(preview["status"], "ready")
+        self.assertEqual(preview["target_year"], target)
+        self.assertEqual(preview["blocking"], [])
+
+        # 8 learners advance, the Grade 9 learner completes school.
+        self.assertEqual(preview["totals"]["promoted"], 8)
+        self.assertEqual(preview["totals"]["graduated"], 1)
+        self.assertEqual(preview["totals"]["learners"], 9)
+
+        g9 = self._row(preview, "Grade 9")
+        self.assertEqual(g9["action"], "graduate")
+        self.assertEqual(self._row(preview, "Grade 7")["target_label"], "Grade 8")
+
+        # Default fixture: Grade 6 streams A/B must merge into Grade 7 'Main'.
+        g6 = self._row(preview, "Grade 6")
+        self.assertEqual(g6["kind"], "merge")
+        self.assertEqual(g6["source_streams"], ["A", "B"])
+        self.assertEqual(g6["target_streams"], ["Main"])
+        self.assertEqual(
+            {(m["frm"], m["to"], m["count"]) for m in g6["moves"]},
+            {("A", "Main", 2), ("B", "Main", 2)},
+        )
+
+        # Same-count different-name hop is a rename; identical names keep.
+        self.assertEqual(self._row(preview, "Grade 7")["kind"], "rename")
+        self.assertEqual(self._row(preview, "Grade 8")["kind"], "keep")
+
+        # Missing Term Dates are advisory only — never blocking.
+        self.assertTrue(any("Term Dates" in w for w in preview["warnings"]))
+
+    def test_preview_blocks_when_target_grade_is_missing(self):
+        self.grades["Grade 8"].delete()
+        preview = build_preview(self.school, self._target_year())
+        self.assertTrue(
+            any("Grade 8 does not exist" in b for b in preview["blocking"])
+        )
+        with self.assertRaises(PromotionError):
+            self._run()
+
+    def test_preview_blocks_when_target_has_no_streams(self):
+        Stream.all_objects.filter(grade=self.grades["Grade 7"]).delete()
+        preview = build_preview(self.school, self._target_year())
+        self.assertTrue(
+            any("Grade 7 has no streams configured" in b
+                for b in preview["blocking"])
+        )
+        with self.assertRaises(PromotionError):
+            self._run()
+
+    def test_two_source_streams_merge_into_one_target_stream(self):
+        target = self._target_year()
+        preview = build_preview(self.school, target)
+        self.assertEqual(self._row(preview, "Grade 6")["kind"], "merge")
+
+        result = self._run()
+        self.assertEqual(result["promoted"], 8)
+
+        moved = Student.all_objects.filter(
+            pk__in=[self.g6_a1.pk, self.g6_a2.pk,
+                    self.g6_b1.pk, self.g6_b2.pk],
+        )
+        self.assertEqual(moved.count(), 4)
+        self.assertEqual(
+            set(moved.values_list("class_name", flat=True)), {"Grade 7"})
+        self.assertEqual(set(moved.values_list("stream", flat=True)), {"Main"})
+        # Original cohort remembered for the Split/Restore tooling.
+        self.assertEqual(
+            set(moved.values_list("previous_stream", flat=True)), {"A", "B"})
+        self.assertEqual(
+            set(moved.values_list("school_section", flat=True)), {"JSS"})
+        self.assertEqual(set(moved.values_list("sub_section", flat=True)), {None})
+
+        # The persisted stream plan records the merge.
+        marker = AnnualPromotion.all_objects.get(
+            school=self.school, year=target)
+        plan = {p["from"]: p for p in marker.stream_plan}
+        self.assertEqual(plan["Grade 6"]["kind"], "merge")
+        self.assertEqual(plan["Grade 6"]["to"], "Grade 7")
+
+    def test_one_source_stream_splits_across_two_target_streams(self):
+        Stream.objects.create(
+            school=self.school, grade=self.grades["Grade 7"],
+            name="Opal", school_section="JSS",
+        )
+        Student.all_objects.filter(
+            school=self.school, class_name="Grade 6",
+        ).update(stream="Main")
+
+        preview = build_preview(self.school, self._target_year())
+        g6 = self._row(preview, "Grade 6")
+        self.assertEqual(g6["kind"], "split")
+        self.assertEqual(g6["target_streams"], ["Main", "Opal"])
+
+        self._run()
+
+        moved = Student.all_objects.filter(
+            pk__in=[self.g6_a1.pk, self.g6_a2.pk,
+                    self.g6_b1.pk, self.g6_b2.pk],
+        )
+        # Every configured target stream receives learners — none left empty.
+        self.assertEqual(
+            set(moved.values_list("stream", flat=True)), {"Main", "Opal"})
+        self.assertEqual(
+            set(moved.values_list("class_name", flat=True)), {"Grade 7"})
+        # Only the learners whose stream actually changed remember where
+        # they came from; stayers keep an empty previous_stream.
+        self.assertEqual(
+            set(moved.filter(stream="Opal")
+                 .values_list("previous_stream", flat=True)), {"Main"})
+        self.assertIn(
+            None, moved.filter(stream="Main")
+            .values_list("previous_stream", flat=True))
+
+    def test_run_promotion_cascades_every_grade_and_sections_follow(self):
+        target = self._target_year()
+        result = self._run()
+        self.assertEqual(result["target_year"], target)
+        self.assertEqual(result["promoted"], 8)
+        self.assertEqual(result["graduated"], 1)
+
+        cases = [
+            (self.g1, "Grade 2", "PRIMARY", "LOWER"),
+            (self.g3, "Grade 4", "PRIMARY", "UPPER"),
+            (self.g6_a1, "Grade 7", "JSS", None),
+            (self.student, "Grade 8", "JSS", None),
+            (self.g8, "Grade 9", "JSS", None),
+        ]
+        for learner, grade, section, sub in cases:
+            learner.refresh_from_db()
+            self.assertTrue(learner.is_active, grade)
+            self.assertEqual(learner.class_name, grade)
+            self.assertEqual(learner.school_section, section, grade)
+            self.assertEqual(learner.sub_section, sub, grade)
+
+        marker = AnnualPromotion.all_objects.get(
+            school=self.school, year=target)
+        self.assertEqual(marker.counts["graduated"], 1)
+        self.assertEqual(marker.counts["Grade 6"], 4)
+        self.assertEqual(marker.counts["Grade 1"], 1)
+        self.assertEqual(marker.promoted_by_id, self.admin_user.pk)
+
+    def test_grade_nine_graduates_before_the_cascade_lands(self):
+        self._run()
+
+        # The leaver: deactivated, statused, dated — but NEVER rewritten to a
+        # fake 'Graduated' class, so history keeps pointing at Grade 9.
+        self.g9.refresh_from_db()
+        self.assertFalse(self.g9.is_active)
+        self.assertEqual(self.g9.status, "Graduated")
+        self.assertEqual(self.g9.class_name, "Grade 9")
+        self.assertIsNotNone(self.g9.date_removed)
+
+        # Grade 8 landed in Grade 9 as an ACTIVE learner (graduate-first).
+        self.g8.refresh_from_db()
+        self.assertTrue(self.g8.is_active)
+        self.assertEqual(self.g8.status, "Active")
+        self.assertEqual(self.g8.class_name, "Grade 9")
+        self.assertEqual(
+            list(Student.all_objects.filter(
+                school=self.school, class_name="Grade 9", is_active=True,
+            ).values_list("id", flat=True)),
+            [self.g8.pk],
+        )
+
+    def test_second_run_is_rejected_and_nothing_moves_twice(self):
+        target = self._target_year()
+        first = self._run()
+        self.assertEqual(first["promoted"], 8)
+
+        with self.assertRaises(PromotionError) as ctx:
+            run_promotion(self.school, target, user=self.admin_user)
+        self.assertIn("already ran", str(ctx.exception))
+
+        # One marker, no double movement, no double graduation.
+        self.assertEqual(
+            AnnualPromotion.all_objects.filter(
+                school=self.school, year=target).count(), 1)
+        self.assertEqual(
+            Student.all_objects.filter(
+                school=self.school, class_name="Grade 9", is_active=True,
+            ).count(), 1)
+        self.g9.refresh_from_db()
+        self.assertEqual(self.g9.status, "Graduated")
+
+    def test_marks_and_summaries_keep_cohort_snapshot(self):
+        mark = Mark.objects.create(
+            school=self.school, student=self.g6_a1, subject=self.subject,
+            score=78, raw_score=39, maximum_marks=50,
+            term="Term 3", year=2026, exam_type="Opener Exam",
+            school_section="PRIMARY", sub_section="UPPER",
+        )
+        summary = ExamSummary.objects.create(
+            school=self.school, student=self.g6_a1,
+            exam_name="Opener Exam", term="Term 3", year=2026,
+            school_section="PRIMARY", sub_section="UPPER",
+        )
+        self.assertEqual(mark.class_name, "Grade 6")
+        self.assertEqual(mark.stream, "A")
+        self.assertEqual(summary.class_name, "Grade 6")
+
+        self._run()
+
+        mark.refresh_from_db()
+        summary.refresh_from_db()
+        self.g6_a1.refresh_from_db()
+        # The learner moved; the history did not.
+        self.assertEqual(self.g6_a1.class_name, "Grade 7")
+        self.assertEqual(mark.class_name, "Grade 6")
+        self.assertEqual(mark.stream, "A")
+        self.assertEqual(summary.class_name, "Grade 6")
+
+        # Re-saving the historical mark (publish/republish path) keeps the
+        # snapshot and still passes integrity verification.
+        mark.save()
+        mark.refresh_from_db()
+        self.assertEqual(mark.class_name, "Grade 6")
+        self.assertTrue(verify_mark_checksum(mark))
+
+    def test_every_grade_move_is_audited(self):
+        self._run()
+
+        logs = SecurityAuditLog.objects.filter(
+            action="update", target_model="students.student",
+            school_id_snapshot=self.school.pk,
+        )
+        self.assertTrue(
+            {
+                "Grade 9 -> Graduated",
+                "Grade 1 -> Grade 2",
+                "Grade 3 -> Grade 4",
+                "Grade 6 -> Grade 7",
+                "Grade 7 -> Grade 8",
+                "Grade 8 -> Grade 9",
+            }.issubset({entry.target_id for entry in logs}),
+            "every grade hop must leave an audit trail",
+        )
+        g6_log = logs.get(target_id="Grade 6 -> Grade 7")
+        self.assertEqual(g6_log.old_values["streams"], {"A": 2, "B": 2})
+        self.assertEqual(g6_log.new_values["streams"], {"Main": 4})
+        self.assertEqual(g6_log.new_values["school_section"], "JSS")
+
+
+class PromotionWizardTests(PromotionBase):
+    """Dashboard banner, the Move-tab wizard card, and the confirm flow."""
+
+    def test_banner_state_is_pending_now_and_closes_after_the_run(self):
+        target = self._target_year()
+        self.assertEqual(banner_state(self.school), {"target_year": target})
+
+        self._run()
+        # A December run must NOT re-open the next window immediately —
+        # that was the double-promotion bug this window rule fixes.
+        self.assertIsNone(banner_state(self.school))
+
+    def test_move_tab_renders_the_ready_wizard(self):
+        resp = self.client.get(
+            "/school-admin/registration/", {"tab": "move_student"})
+        self.assertEqual(resp.status_code, 200)
+        promo = resp.context["promotion"]
+        self.assertEqual(promo["status"], "ready")
+        self.assertEqual(promo["target_year"], 2027)
+        self.assertEqual(promo["blocking"], [])
+
+        body = resp.content.decode()
+        self.assertIn("New-Year Promotion 2027", body)
+        self.assertIn("Review &amp; Promote 2027", body)
+        self.assertIn('id="promoModal"', body)
+        # The default A/B → Main merge is surfaced with chips + kind badge.
+        self.assertIn("Streams merged", body)
+        self.assertIn("A → Main ×2", body)
+        self.assertIn("🎓 Graduation", body)
+        self._assert_no_forbidden(body, "move tab ready")
+
+    def test_promote_year_requires_explicit_confirmation(self):
+        resp = self.client.post(
+            "/school-admin/registration/",
+            {"registration_mode": "promote_year"},
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        msgs = [str(m) for m in resp.context["messages"]]
+        self.assertTrue(
+            any("submit again with confirmation" in m for m in msgs), msgs)
+        self.assertEqual(
+            AnnualPromotion.all_objects.filter(school=self.school).count(), 0)
+        # Still pending afterwards — the wizard re-offers the button.
+        self.assertEqual(
+            resp.context["promotion"]["status"], "ready")
+
+    def test_confirm_runs_once_and_renders_the_done_receipt(self):
+        target = self._target_year()
+        resp = self.client.post(
+            "/school-admin/registration/",
+            {"registration_mode": "promote_year", "confirm": "yes"},
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        msgs = [str(m) for m in resp.context["messages"]]
+        self.assertTrue(any("promotion complete" in m for m in msgs), msgs)
+
+        promo = resp.context["promotion"]
+        self.assertEqual(promo["status"], "done")
+        self.assertEqual(promo["target_year"], target)
+        self.assertEqual(promo["totals"]["promoted"], 8)
+        self.assertEqual(promo["totals"]["graduated"], 1)
+
+        body = resp.content.decode()
+        self.assertIn("Completed", body)
+        self.assertIn("promotion ran on", body)
+        self.assertIn("Reg Admin", body)
+        self._assert_no_forbidden(body, "move tab done")
+
+        self.assertEqual(
+            AnnualPromotion.all_objects.filter(
+                school=self.school, year=target).count(), 1)
+
+    def test_second_confirm_post_is_a_noop(self):
+        self.client.post(
+            "/school-admin/registration/",
+            {"registration_mode": "promote_year", "confirm": "yes"},
+            follow=True,
+        )
+        resp = self.client.post(
+            "/school-admin/registration/",
+            {"registration_mode": "promote_year", "confirm": "yes"},
+            follow=True,
+        )
+        msgs = [str(m) for m in resp.context["messages"]]
+        self.assertTrue(
+            any("No promotion is pending" in m for m in msgs), msgs)
+        self.assertEqual(
+            AnnualPromotion.all_objects.filter(school=self.school).count(), 1)
+
+        # No second cascade: Grade 9 still holds exactly one active learner.
+        self.assertEqual(
+            Student.all_objects.filter(
+                school=self.school, class_name="Grade 9", is_active=True,
+            ).count(), 1)
+        self.g9.refresh_from_db()
+        self.assertEqual(self.g9.status, "Graduated")
+
+    def test_dashboard_banner_shows_then_disappears(self):
+        resp = self.client.get(reverse("school_admin_dashboard"))
+        self.assertEqual(
+            resp.context["promotion_banner"],
+            {"target_year": self._target_year()},
+        )
+        body = resp.content.decode()
+        self.assertIn("Academic Year 2027 promotion is pending", body)
+        self.assertIn("Open promotion wizard", body)
+
+        self._run()
+
+        resp = self.client.get(reverse("school_admin_dashboard"))
+        self.assertIsNone(resp.context["promotion_banner"])
+        self.assertNotIn("promotion is pending", resp.content.decode())
+
+    def test_graduates_appear_in_removed_tab_with_badge(self):
+        self._run()
+
+        resp = self.client.get(
+            "/school-admin/registration/", {"tab": "removed_students"})
+        self.assertEqual(resp.status_code, 200)
+        body = resp.content.decode()
+        self.assertIn("G9 Mercy Kips", body)
+        self.assertIn("🎓 Graduated", body)
+        # Active learners stay out of the Removed tab.
+        self.assertNotIn("G1 Fay Kilo", body)
+        self.assertNotIn("Amina Wanjiku", body)
+        self._assert_no_forbidden(body, "removed tab")
