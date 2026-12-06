@@ -30,7 +30,9 @@ from .helpers import invalidate_report_caches, drop_stale_exam_summaries
 
 from .constants import (
     JSS_GRADE_CHOICES,
+    LOWER_PRIMARY_GRADE_CHOICES,
     OPPOSITE_RELIGION_SUBJECT,
+    PRIMARY_GRADE_CHOICES,
     RELIGION_SUBJECTS,
     RELIGION_TAG,
     TERM_CHOICES,
@@ -2446,13 +2448,18 @@ def analyse_exam(request):
     )
     if snapshot_ctx:
         streams = snapshot_ctx['streams']
-        students_who_sat = snapshot_ctx['students_who_sat']
         student_ids = snapshot_ctx['student_ids']
+        sat_ids = snapshot_ctx['sat_ids']
         grade_name = snapshot_ctx['grade_name']
         stream_stats = snapshot_ctx['stream_stats']
     else:
-        students_who_sat = summaries.values('student_id').distinct().count()
         student_ids = list(summaries.values_list('student_id', flat=True).distinct())
+        # Summary rows exist for absent learners too (overall_plv '-'):
+        # only a real grade counts as having sat.
+        sat_ids = list(
+            summaries.exclude(overall_plv__in=('-', '', None))
+            .values_list('student_id', flat=True).distinct()
+        )
         streams = list(
             summaries.values_list('stream', flat=True).distinct().order_by('stream')
         )
@@ -2465,8 +2472,11 @@ def analyse_exam(request):
     # the active class roster so the KPI can never exceed the roll (it used
     # to show 209 sat out of 106 when snapshots spanned several grades, and
     # could still exceed it via students who sat but are no longer active).
+    # Absent = the rest of the roll, so enrolled = sat + absent exactly as
+    # the dashboard overview cards reconcile it.
     roster_ids = set(all_students.values_list('id', flat=True))
-    students_who_sat = len([sid for sid in student_ids if sid in roster_ids])
+    students_who_sat = len([sid for sid in sat_ids if sid in roster_ids])
+    students_absent = max(total_students - students_who_sat, 0)
 
     if snapshot_ctx:
         subject_perf = snapshot_ctx['subject_perf']
@@ -2478,6 +2488,10 @@ def analyse_exam(request):
             year=exam.year,
             exam_type=exam.name,
             school_section=section,
+            # Absent rows are 0-point placeholders, not marks: pooling them
+            # dragged every mean below the truth (the broadsheet path
+            # already excludes them via absent_count).
+            is_absent=False,
         ).select_related('subject', 'student')
         if sub_section:
             all_marks = all_marks.filter(
@@ -2531,6 +2545,11 @@ def analyse_exam(request):
             subject_rows.append({
                 'name': subj_name,
                 'points': round(mean_pts, 4),
+                # Non-absent mean (broadsheet Σscore/Σstudents) + the
+                # sitter count and level spread the premium table shows.
+                'mean_marks': round(data['total_score'] / data['count'], 2),
+                'n': data['count'],
+                'dist': dict(data['plv_counts']),
                 'change': None,
                 'performance_level': plv,
                 'performance_level_label': PLV_LABELS.get(plv, plv),
@@ -2560,7 +2579,7 @@ def analyse_exam(request):
             mean_marks = total_marks_sum / s_count if s_count else 0
             stream_stats[s] = {
                 'mean_points': round(mean_pts, 4),
-                'mean_marks': round(mean_marks, 1),
+                'mean_marks': round(mean_marks, 2),
                 'entries': len(s_ids),
                 '_total_pts': total_pts,
                 '_total_marks': total_marks_sum,
@@ -2571,7 +2590,26 @@ def analyse_exam(request):
             total_all_count += s_count
 
         overall_mean_points = round(total_all_pts / total_all_count, 4) if total_all_count else 0
-        overall_mean_marks = round(total_all_marks_sum / total_all_count, 1) if total_all_count else 0
+        overall_mean_marks = round(total_all_marks_sum / total_all_count, 2) if total_all_count else 0
+
+    # Grade of the MEAN — the exact methodology of the dashboard's
+    # overview cards, so the headline grade here can never disagree with
+    # the cards (it used to: the page showed the MODE, BE1, while the
+    # cards showed the grade of the mean, AE2).
+    from .dashboard import _exam_label_for, _mean_grade_for
+
+    if grade_name in LOWER_PRIMARY_GRADE_CHOICES:
+        grade_section_key = 'LOWER_PRIMARY'
+    elif grade_name in PRIMARY_GRADE_CHOICES:
+        grade_section_key = 'PRIMARY'
+    elif grade_name in JSS_GRADE_CHOICES:
+        grade_section_key = 'JSS'
+    else:
+        grade_section_key = section
+    mean_grade = (
+        _mean_grade_for(overall_mean_marks, grade_section_key, school)
+        if overall_mean_marks else '—'
+    )
 
     TERM_ORDER = {'Term 1': 1, 'Term 2': 2, 'Term 3': 3}
     current_term_num = TERM_ORDER.get(exam.term, 0)
@@ -2669,6 +2707,9 @@ def analyse_exam(request):
         }
         if class_name_filter:
             prev_marks_filter['class_name'] = class_name_filter
+        # The baseline is historical: read the PREVIOUS exam's own cohort
+        # from Mark's snapshot (a live-roster lookup found nothing once
+        # last year's learners had been promoted into the next grade).
         prev_all_marks = Mark.all_objects.filter(**prev_marks_filter)
         if sub_section:
             prev_all_marks = prev_all_marks.filter(
@@ -2677,21 +2718,25 @@ def analyse_exam(request):
                 | Q(sub_section='')
             )
 
-        prev_total_pts = 0
-        prev_total_marks_sum = 0
-        prev_total_count = 0
-        for s in streams:
-            # The baseline is historical: read the PREVIOUS exam's own cohort
-            # from Mark's snapshot (a live-roster lookup found nothing once
-            # last year's learners had been promoted into the next grade).
-            s_marks = prev_all_marks.filter(stream=s)
-            s_count = s_marks.count()
-            prev_total_pts += sum(m.points for m in s_marks)
-            prev_total_marks_sum += sum(m.score for m in s_marks)
-            prev_total_count += s_count
+        # Fair baseline on BOTH sides of every change: only really-scored
+        # marks, from learners still active — the same population rule as
+        # the current exam's broadsheet means. Absent rows are 0-point
+        # placeholders (Opener T2 read 19.86 incl. absent vs 30.03 excl.)
+        # and used to turn small deltas into fake "+0.3" improvements.
+        # Summing per current stream also silently dropped the whole
+        # baseline whenever the grade had been re-streamed since.
+        prev_all_marks = prev_all_marks.filter(
+            is_absent=False, student__is_active=True,
+        )
+        prev_agg = prev_all_marks.aggregate(
+            n=Count('id'), m=Avg('score'), p=Avg('points'),
+        )
+        prev_total_count = prev_agg['n'] or 0
         if prev_total_count:
-            prev_mean_marks = round(prev_total_marks_sum / prev_total_count, 1)
-            prev_mean_points = round(prev_total_pts / prev_total_count, 4)
+            # 2 dp on both sides of the delta (the dashboard cards carry
+            # 2-dp means too) — a 1-dp baseline hid real movement.
+            prev_mean_marks = round(prev_agg['m'] or 0, 2)
+            prev_mean_points = round(prev_agg['p'] or 0, 4)
 
     # A previous exam with no comparable marks is not a baseline: showing a
     # green "+181.6" against an implied 0.0 used to be pure noise.
@@ -2799,7 +2844,7 @@ def analyse_exam(request):
                     if plv_key in row:
                         row[plv_key] += 1
                 mean_pts = total_pts / count if count else 0
-                row['mean_marks'] = round(total_score / count, 1) if count else 0
+                row['mean_marks'] = round(total_score / count, 2) if count else 0
                 row['mm_dev'] = round(row['mean_marks'] - overall_mean_marks, 4)
                 row['mean_points'] = round(mean_pts, 4)
                 row['mp_dev'] = round(mean_pts - overall_mean_points, 4)
@@ -2821,7 +2866,7 @@ def analyse_exam(request):
             subj_total = {
                 'form': grade_name, 'X': 0, 'Y': 0,
                 'entries': all_subj_count,
-                'mean_marks': round(overall_subj_mean_marks, 1),
+                'mean_marks': round(overall_subj_mean_marks, 2),
                 'mm_dev': 0,
                 'mean_points': round(overall_subj_mean_pts, 4),
                 'mp_dev': 0,
@@ -2969,23 +3014,109 @@ def analyse_exam(request):
             mean_pts = round(total_pts / count, 4) if count else 0
             pot_streams_data[s].append(mean_pts)
 
+    # ── Gender split + parity ───────────────────────────────────────────
+    # Headcount of the sitters: snapshot entries preserve exam-day
+    # membership; without a snapshot, fall back to the live roster.
+    if snapshot_ctx:
+        gender_streams = snapshot_ctx['gender_streams']
+        total_girls = snapshot_ctx['total_girls']
+        total_boys = snapshot_ctx['total_boys']
+    else:
+        gender_streams = {}
+        total_girls = 0
+        total_boys = 0
+        for g_row in (
+            Student.all_objects.filter(id__in=set(sat_ids) & roster_ids)
+            .values('stream', 'gender').annotate(n=Count('id'))
+        ):
+            gs = gender_streams.setdefault(
+                g_row['stream'] or '', {'girls': 0, 'boys': 0},
+            )
+            if g_row['gender'] == 'Female':
+                gs['girls'] += g_row['n']
+                total_girls += g_row['n']
+            elif g_row['gender'] == 'Male':
+                gs['boys'] += g_row['n']
+                total_boys += g_row['n']
+
+    # Split-bar percentages for the parity panel (50/50 when a stream has
+    # no sitters, so the bar never renders empty).
+    for _gs in gender_streams.values():
+        _tot = (_gs.get('girls') or 0) + (_gs.get('boys') or 0)
+        _gs['girls_pct'] = round(100 * (_gs.get('girls') or 0) / _tot) if _tot else 50
+        _gs['boys_pct'] = 100 - _gs['girls_pct'] if _tot else 50
+
+    # Exact per-gender means straight from scored Mark rows (same
+    # non-absent + active rule as every other mean on this page). Empty
+    # for snapshot-only data — the parity panel then shows headcounts.
+    gender_stats = {}
+    g_marks = Mark.all_objects.filter(
+        student__school=school,
+        exam_type=exam.name, term=exam.term, year=exam.year,
+        school_section=section,
+        is_absent=False, student__is_active=True,
+    )
+    if class_name_filter:
+        g_marks = g_marks.filter(class_name=class_name_filter)
+    if sub_section:
+        g_marks = g_marks.filter(
+            Q(sub_section=sub_section)
+            | Q(sub_section__isnull=True) | Q(sub_section='')
+        )
+    for g_row in g_marks.values('student__gender').annotate(
+            students=Count('student_id', distinct=True),
+            n=Count('id'),
+            mean_marks=Avg('score'),
+            mean_points=Avg('points'),
+    ):
+        if not g_row['n']:
+            continue
+        gender = (g_row['student__gender'] or '').strip() or 'Not stated'
+        gender_stats[gender] = {
+            'students': g_row['students'],
+            'marks': g_row['n'],
+            'mean_marks': round(g_row['mean_marks'] or 0, 1),
+            'mean_points': round(g_row['mean_points'] or 0, 4),
+        }
+
+    # Parity gap (girls − boys, in mean-mark points) for the panel.
+    _gf = gender_stats.get('Female')
+    _gm = gender_stats.get('Male')
+    gender_gap = (
+        round(_gf['mean_marks'] - _gm['mean_marks'], 2)
+        if _gf and _gm else None
+    )
+
     import json
     context = {
         'exam': exam,
+        'exam_label': _exam_label_for((exam.name, exam.term, exam.year)),
         'grade_name': grade_name,
         'streams': streams,
         'students_who_sat': students_who_sat,
+        'students_absent': students_absent,
+        'sat_rate': (
+            round(100 * students_who_sat / total_students)
+            if total_students else 0
+        ),
         'total_students': total_students,
         'subject_rows': subject_rows,
         'stream_stats': stream_stats,
         'overall_mean_points': overall_mean_points,
         'overall_mean_marks': overall_mean_marks,
+        'mean_grade': mean_grade,
+        'mean_grade_label': PLV_LABELS.get(mean_grade, mean_grade),
         'mm_change': mm_change,
         'mp_change': mp_change,
         'has_prev_data': has_prev_data,
         'prev_exam': prev_exam,
         'overall_plv': overall_plv,
         'overall_plv_label': PLV_LABELS.get(overall_plv, overall_plv),
+        'gender_stats': gender_stats,
+        'gender_gap': gender_gap,
+        'gender_streams': gender_streams,
+        'total_girls': total_girls,
+        'total_boys': total_boys,
         'grade_breakdown': grade_breakdown,
         'total_row': total_row,
         'ordered_levels': breakdown_levels,

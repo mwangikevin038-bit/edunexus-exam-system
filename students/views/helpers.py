@@ -3087,11 +3087,20 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
     ``breakdown_levels`` is the page's PLV column list (fine-grained
     EE1..BE2 for JSS, EE..BE for Primary) — must match the table header.
 
-    Returns a dict with keys: streams, students_who_sat, student_ids, grade_name,
-    subject_perf, stream_stats, grade_breakdown, overall_plv, subject_breakdowns,
-    overall_mean_marks, overall_mean_points, gender_streams, total_girls,
-    total_boys.
+    Returns a dict with keys: streams, students_who_sat, students_absent,
+    sat_ids, student_ids, grade_name, subject_perf, stream_stats,
+    grade_breakdown, overall_plv, subject_breakdowns, overall_mean_marks,
+    overall_mean_points, gender_streams, total_girls, total_boys.
     Returns None if no snapshots exist.
+
+    Every mean is computed over marks that were really scored: the
+    broadsheet's ``student_count``/``total_score`` exclude absent subjects
+    (they live in ``absent_count``), which is exactly the denominator the
+    dashboard's overview cards and the raw ``Mark`` rows use. A learner
+    absent for the WHOLE exam still gets a snapshot row (``overall_plv``
+    ``'-'``, every subject ``'AB'``) but is reported through
+    ``students_absent`` — never inside a mean, a grade distribution or the
+    gender split.
     """
     from ..models import ExamResultSnapshot
     from collections import Counter
@@ -3129,9 +3138,19 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
     class_names = sorted(set(snap.class_name for snap in snapshots))
     grade_name = class_names[0] if class_names else ''
 
-    # Students who sat (have summary data)
+    # Snapshot rows vs learners who actually sat: a fully-absent learner
+    # still gets a row (overall_plv '-', every subject 'AB') but did NOT
+    # sit — counting them as sitters padded every mean with zero slots.
     student_ids = list(all_student_data.keys())
-    students_who_sat = len(student_ids)
+
+    def _sat(entry):
+        return (entry.get('overall_plv') or '-').strip().upper() not in (
+            '-', '', '—',
+        )
+
+    sat_ids = [sid for sid, d in all_student_data.items() if _sat(d)]
+    students_who_sat = len(sat_ids)
+    students_absent = len(student_ids) - students_who_sat
 
     # ── Subject performance from broadsheet_data ────────────────────────
     # Merge across ALL snapshots: sum entries/scores/distribution, join
@@ -3202,45 +3221,94 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
         for lvl, cnt in (data.get('distribution') or {}).items():
             sp['plv_counts'][lvl] = sp['plv_counts'].get(lvl, 0) + (cnt or 0)
 
-    # ── Stream stats from per-stream student data ───────────────────────
+    # ── Stream means from each stream's OWN broadsheet rows ─────────────
+    # One snapshot per (grade, stream), so Σscore/Σstudents over that
+    # snapshot's subjects is the stream's non-absent mean — the same
+    # methodology as the page-wide KPI (report-card totals, which still
+    # carry absent zeros, are only a legacy fallback and then over
+    # learners who sat). ``entries`` counts SAT learners, so a stream's
+    # headcount reconciles with the Sat/Absent KPI.
+    snaps_by_stream = {}
+    for snap in snapshots:
+        snaps_by_stream.setdefault(snap.stream or '', []).append(snap)
+
     stream_stats = {}
     for s_name in streams:
-        stream_students = {sid: d for sid, d in all_student_data.items() if d.get('stream') == s_name}
-        entries = len(stream_students)
-        if entries == 0:
+        stream_students = {
+            sid: d for sid, d in all_student_data.items()
+            if d.get('stream') == s_name
+        }
+        if not stream_students:
             continue
-        total_pts = sum(d.get('total_points', 0) for d in stream_students.values())
-        total_marks = sum(d.get('total_marks', 0) for d in stream_students.values())
-        # Count total subjects across all students
-        total_subj = sum(d.get('subject_count', 0) for d in stream_students.values())
-        # Per-SUBJECT means: report_card_data totals sum ACROSS subjects, so
-        # dividing points by students produced values like "Mean Points 21.06"
-        # against a 0–4 point scale (and inflated the overall Mean Marks KPI).
-        mean_pts = round(total_pts / total_subj, 4) if total_subj else 0
-        mean_marks = round(total_marks / total_subj, 1) if total_subj else 0
+        bs_n = bs_score = bs_pts = 0
+        for snap in snaps_by_stream.get(s_name, []):
+            for data in (snap.broadsheet_data or {}).values():
+                n = data.get('student_count') or 0
+                bs_n += n
+                bs_score += data.get('total_score') or 0
+                bs_pts += (data.get('mean_points') or 0) * n
+        if bs_n:
+            mean_marks = round(bs_score / bs_n, 2)
+            mean_pts = round(bs_pts / bs_n, 4)
+        else:
+            sat_s = [d for d in stream_students.values() if _sat(d)]
+            fb_n = sum(d.get('subject_count', 0) for d in sat_s)
+            mean_marks = (
+                round(sum(d.get('total_marks', 0) for d in sat_s) / fb_n, 2)
+                if fb_n else 0
+            )
+            mean_pts = (
+                round(sum(d.get('total_points', 0) for d in sat_s) / fb_n, 4)
+                if fb_n else 0
+            )
+        sat_n = sum(1 for d in stream_students.values() if _sat(d))
         stream_stats[s_name] = {
             'mean_points': mean_pts,
             'mean_marks': mean_marks,
-            'entries': entries,
-            '_total_pts': total_pts,
-            '_total_marks': total_marks,
-            '_count': entries,
-            '_subj_count': total_subj,
+            'entries': sat_n,
+            '_sat': sat_n,
+            '_entries': len(stream_students),
         }
 
-    # ── Page-wide per-SUBJECT means + overall PLV (computed up front so
-    #    every row below can carry deviations) ─────────────────────────
-    # report_card_data totals are sums ACROSS subjects; the KPI cards, the
-    # previous-exam comparison and the subject table all use per-subject
-    # means, so dividing by students produced impossible values like
-    # "Mean Marks 181.6 %" and a "+161.8" change.
-    all_subj_total = sum(d.get('subject_count', 0) for d in all_student_data.values())
-    all_marks_total = sum(d.get('total_marks', 0) for d in all_student_data.values())
-    all_pts_total = sum(d.get('total_points', 0) for d in all_student_data.values())
-    overall_mean_marks = round(all_marks_total / all_subj_total, 1) if all_subj_total else 0
-    overall_mean_points = round(all_pts_total / all_subj_total, 4) if all_subj_total else 0
+    # ── Page-wide means (computed up front so every row below can carry
+    #    deviations): broadsheet Σscore/Σstudents — the exact non-absent
+    #    truth the Overview cards and raw Mark rows report (23.79 % for
+    #    Grade 7's KNEC paper, not the 20.2 % the report-card slots gave
+    #    once 145 absent zeros were pooled into the denominator). The
+    #    report-card route is only a legacy fallback, and then over
+    #    learners who sat — their 'AB' slots are not marks.
+    bp_n = sum(d.get('student_count') or 0 for d in merged_subjects.values())
+    if bp_n:
+        bp_score = sum(d.get('total_score') or 0 for d in merged_subjects.values())
+        bp_pts = sum(
+            (d.get('mean_points') or 0) * (d.get('student_count') or 0)
+            for d in merged_subjects.values()
+        )
+        # 2 dp: the dashboard cards show 23.79 — a 1-dp rounding here
+        # used to make the two surfaces disagree on the headline number.
+        overall_mean_marks = round(bp_score / bp_n, 2)
+        overall_mean_points = round(bp_pts / bp_n, 4)
+    else:
+        sat_entries = [d for d in all_student_data.values() if _sat(d)]
+        fb_n = sum(d.get('subject_count', 0) for d in sat_entries)
+        overall_mean_marks = (
+            round(sum(d.get('total_marks', 0) for d in sat_entries) / fb_n, 2)
+            if fb_n else 0
+        )
+        overall_mean_points = (
+            round(sum(d.get('total_points', 0) for d in sat_entries) / fb_n, 4)
+            if fb_n else 0
+        )
 
-    all_plvs = [(d.get('overall_plv') or '-').strip().upper() for d in all_student_data.values()]
+    # Most-common grade among learners who sat. '-' means absent and is
+    # never a grade, so it must not win the mode (8 absent learners used
+    # to make '-' the 'Mean Grade' of the page).
+    all_plvs = [
+        plv for plv in (
+            (d.get('overall_plv') or '-').strip().upper()
+            for d in all_student_data.values()
+        ) if plv not in ('-', '', '—')
+    ]
     plv_counter = Counter(all_plvs)
     overall_plv = plv_counter.most_common(1)[0][0] if plv_counter else '—'
 
@@ -3260,18 +3328,21 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
 
     for s_name in streams:
         stream_students = {sid: d for sid, d in all_student_data.items() if d.get('stream') == s_name}
-        entries = len(stream_students)
-        if entries == 0:
+        if not stream_students:
             continue
+        # Entries and the grade distribution describe learners who SAT:
+        # fully-absent rows ('-') carry no grade and used to be counted
+        # as real candidates in both.
+        sat_students = [d for d in stream_students.values() if _sat(d)]
+        entries = len(sat_students)
         dist = Counter()
-        for d in stream_students.values():
+        for d in sat_students:
             plv = (d.get('overall_plv') or '-').strip().upper()
-            dist[plv] += 1
-        total_marks = sum(d.get('total_marks', 0) for d in stream_students.values())
-        total_subj = sum(d.get('subject_count', 0) for d in stream_students.values())
-        total_pts = sum(d.get('total_points', 0) for d in stream_students.values())
-        mean_m = round(total_marks / total_subj, 1) if total_subj else 0
-        mean_p = round(total_pts / total_subj, 4) if total_subj else 0
+            if plv not in ('-', '', '—'):
+                dist[plv] += 1
+        st = stream_stats.get(s_name) or {}
+        mean_m = st.get('mean_marks', 0)
+        mean_p = st.get('mean_points', 0)
 
         row = {
             'form': f'{grade_name} {s_name}',
@@ -3319,11 +3390,17 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
                 agg['dist'][lvl] = agg['dist'].get(lvl, 0) + (cnt or 0)
         for subj_name, agg in per_name.items():
             n = agg['entries']
-            mean_m = round(agg['total_score'] / n, 1) if n else 0
+            mean_m = round(agg['total_score'] / n, 2) if n else 0
             mean_p = round(agg['pts_total'] / n, 4) if n else 0
             bd = subject_breakdowns.get(subj_name)
             if bd is None:
-                bd = subject_breakdowns[subj_name] = {'rows': [], 'total': {}}
+                bd = subject_breakdowns[subj_name] = {
+                    'rows': [], 'total': {}, '_score': 0, '_pts': 0,
+                }
+            # Exact grade-wide totals (rows carry 1-dp rounded means, so
+            # re-deriving the total from them drifted by up to 0.1).
+            bd['_score'] += agg['total_score']
+            bd['_pts'] += agg['pts_total']
             row = {
                 'form': f'{grade_name} {snap.stream}',
                 'entries': n,
@@ -3342,12 +3419,12 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
         rows = bd['rows']
         n = sum(r['entries'] for r in rows)
         tot = {'form': grade_name, 'entries': n, 'X': 0, 'Y': 0}
-        tot['mean_marks'] = (
-            round(sum(r['mean_marks'] * r['entries'] for r in rows) / n, 1) if n else 0
-        )
-        tot['mean_points'] = (
-            round(sum(r['mean_points'] * r['entries'] for r in rows) / n, 4) if n else 0
-        )
+        # Exact totals straight from the broadsheet sums, not from the
+        # rows' rounded means.
+        tot['mean_marks'] = round(bd['_score'] / n, 2) if n else 0
+        tot['mean_points'] = round(bd['_pts'] / n, 4) if n else 0
+        bd.pop('_score', None)
+        bd.pop('_pts', None)
         tot['mm_dev'] = round(tot['mean_marks'] - overall_mean_marks, 4)
         tot['mp_dev'] = round(tot['mean_points'] - overall_mean_points, 4)
         lvl_totals = {lvl: 0 for lvl in breakdown_levels}
@@ -3358,14 +3435,22 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
         tot['performance_level'] = _row_plv(lvl_totals)
         bd['total'] = tot
 
-    # ── Gender streams ──────────────────────────────────────────────────
+    # ── Gender split among learners who SAT ─────────────────────────────
+    # Absent rows carry no grade and no marks, so they are not candidates
+    # for a parity reading either.
     gender_streams = {}
     total_girls = 0
     total_boys = 0
     for s_name in streams:
         stream_students = {sid: d for sid, d in all_student_data.items() if d.get('stream') == s_name}
-        girls = sum(1 for d in stream_students.values() if d.get('gender') == 'Female')
-        boys = sum(1 for d in stream_students.values() if d.get('gender') == 'Male')
+        girls = sum(
+            1 for d in stream_students.values()
+            if _sat(d) and d.get('gender') == 'Female'
+        )
+        boys = sum(
+            1 for d in stream_students.values()
+            if _sat(d) and d.get('gender') == 'Male'
+        )
         gender_streams[s_name] = {'girls': girls, 'boys': boys}
         total_girls += girls
         total_boys += boys
@@ -3373,6 +3458,8 @@ def build_analysis_from_snapshot(school, exam, class_name=None, section=None,
     return {
         'streams': streams,
         'students_who_sat': students_who_sat,
+        'students_absent': students_absent,
+        'sat_ids': sat_ids,
         'student_ids': student_ids,
         'grade_name': grade_name,
         'subject_perf': subject_perf,

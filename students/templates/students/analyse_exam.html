@@ -13,686 +13,1285 @@
 
 {% block content %}
 <style>
-    .main-content {
-        padding: 0 !important;
+    /* ══════════════════════════════════════════════════════════════
+       EXAM ANALYSIS — premium edition
+       Tokens … page frame … hero … controls … KPIs … cards …
+       gender panel … tables … breakdown … print … responsive
+       Palette: system green #4CAF50 / #43A047 / #2e6b31 / #1b5e20,
+       secondary blue #2563eb, trend red #ea4335.
+       ══════════════════════════════════════════════════════════════ */
+    :root {
+        --ana-green: #4CAF50;
+        --ana-green-dark: #43A047;
+        --ana-deep: #2e6b31;
+        --ana-deeper: #1b5e20;
+        --ana-blue: #2563eb;
+        --ana-red: #ea4335;
+        --ana-amber: #f59e0b;
+        --ana-ink: #0f172a;
+        --ana-slate: #475569;
+        --ana-muted: #94a3b8;
+        --ana-line: #e5e7eb;
+        --ana-soft: #f8fafc;
+        --ana-bg: #f8fafc;
+        --ana-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        --ana-shadow-lg: 0 10px 30px -14px rgba(15, 23, 42, 0.18);
     }
+
+    .main-content { padding: 0 !important; }
     @media (min-width: 1024px) {
         .main-content {
             max-width: calc(100% - var(--sidebar-width)) !important;
             margin-left: var(--sidebar-width) !important;
         }
     }
-    .app-content { background: #f8fafc; }
+    .app-content { background: var(--ana-bg); }
 
     .analysis-page {
         min-height: 100vh;
-        background: #f8fafc;
+        background: var(--ana-bg);
         padding: 24px 32px;
         padding-top: 44px;
+        font-family: inherit;
     }
-    .analysis-shell { max-width: 1200px; margin: 0 auto; }
+    .analysis-shell { max-width: 1280px; margin: 0 auto; }
 
-    .analysis-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        margin-bottom: 24px;
-    }
-    .analysis-header-left h1 {
-        font-size: 28px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 4px;
-    }
-    .analysis-header-left p {
-        font-size: 14px;
-        color: #64748b;
-        margin: 0;
-    }
-    .analysis-header-right {
-        display: flex;
-        gap: 12px;
-        align-items: center;
-    }
-    .custom-dropdown {
+    /* ── Hero ─────────────────────────────────────────────────────── */
+    .ana-hero {
         position: relative;
-        min-width: 220px;
+        overflow: hidden;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 26px 28px;
+        border-radius: 20px;
+        color: #fff;
+        background: linear-gradient(135deg, #123019 0%, #1b5e20 55%, #2e6b31 100%);
+        box-shadow: 0 14px 34px -16px rgba(18, 48, 25, 0.55);
     }
-    .custom-dropdown-btn {
+    .ana-hero::after {
+        content: "";
+        position: absolute;
+        top: -70px;
+        right: -50px;
+        width: 260px;
+        height: 260px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 65%);
+        pointer-events: none;
+    }
+    .ana-hero-left { position: relative; z-index: 1; min-width: 260px; }
+    .ana-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.78);
+        margin-bottom: 8px;
+    }
+    .ana-eyebrow i { font-size: 14px; color: #a5d6a7; }
+    .ana-hero h1 {
+        margin: 0 0 10px;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #fff;
+        line-height: 1.15;
+    }
+    .ana-hero-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ana-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.13);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        backdrop-filter: blur(6px);
+    }
+    .ana-chip i { font-size: 14px; color: #c8e6c9; flex-shrink: 0; }
+
+    .ana-hero-actions {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+    }
+    .ana-field { display: flex; flex-direction: column; gap: 5px; }
+    .ana-field > span {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.72);
+        padding-left: 2px;
+    }
+    .ana-select {
+        height: 42px;
+        min-width: 150px;
+        padding: 0 34px 0 13px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(255, 255, 255, 0.55);
+        background-color: #fff;
+        color: var(--ana-ink);
+        font-size: 13.5px;
+        font-weight: 700;
+        appearance: none;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 11px center;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ana-select:focus {
+        outline: none;
+        border-color: var(--ana-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.28);
+    }
+
+    /* Assessment dropdown (custom, grouped) */
+    .ana-dd { position: relative; }
+    .ana-dd-btn {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        width: 100%;
+        gap: 10px;
         height: 42px;
+        min-width: 230px;
         padding: 0 14px;
+        border-radius: 12px;
+        border: 1.5px solid rgba(255, 255, 255, 0.55);
         background: #fff;
-        border: 1.5px solid #d1d5db;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 600;
-        color: #111827;
+        color: var(--ana-ink);
+        font-size: 13.5px;
+        font-weight: 700;
         cursor: pointer;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .custom-dropdown-btn:hover {
-        border-color: #9ca3af;
-    }
-    .custom-dropdown-btn:focus {
+    .ana-dd-btn:hover { border-color: #cbd5e1; }
+    .ana-dd-btn:focus {
         outline: none;
-        border-color: #4CAF50;
-        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+        border-color: var(--ana-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.28);
     }
-    .custom-dropdown-btn i {
-        color: #4CAF50;
+    .ana-dd-btn i { color: var(--ana-green-dark); font-size: 14px; flex-shrink: 0; }
+    .ana-dd-btn span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ana-dd-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 260px;
+        max-height: 340px;
+        overflow-y: auto;
+        background: #fff;
+        border: 1px solid var(--ana-line);
+        border-radius: 14px;
+        box-shadow: 0 18px 44px -14px rgba(15, 23, 42, 0.28);
+        z-index: 120;
+        padding: 6px 0;
+    }
+    .ana-dd-menu.open { display: block; }
+    .ana-dd-group {
+        padding: 11px 16px 5px;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ana-muted);
+    }
+    .ana-dd-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ana-ink);
+        cursor: pointer;
+        transition: background-color 0.12s ease;
+    }
+    .ana-dd-item:hover { background: rgba(76, 175, 80, 0.08); }
+    .ana-dd-item.selected {
+        background: rgba(76, 175, 80, 0.12);
+        color: var(--ana-deeper);
+    }
+    .ana-dd-item.selected::after {
+        content: "✓";
+        margin-left: auto;
+        color: var(--ana-green-dark);
+        font-weight: 800;
+    }
+
+    .ana-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 42px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1.5px solid transparent;
+        transition: transform 0.12s ease, background-color 0.15s ease,
+                    border-color 0.15s ease, box-shadow 0.15s ease;
+        white-space: nowrap;
+    }
+    .ana-btn:active { transform: scale(0.97); }
+    .ana-btn-ghost {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.45);
+        color: #fff;
+    }
+    .ana-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
+    .ana-btn-solid {
+        background: #fff;
+        color: var(--ana-deeper);
+        box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
+    }
+    .ana-btn-solid:hover { background: #f0fdf4; }
+
+    /* ── Baseline strip ───────────────────────────────────────────── */
+    .ana-baseline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 14px;
+        padding: 11px 15px;
+        background: #fff;
+        border: 1px solid var(--ana-line);
+        border-left: 3px solid var(--ana-green);
+        border-radius: 12px;
+        font-size: 13px;
+        color: var(--ana-slate);
+        line-height: 1.5;
+        box-shadow: var(--ana-shadow);
+    }
+    .ana-baseline i { color: var(--ana-green-dark); font-size: 16px; flex-shrink: 0; }
+    .ana-baseline strong { color: var(--ana-ink); font-weight: 700; }
+    .ana-baseline.none { border-left-color: #cbd5e1; color: var(--ana-muted); }
+    .ana-baseline.none i { color: var(--ana-muted); }
+
+    /* ── KPI strip ────────────────────────────────────────────────── */
+    .ana-kpis {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 14px;
+        margin-top: 16px;
+    }
+    .ana-kpi {
+        position: relative;
+        background: #fff;
+        border: 1px solid var(--ana-line);
+        border-radius: 16px;
+        padding: 15px 15px 14px 17px;
+        box-shadow: var(--ana-shadow);
+        overflow: hidden;
+        min-width: 0;
+        transition: box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .ana-kpi:hover { box-shadow: var(--ana-shadow-lg); transform: translateY(-2px); }
+    .ana-kpi::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 13px;
+        bottom: 13px;
+        width: 3.5px;
+        border-radius: 0 4px 4px 0;
+        background: var(--k, var(--ana-green));
+    }
+    .ana-kpi.t-green  { --k: var(--ana-green); }
+    .ana-kpi.t-blue   { --k: var(--ana-blue); }
+    .ana-kpi.t-deep   { --k: var(--ana-deep); }
+    .ana-kpi.t-amber  { --k: var(--ana-amber); }
+    .ana-kpi.t-slate  { --k: #64748b; }
+    .ana-kpi.t-purple { --k: #8b5cf6; }
+
+    .ana-kpi-top {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 9px;
+        min-width: 0;
+    }
+    .ana-kpi-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--k, var(--ana-green)) 12%, transparent);
+        color: var(--k, var(--ana-green));
         font-size: 14px;
         flex-shrink: 0;
     }
-    .custom-dropdown-menu {
-        display: none;
-        position: absolute;
-        top: calc(100% + 4px);
-        left: 0;
-        right: 0;
-        background: #fff;
-        border: 1px solid #e5e7eb;
+    .ana-kpi-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--ana-muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ana-kpi-value {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    .ana-kpi-value .unit {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ana-muted);
+        letter-spacing: 0;
+    }
+    .ana-kpi-value.grade {
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 5px 13px;
         border-radius: 10px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
-        z-index: 100;
-        max-height: 320px;
-        overflow-y: auto;
-        padding: 6px 0;
+        background: rgba(76, 175, 80, 0.12);
+        border: 1px solid rgba(76, 175, 80, 0.35);
+        color: var(--ana-deeper);
+        font-size: 20px;
     }
-    .custom-dropdown-menu.open {
-        display: block;
+    .ana-kpi-value .g-girls { color: #db2777; }
+    .ana-kpi-value .g-boys { color: var(--ana-blue); }
+    .ana-kpi-value .sep { color: #cbd5e1; font-weight: 600; }
+    .ana-kpi-foot {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--ana-muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-height: 18px;
     }
-    .dropdown-group-label {
-        padding: 10px 16px 4px;
-        font-size: 13px;
-        font-weight: 500;
-        color: #6b7280;
-    }
-    .dropdown-item {
-        padding: 10px 16px;
-        font-size: 14px;
+    .ana-kpi-foot .foot-main {
+        color: var(--ana-slate);
         font-weight: 600;
-        color: #111827;
-        cursor: pointer;
-        transition: background-color 0.1s ease;
-    }
-    .dropdown-item:hover {
-        background-color: #f0fdf4;
-    }
-    .dropdown-item.selected {
-        background-color: #e0f9e0;
-        color: #111827;
-    }
-    .analysis-select {
-        height: 42px;
-        border: 1.5px solid #d1d5db;
-        border-radius: 10px;
-        padding: 0 32px 0 12px;
-        font-size: 14px;
-        font-weight: 600;
-        color: #111827;
-        background: #fff;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 10px center;
-        cursor: pointer;
-        min-width: 140px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .analysis-select:focus {
-        outline: none;
-        border-color: #4CAF50;
-        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
     }
 
-    .analysis-summary-card {
+    /* Trend + delta chips */
+    .ana-trend, .ana-delta {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 800;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .ana-trend { font-size: 12.5px; padding: 3px 9px; }
+    .ana-delta { font-size: 12px; padding: 3px 9px; }
+    .ana-trend.up, .ana-delta.up   { background: rgba(76, 175, 80, 0.13); color: var(--ana-deep); }
+    .ana-trend.down, .ana-delta.down { background: rgba(234, 67, 53, 0.11); color: var(--ana-red); }
+    .ana-trend.flat, .ana-delta.flat { background: #f1f5f9; color: var(--ana-muted); }
+    .ana-trend svg { width: 14px; height: 14px; }
+    .ana-trend .lbl { font-weight: 700; color: var(--ana-muted); font-size: 11px; }
+
+    /* ── Cards & grids ────────────────────────────────────────────── */
+    .ana-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 16px;
+    }
+    .ana-card {
         background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 20px 24px;
+        border: 1px solid var(--ana-line);
+        border-radius: 18px;
+        padding: 20px;
+        box-shadow: var(--ana-shadow);
+        margin-top: 16px;
+        min-width: 0;
+    }
+    .ana-grid-2 .ana-card { margin-top: 0; }
+    .ana-card-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 24px;
+        gap: 12px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
     }
-    .analysis-summary-card .label {
-        font-size: 13px;
-        color: #64748b;
-        margin-bottom: 4px;
-    }
-    .analysis-summary-card .count {
-        font-size: 24px;
+    .ana-card-head h2 {
+        margin: 0;
+        font-size: 16.5px;
         font-weight: 800;
-        color: #0f172a;
+        color: var(--ana-ink);
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
-    .analysis-summary-card .sub {
-        font-size: 13px;
-        color: #94a3b8;
+    .ana-card-head h2 i { color: var(--ana-green-dark); font-size: 18px; }
+    .ana-card-head p {
+        margin: 4px 0 0;
+        font-size: 12.5px;
+        color: var(--ana-muted);
     }
-    .analysis-downloads-btn {
+    .ana-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 8px 18px;
-        background: #4CAF50;
-        color: #fff;
-        border: none;
-        border-radius: 6px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.15s ease;
-    }
-    .analysis-downloads-btn:hover { background: #43A047; }
-
-    .analysis-tabs {
-        display: flex;
-        gap: 0;
-        border-bottom: 2px solid #e2e8f0;
-        margin-bottom: 24px;
-    }
-    .analysis-tab {
-        padding: 10px 20px;
-        font-size: 14px;
-        font-weight: 600;
-        color: #64748b;
-        border-bottom: 2px solid transparent;
-        margin-bottom: -2px;
-        cursor: pointer;
-        text-decoration: none;
-    }
-    .analysis-tab.active {
-        color: #4CAF50;
-        border-bottom-color: #4CAF50;
-    }
-
-    .mean-grade-box {
-        background: rgba(76, 175, 80, 0.10);
-        border: 1px solid rgba(76, 175, 80, 0.35);
-        border-radius: 8px;
-        padding: 20px 24px;
-        margin-bottom: 24px;
-    }
-    .mean-grade-box .mg-label {
-        font-size: 13px;
-        color: #2e6b31;
-        font-weight: 600;
-    }
-    .mean-grade-box .mg-exam {
-        font-size: 13px;
-        color: #2e6b31;
-        float: right;
-    }
-    .mean-grade-box .mg-value {
-        font-size: 22px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(76, 175, 80, 0.1);
+        border: 1px solid rgba(76, 175, 80, 0.3);
+        color: var(--ana-deep);
+        font-size: 12px;
         font-weight: 800;
-        color: #0f172a;
-        margin-top: 4px;
+        white-space: nowrap;
+    }
+    .ana-pill.neutral {
+        background: #f1f5f9;
+        border-color: var(--ana-line);
+        color: var(--ana-slate);
     }
 
-    .analysis-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        margin-bottom: 24px;
-    }
-
-    .chart-container {
-        background: #fff;
-        border: 1px solid #e5e7eb;
+    .ana-chart { position: relative; height: 300px; }
+    .ana-chart canvas { width: 100% !important; }
+    .ana-chart-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        min-height: 180px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--ana-muted);
+        background: var(--ana-soft);
+        border: 1.5px dashed var(--ana-line);
         border-radius: 12px;
         padding: 20px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-    }
-    .chart-container canvas {
-        width: 100% !important;
-        max-height: 300px;
     }
 
-    .compare-section {
-        margin-bottom: 24px;
+    /* ── Gender parity panel ──────────────────────────────────────── */
+    .ana-gender-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 14px;
+        align-items: stretch;
     }
-    .compare-label {
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 8px;
+    .ana-g-side {
+        background: var(--ana-soft);
+        border: 1px solid var(--ana-line);
+        border-radius: 14px;
+        padding: 15px 17px;
+        min-width: 0;
     }
-
-    /* Read-only baseline chip: shows the exam the trend figures compare
-       against (the old radio buttons + dropdown were decorative only). */
-    .comparison-baseline {
+    .ana-g-side .g-head {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 10px 14px;
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        font-size: 13px;
-        color: #374151;
-        line-height: 1.45;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 9px;
     }
-    .comparison-baseline i {
-        color: #4CAF50;
-        font-size: 15px;
+    .ana-g-side.girls .g-head { color: #db2777; }
+    .ana-g-side.boys .g-head { color: var(--ana-blue); }
+    .ana-g-side .g-head .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
         flex-shrink: 0;
     }
-    .comparison-baseline strong { color: #0f172a; }
-    .comparison-baseline.none { color: #6b7280; }
-    .comparison-baseline.none i { color: #9ca3af; }
-
-    .summary-cards-container {
+    .ana-g-side.girls .g-head .dot { background: #ec4899; }
+    .ana-g-side.boys .g-head .dot { background: var(--ana-blue); }
+    .ana-g-side .g-count {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+    .ana-g-side .g-count small {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ana-muted);
+        margin-left: 4px;
+    }
+    .ana-g-side .g-stats {
         display: flex;
         gap: 16px;
-        max-width: 500px;
-        margin-top: 16px;
-        margin-bottom: 24px;
-        width: 100%;
+        margin-top: 10px;
+        flex-wrap: wrap;
     }
-    .metric-card {
-        flex: 1;
-        background-color: #ffffff;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        padding: 12px 16px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    .ana-g-side .g-stat { min-width: 0; }
+    .ana-g-side .g-stat .k {
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ana-muted);
+    }
+    .ana-g-side .g-stat .v {
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        margin-top: 2px;
+    }
+    .ana-g-side .g-na {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--ana-muted);
+        font-style: italic;
+    }
+    .ana-gap {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-    }
-    .metric-title {
-        font-size: 13px;
-        color: #4b5563;
-        font-weight: 500;
-    }
-    .metric-value-row {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-    }
-    .metric-number {
-        font-size: 22px;
-        font-weight: 700;
-        color: #111827;
-    }
-    .metric-trend {
-        display: inline-flex;
         align-items: center;
-        gap: 4px;
-        font-size: 13px;
-        font-weight: 600;
-    }
-    .trend-negative { color: #ea4335; }
-    .trend-positive { color: #4CAF50; }
-
-    .subject-perf-section { margin-bottom: 32px; }
-    .subject-perf-section h2 {
-        font-size: 18px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 16px;
-    }
-    .table-container {
-        width: 100%;
-        overflow-x: auto;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        background: #ffffff;
-    }
-    .performance-table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: left;
-        font-size: 14px;
-    }
-    .performance-table thead tr {
-        background-color: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
-    }
-    .performance-table th {
-        padding: 10px 16px;
-        font-weight: 600;
-        color: #475569;
-    }
-    .performance-table td {
-        padding: 10px 16px;
-        color: #1e293b;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .performance-table tr:last-child td { border-bottom: none; }
-    .subject-name { font-weight: 500; }
-    .trend {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-weight: 600;
-    }
-    .trend-positive { color: #4CAF50; }
-    .trend-negative { color: #ea4335; }
-    .trend-neutral { color: #94a3b8; }
-
-    .perf-over-time { margin-bottom: 32px; }
-    .perf-over-time h2 {
-        font-size: 18px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 16px;
-    }
-    .perf-over-time canvas {
-        width: 100% !important;
-        max-height: 350px;
-    }
-
-    .grade-breakdown { margin-bottom: 32px; }
-    .grade-breakdown h2 {
-        font-size: 18px;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0 0 12px;
-    }
-    .grade-breakdown-select {
-        height: 40px;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        padding: 0 32px 0 12px;
-        font-size: 13px;
-        font-weight: 600;
-        color: #1e293b;
+        justify-content: center;
+        gap: 5px;
+        padding: 12px 18px;
         background: #fff;
-        appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 10px center;
-        cursor: pointer;
-        margin-bottom: 16px;
-    }
-    .breakdown-table-wrap {
-        overflow-x: auto;
-    }
-    .breakdown-table {
-        width: 100%;
-        border-collapse: collapse;
-        min-width: 900px;
-    }
-    .breakdown-table th {
+        border: 1.5px dashed var(--ana-line);
+        border-radius: 14px;
         text-align: center;
-        padding: 8px 12px;
+        min-width: 150px;
+    }
+    .ana-gap .k {
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ana-muted);
+    }
+    .ana-gap .v {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--ana-blue);
+        letter-spacing: -0.02em;
+    }
+    .ana-gap .note { font-size: 11.5px; color: var(--ana-muted); }
+    .ana-splits { margin-top: 14px; display: grid; gap: 10px; }
+    .ana-split-row {
+        display: grid;
+        grid-template-columns: 90px 1fr auto;
+        align-items: center;
+        gap: 12px;
+    }
+    .ana-split-label {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ana-slate);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ana-split-bar {
+        display: flex;
+        height: 12px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #f1f5f9;
+    }
+    .ana-split-bar .girls { background: #ec4899; }
+    .ana-split-bar .boys { background: var(--ana-blue); }
+    .ana-split-count {
         font-size: 12px;
         font-weight: 700;
+        color: var(--ana-slate);
+        white-space: nowrap;
+    }
+    .ana-split-count .gg { color: #db2777; }
+    .ana-split-count .bb { color: var(--ana-blue); }
+
+    /* ── Tables ───────────────────────────────────────────────────── */
+    .ana-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--ana-line);
+        border-radius: 14px;
+        background: #fff;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ana-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        text-align: left;
+    }
+    .ana-table thead th {
+        background: var(--ana-soft);
         color: #64748b;
-        border-bottom: 1px solid #e2e8f0;
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--ana-line);
         white-space: nowrap;
     }
-    .breakdown-table th:first-child { text-align: left; }
-    .breakdown-table td {
-        padding: 8px 12px;
-        font-size: 13px;
-        color: #1e293b;
+    .ana-table tbody td {
+        padding: 12px 14px;
+        color: var(--ana-slate);
         border-bottom: 1px solid #f1f5f9;
-        text-align: center;
         white-space: nowrap;
-        background: #ffffff;
+        vertical-align: middle;
     }
-    .breakdown-table tbody tr:nth-child(even) td { background: #f8fafc !important; }
-    .breakdown-table tbody tr:hover td { background: #f0fdf4 !important; }
-    .breakdown-table td:first-child {
-        text-align: left;
-        font-weight: 600;
+    .ana-table tbody tr:last-child td { border-bottom: none; }
+    .ana-table tbody tr:hover td { background: rgba(76, 175, 80, 0.045); }
+    .ana-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ana-table th.num { text-align: right; }
+    .ana-table .rank {
+        color: var(--ana-muted);
+        font-weight: 700;
+        font-size: 12.5px;
+        width: 34px;
     }
-    .breakdown-table tr.total-row {
-        background: #f8fafc;
+    .ana-table .subj {
+        color: var(--ana-ink);
         font-weight: 700;
     }
-    .breakdown-table tr.total-row td {
-        font-weight: 700;
-        border-top: 2px solid #e2e8f0;
+    .ana-table .strong { color: var(--ana-ink); font-weight: 800; }
+    .ana-table .zero { color: #cbd5e1; }
+
+    /* mean % + inline track */
+    .ana-mean-cell { display: flex; flex-direction: column; gap: 5px; min-width: 96px; }
+    .ana-mean-cell .val { font-weight: 800; color: var(--ana-ink); font-variant-numeric: tabular-nums; }
+    .ana-track {
+        height: 5px;
+        width: 100%;
+        border-radius: 999px;
+        background: #eef2f7;
+        overflow: hidden;
     }
-    .breakdown-table .perf-level {
-        text-align: left;
+    .ana-track > span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--ana-green), var(--ana-green-dark));
     }
 
-    /* ════════════════════════════════════════════════════════════
-       MOBILE — iOS 17 Premium
-       ════════════════════════════════════════════════════════════ */
+    /* distribution mini-bar */
+    .ana-dist {
+        display: flex;
+        height: 11px;
+        min-width: 130px;
+        gap: 2px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #f1f5f9;
+    }
+    .ana-dist > span { display: block; height: 100%; min-width: 4px; }
+    .ana-dist.s-empty {
+        background: transparent;
+        border: 1.5px dashed var(--ana-line);
+    }
+
+    /* level badges + distribution segment colors */
+    .lvl-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 46px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        border: 1px solid transparent;
+        background: #f1f5f9;
+        color: var(--ana-slate);
+    }
+    .lvl-EE1, .lvl-EE2, .lvl-EE { background: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
+    .lvl-ME1, .lvl-ME2, .lvl-ME { background: rgba(76, 175, 80, 0.14); color: var(--ana-deep); border-color: rgba(76, 175, 80, 0.35); }
+    .lvl-AE1, .lvl-AE2, .lvl-AE { background: rgba(245, 158, 11, 0.14); color: #92400e; border-color: rgba(245, 158, 11, 0.38); }
+    .lvl-BE1, .lvl-BE2, .lvl-BE { background: rgba(244, 63, 94, 0.12); color: #be123c; border-color: rgba(244, 63, 94, 0.3); }
+
+    .s-EE1 { background: #1b5e20; }
+    .s-EE2 { background: #2e7d32; }
+    .s-ME1 { background: #4CAF50; }
+    .s-ME2 { background: #43A047; }
+    .s-AE1 { background: #f59e0b; }
+    .s-AE2 { background: #fb923c; }
+    .s-BE1 { background: #f43f5e; }
+    .s-BE2 { background: #e11d48; }
+    .s-EE  { background: #2e7d32; }
+    .s-ME  { background: #4CAF50; }
+    .s-AE  { background: #f59e0b; }
+    .s-BE  { background: #f43f5e; }
+
+    /* ── Breakdown section ────────────────────────────────────────── */
+    .ana-select-wrap { position: relative; display: inline-block; }
+    .ana-select-wrap select {
+        appearance: none;
+        height: 42px;
+        min-width: 230px;
+        max-width: 320px;
+        padding: 0 36px 0 14px;
+        border-radius: 12px;
+        border: 1.5px solid #d1d5db;
+        background: #fff;
+        color: var(--ana-ink);
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .ana-select-wrap select:focus {
+        outline: none;
+        border-color: var(--ana-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+    .breakdown-table { min-width: 940px; }
+    .breakdown-table thead th { text-align: center; }
+    .breakdown-table thead th:first-child { text-align: left; }
+    .breakdown-table tbody td { text-align: center; }
+    .breakdown-table tbody td:first-child {
+        text-align: left;
+        font-weight: 700;
+        color: var(--ana-ink);
+        position: sticky;
+        left: 0;
+        background: #fff;
+        z-index: 1;
+        box-shadow: 1px 0 0 #f1f5f9;
+    }
+    .breakdown-table tbody tr:hover td:first-child { background: #f6fbf7; }
+    .breakdown-table tbody tr.total-row td {
+        background: var(--ana-soft) !important;
+        font-weight: 800;
+        color: var(--ana-ink);
+        border-top: 2px solid #e2e8f0;
+    }
+    .breakdown-table .lvl-cell { text-align: left; }
+    .bd-empty {
+        text-align: center;
+        color: var(--ana-muted);
+        padding: 26px 16px !important;
+        background: transparent !important;
+        white-space: normal !important;
+    }
+
+    .ana-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .ana-legend .lg {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--ana-slate);
+        background: var(--ana-soft);
+        border: 1px solid var(--ana-line);
+        padding: 4px 10px;
+        border-radius: 999px;
+    }
+    .ana-legend .lg i {
+        width: 9px;
+        height: 9px;
+        border-radius: 3px;
+        flex-shrink: 0;
+    }
+
+    /* ── Print ────────────────────────────────────────────────────── */
+    @media print {
+        .analysis-page { padding: 0 !important; background: #fff !important; }
+        .ana-hero-actions, .ana-dd-menu, .ana-select-wrap, #gradeSelect { display: none !important; }
+        .ana-hero {
+            background: #1b5e20 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            box-shadow: none;
+            border-radius: 0;
+        }
+        .ana-card, .ana-kpi, .ana-table-wrap, .ana-baseline {
+            box-shadow: none !important;
+            break-inside: avoid;
+        }
+        .ana-chart { height: 240px !important; }
+        .ana-table-wrap { overflow: visible !important; }
+        .ana-table { min-width: 0 !important; font-size: 11px !important; }
+        .breakdown-table tbody td:first-child { position: static !important; }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       RESPONSIVE — tablet & mobile (360 / 390 / 414 verified)
+       ══════════════════════════════════════════════════════════════ */
+    @media (max-width: 1180px) {
+        .ana-kpis { grid-template-columns: repeat(3, 1fr); }
+    }
+
     @media (max-width: 1023px) {
-        body{background:linear-gradient(180deg,#C8E6C9 0%,#E8F5E9 40%,#f5f5f5 100%)!important;min-height:100dvh}
-        .main-content{padding:0!important;max-width:100%!important;margin-left:0!important;background:transparent!important}
-        .app-content{background:transparent!important;padding:0!important;min-height:100dvh}
-        .app-header,.global-header,.mobile-global-header,.sidebar,.cp-mobile-header{display:none!important}
-        .analysis-page{padding:12px 12px 80px!important;padding-top:12px!important;background:transparent!important;min-height:100dvh}
-        .analysis-shell{max-width:100%!important}
-        .analysis-header{flex-direction:column!important;gap:12px!important;margin-bottom:16px!important}
-        .analysis-header-left h1{font-size:1.25rem!important;font-weight:800!important;color:#1b5e20!important;letter-spacing:-0.02em!important}
-        .analysis-header-left p{font-size:.8rem!important;color:#64748b!important}
-        .analysis-header-right{width:100%!important;flex-direction:column!important;gap:8px!important}
-        .custom-dropdown{min-width:0!important;width:100%!important}
-        .custom-dropdown-btn{height:48px!important;border-radius:14px!important;font-size:.9rem!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;border:1.5px solid rgba(255,255,255,0.6)!important;box-shadow:0 2px 12px -2px rgba(0,0,0,0.06)!important}
-        .analysis-select{height:48px!important;width:100%!important;min-width:0!important;border-radius:14px!important;font-size:.9rem!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;border:1.5px solid rgba(255,255,255,0.6)!important;box-shadow:0 2px 12px -2px rgba(0,0,0,0.06)!important}
-        .analysis-select:focus,.custom-dropdown-btn:focus{border-color:#4CAF50!important;box-shadow:0 0 0 3px rgba(76,175,80,0.12)!important}
-        .analysis-summary-card{flex-direction:column!important;gap:16px!important;padding:20px!important;border-radius:18px!important;border:none!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 20px -4px rgba(0,0,0,0.08)!important;margin-bottom:16px!important}
-        .analysis-summary-card .label{font-size:.8rem!important;color:#64748b!important}
-        .analysis-summary-card .count{font-size:2rem!important;font-weight:800!important;color:#1b5e20!important}
-        .analysis-summary-card .sub{font-size:.75rem!important;color:#94a3b8!important}
-        .analysis-downloads-btn{width:100%!important;justify-content:center!important;height:48px!important;border-radius:14px!important;font-size:.9rem!important;background:linear-gradient(135deg,#4CAF50,#43A047)!important;box-shadow:0 6px 20px rgba(76,175,80,0.3)!important}
-        .analysis-downloads-btn:active{transform:scale(0.97)!important}
-        .analysis-tabs{overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;margin-bottom:16px!important;border-bottom:2px solid rgba(0,0,0,0.06)!important}
-        .analysis-tab{padding:10px 16px!important;font-size:.8rem!important;white-space:nowrap!important;border-bottom:2px solid transparent!important;margin-bottom:-2px!important}
-        .analysis-tab.active{color:#1b5e20!important;border-bottom-color:#4CAF50!important}
-        .analysis-row{grid-template-columns:1fr!important;gap:16px!important;margin-bottom:16px!important}
-        .mean-grade-box{padding:18px!important;border-radius:16px!important;margin-bottom:16px!important;background:rgba(76,175,80,0.10)!important;border:1px solid rgba(76,175,80,0.35)!important}
-        .mean-grade-box .mg-label{font-size:.8rem!important;color:#2e6b31!important}
-        .mean-grade-box .mg-value{font-size:1.25rem!important;font-weight:800!important;color:#1e293b!important}
-        .mean-grade-box .mg-exam{float:none!important;display:block!important;font-size:.7rem!important;margin-top:4px!important;color:#2e6b31!important}
-        .compare-section{margin-bottom:16px!important}
-        .compare-label{font-size:.85rem!important;font-weight:700!important;color:#1e293b!important}
-        .comparison-baseline{padding:12px 14px!important;border-radius:14px!important;font-size:.82rem!important}
-        .chart-container{border-radius:18px!important;border:none!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 20px -4px rgba(0,0,0,0.08)!important;padding:16px!important;height:300px!important;position:relative!important}
-        .chart-container canvas{max-height:280px!important}
-        .summary-cards-container{flex-direction:column!important;gap:10px!important;max-width:none!important;margin-bottom:16px!important}
-        .metric-card{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:16px!important;border-radius:16px!important;border:none!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 20px -4px rgba(0,0,0,0.08)!important}
-        .metric-title{font-size:.8rem!important;color:#64748b!important}
-        .metric-number{font-size:1.25rem!important;font-weight:800!important;color:#1e293b!important}
-        .metric-trend svg{width:16px!important;height:16px!important}
-        .subject-perf-section{margin-bottom:24px!important}
-        .subject-perf-section h2{font-size:1rem!important;font-weight:800!important;color:#1e293b!important;margin-bottom:12px!important}
-        .table-container{border-radius:16px!important;border:none!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;box-shadow:0 4px 20px -4px rgba(0,0,0,0.08)!important}
-        .performance-table{font-size:.8rem!important}
-        .performance-table th{padding:10px 12px!important;font-size:.7rem!important;white-space:nowrap!important;color:#64748b!important;background:#f9fafb!important}
-        .performance-table td{padding:10px 12px!important;font-size:.8rem!important;white-space:nowrap!important}
-        .perf-over-time{margin-bottom:24px!important;position:relative!important;height:320px!important}
-        .perf-over-time h2{font-size:1rem!important;font-weight:800!important;color:#1e293b!important}
-        .perf-over-time canvas{max-height:300px!important}
-        .grade-breakdown{margin-bottom:24px!important}
-        .grade-breakdown h2{font-size:1rem!important;font-weight:800!important;color:#1e293b!important}
-        .grade-breakdown-select{width:100%!important;height:48px!important;border-radius:14px!important;font-size:.85rem!important;background:rgba(255,255,255,0.85)!important;backdrop-filter:blur(12px)!important;border:1.5px solid rgba(0,0,0,0.08)!important}
-        .breakdown-table-wrap{border-radius:16px!important;border:none!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
-        .breakdown-table th{padding:10px!important;font-size:.65rem!important;color:#64748b!important;background:#f9fafb!important}
-        .breakdown-table td{padding:10px!important;font-size:.75rem!important;background:rgba(255,255,255,0.9)!important}
-        .breakdown-table tbody tr:nth-child(even) td{background:#f9fafb!important}
-        .dropdown-group-label{padding:10px 16px 4px!important;font-size:.75rem!important;color:#6b7280!important}
-        .dropdown-item{padding:10px 16px!important;font-size:.85rem!important}
-        .dropdown-item:hover{background-color:rgba(76,175,80,0.08)!important}
-        .dropdown-item.selected{background-color:rgba(76,175,80,0.12)!important}
+        body {
+            background: linear-gradient(180deg, #C8E6C9 0%, #E8F5E9 40%, #f5f5f5 100%) !important;
+            min-height: 100dvh;
+        }
+        .main-content { padding: 0 !important; max-width: 100% !important; margin-left: 0 !important; background: transparent !important; }
+        .app-content { background: transparent !important; padding: 0 !important; min-height: 100dvh; }
+        .app-header, .global-header, .mobile-global-header, .sidebar, .cp-mobile-header { display: none !important; }
+        .analysis-page {
+            padding: 12px 12px 80px !important;
+            padding-top: 12px !important;
+            background: transparent !important;
+            min-height: 100dvh;
+        }
+        .analysis-shell { max-width: 100% !important; }
+
+        .ana-hero {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 16px;
+            padding: 20px 16px;
+            border-radius: 18px;
+        }
+        .ana-hero::after { width: 190px; height: 190px; top: -55px; right: -45px; }
+        .ana-hero-left { min-width: 0; }
+        .ana-hero h1 { font-size: 1.45rem; margin-bottom: 9px; }
+        .ana-eyebrow { font-size: 10px; margin-bottom: 6px; }
+        .ana-chip { font-size: 11.5px; padding: 5px 10px; }
+        .ana-hero-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+        .ana-field { grid-column: span 1; min-width: 0; }
+        .ana-field.field-wide { grid-column: 1 / -1; }
+        .ana-select, .ana-dd-btn { width: 100%; min-width: 0 !important; height: 48px !important; border-radius: 14px !important; font-size: 0.9rem !important; }
+        .ana-dd { min-width: 0; }
+        .ana-dd-menu { left: 0; right: 0; min-width: 0; }
+        .ana-btn { height: 48px !important; border-radius: 14px !important; font-size: 0.9rem !important; }
+        .ana-btn-ghost, .ana-btn-solid { grid-column: span 1; }
+
+        .ana-baseline { font-size: 12.5px; padding: 10px 13px; border-radius: 12px; }
+
+        .ana-kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+        .ana-kpi {
+            padding: 13px 12px 12px 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(10px);
+        }
+        .ana-kpi:hover { transform: none; }
+        .ana-kpi-icon { width: 23px; height: 23px; font-size: 12.5px; }
+        .ana-kpi-label { font-size: 10px; }
+        .ana-kpi-value { font-size: 1.35rem; }
+        .ana-kpi-value.grade { font-size: 1.1rem; padding: 4px 11px; }
+        .ana-kpi-value .unit { font-size: 11px; }
+        .ana-kpi-foot { font-size: 11px; margin-top: 6px; }
+        .ana-trend, .ana-delta { font-size: 11.5px; padding: 2px 8px; }
+
+        .ana-grid-2 { grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+        .ana-card {
+            padding: 16px;
+            border-radius: 18px;
+            margin-top: 12px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 4px 20px -6px rgba(15, 23, 42, 0.12);
+        }
+        .ana-card-head h2 { font-size: 1rem; }
+        .ana-card-head p { font-size: 11.5px; }
+        .ana-chart { height: 265px; }
+
+        .ana-gender-grid { grid-template-columns: 1fr; gap: 10px; }
+        .ana-gap { min-width: 0; padding: 11px 14px; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+        .ana-gap .v { font-size: 1.05rem; }
+        .ana-g-side .g-count { font-size: 1.35rem; }
+        .ana-split-row { grid-template-columns: 74px 1fr auto; gap: 9px; }
+        .ana-split-label { font-size: 11.5px; }
+        .ana-split-count { font-size: 11px; }
+
+        .ana-table { font-size: 12.5px; }
+        .ana-table thead th { padding: 10px 11px; font-size: 10px; }
+        .ana-table tbody td { padding: 10px 11px; }
+        .ana-dist { min-width: 110px; }
+
+        .ana-select-wrap { display: block; width: 100%; }
+        .ana-select-wrap select { width: 100%; max-width: none; height: 48px !important; border-radius: 14px !important; font-size: 0.9rem !important; }
+        .breakdown-table thead th { font-size: 9.5px; padding: 9px 8px; }
+        .breakdown-table tbody td { font-size: 12px; padding: 9px 8px; }
+        .ana-legend { gap: 6px; }
+        .ana-legend .lg { font-size: 10.5px; padding: 3px 8px; }
+    }
+
+    @media (max-width: 420px) {
+        .ana-hero h1 { font-size: 1.3rem; }
+        .ana-kpi-value { font-size: 1.2rem; }
+        .ana-kpi-label { letter-spacing: 0.02em; }
+        .ana-hero-actions { grid-template-columns: 1fr; }
+        .ana-field.field-wide, .ana-field { grid-column: 1 / -1; }
+        .ana-split-row { grid-template-columns: 62px 1fr auto; }
+        .ana-gap .note { display: none; }
     }
 </style>
 
 <div class="analysis-page">
     <div class="analysis-shell">
 
-        <div class="analysis-header">
-            <div class="analysis-header-left">
+        <!-- ═══ Hero ═══════════════════════════════════════════════ -->
+        <header class="ana-hero">
+            <div class="ana-hero-left">
+                <div class="ana-eyebrow"><i class="ph ph-chart-bar"></i> Exam analysis</div>
                 <h1>{{ grade_name }}</h1>
-                <p>Intake level exam analysis</p>
-            </div>
-            <div class="analysis-header-right">
-                <select class="analysis-select" id="gradeSelect">
-                    {% for g in available_grades %}
-                    <option value="{{ g }}" {% if g == grade_name %}selected{% endif %}>{{ g }}</option>
-                    {% endfor %}
-                </select>
-                <div class="custom-dropdown" id="examDropdown">
-                    <button class="custom-dropdown-btn" id="examDropdownBtn">
-                        <span id="examDropdownLabel">{{ exam.name }}</span>
-                        <i class="ph ph-caret-down"></i>
-                    </button>
-                    <div class="custom-dropdown-menu" id="examDropdownMenu">
-                        {% for group in exam_groups %}
-                        <div class="dropdown-group-label">{{ group.label }}</div>
-                        {% for ex in group.exams %}
-                        <div class="dropdown-item {% if ex.id == current_exam_id %}selected{% endif %}" data-exam-id="{{ ex.id }}">{{ ex.name }}</div>
-                        {% endfor %}
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="analysis-summary-card">
-            <div>
-                <div class="label">Students who sat for the exam</div>
-                <div class="count">{{ students_who_sat }}</div>
-                <div class="sub">Out of {{ total_students }} total students</div>
-            </div>
-            <button type="button" class="analysis-downloads-btn" onclick="exportSubjectCsv()" title="Download the subject performance table as a CSV file">
-                <i class="ph ph-download-simple"></i> Download CSV
-            </button>
-        </div>
-
-        <div class="analysis-tabs">
-            <a class="analysis-tab active">Curriculum Subjects</a>
-        </div>
-
-        <div class="analysis-row">
-            <div>
-                <div class="mean-grade-box">
-                    <div style="display:flex;justify-content:space-between;">
-                        <span class="mg-label">Mean Grade</span>
-                        <span class="mg-exam">{{ exam.name }} - ({{ exam.year }} {{ exam.term }})</span>
-                    </div>
-                    <div class="mg-value">{{ overall_plv_label }}</div>
-                </div>
-
-                <div class="compare-section">
-                    <div class="compare-label">Compared with</div>
-                    {% if prev_exam %}
-                    <div class="comparison-baseline">
-                        <i class="ph ph-arrows-left-right"></i>
-                        <span><strong>{{ prev_exam.name }}</strong> · {{ prev_exam.term }} {{ prev_exam.year }}</span>
-                    </div>
-                    {% else %}
-                    <div class="comparison-baseline none">
-                        <i class="ph ph-info"></i>
-                        <span>No earlier assessment with results to compare against.</span>
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            <div class="chart-container">
-                <canvas id="streamMeanChart"></canvas>
-            </div>
-        </div>
-
-        <div class="summary-cards-container">
-            <div class="metric-card">
-                <span class="metric-title">Mean Marks</span>
-                <div class="metric-value-row">
-                    <span class="metric-number">{{ overall_mean_marks }} %</span>
-                    {% if has_prev_data %}
-                    <span class="metric-trend {% if mm_change < 0 %}trend-negative{% else %}trend-positive{% endif %}">
-                        {% if mm_change < 0 %}
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 6L6 13L10 10L14 16L18 18" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 18H18V14" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        {% else %}
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        {% endif %}
-                        {{ mm_change }}
+                <div class="ana-hero-chips">
+                    <span class="ana-chip"><i class="ph ph-chart-bar"></i> {{ exam_label }}</span>
+                    <span class="ana-chip"><i class="ph ph-users-three"></i>
+                        {{ students_who_sat }} sat · {{ students_absent }} absent · {{ total_students }} enrolled
                     </span>
-                    {% else %}
-                    <span class="metric-trend trend-neutral" title="No earlier assessment with results to compare against">— no baseline</span>
-                    {% endif %}
                 </div>
             </div>
-            <div class="metric-card">
-                <span class="metric-title">Mean Points</span>
-                <div class="metric-value-row">
-                    <span class="metric-number">{{ overall_mean_points }}</span>
-                    {% if has_prev_data %}
-                    <span class="metric-trend {% if mp_change < 0 %}trend-negative{% else %}trend-positive{% endif %}">
-                        {% if mp_change < 0 %}
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 6L6 13L10 10L14 16L18 18" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 18H18V14" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        {% else %}
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        {% endif %}
-                        {{ mp_change }}
-                    </span>
-                    {% else %}
-                    <span class="metric-trend trend-neutral" title="No earlier assessment with results to compare against">— no baseline</span>
-                    {% endif %}
+            <div class="ana-hero-actions">
+                <label class="ana-field">
+                    <span>Grade</span>
+                    <select class="ana-select" id="gradeSelect">
+                        {% for g in available_grades %}
+                        <option value="{{ g }}" {% if g == grade_name %}selected{% endif %}>{{ g }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <div class="ana-field field-wide">
+                    <span>Assessment</span>
+                    <div class="ana-dd" id="examDropdown">
+                        <button type="button" class="ana-dd-btn" id="examDropdownBtn">
+                            <span id="examDropdownLabel">{{ exam.name }}</span>
+                            <i class="ph ph-caret-down"></i>
+                        </button>
+                        <div class="ana-dd-menu" id="examDropdownMenu">
+                            {% for group in exam_groups %}
+                            <div class="ana-dd-group">{{ group.label }}</div>
+                            {% for ex in group.exams %}
+                            <div class="ana-dd-item {% if ex.id == current_exam_id %}selected{% endif %}" data-exam-id="{{ ex.id }}">{{ ex.name }}</div>
+                            {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
                 </div>
+                <button type="button" class="ana-btn ana-btn-ghost" onclick="window.print()" title="Print this analysis">
+                    <i class="ph ph-printer"></i> Print
+                </button>
+                <button type="button" class="ana-btn ana-btn-solid" onclick="exportSubjectCsv()" title="Download the subject performance table as a CSV file">
+                    <i class="ph ph-download-simple"></i> CSV
+                </button>
             </div>
+        </header>
+
+        <!-- ═══ Baseline strip ═════════════════════════════════════ -->
+        <div class="ana-baseline {% if not has_prev_data %}none{% endif %}">
+            <i class="ph ph-arrows-left-right"></i>
+            {% if has_prev_data %}
+            <span>Compared with <strong>{{ prev_exam.name }}</strong> · {{ prev_exam.term }} {{ prev_exam.year }}
+                — both sides count scored marks only (absent sitters excluded).</span>
+            {% else %}
+            <span>No earlier assessment with results to compare against — deltas appear once a baseline exists.</span>
+            {% endif %}
         </div>
 
-        <div class="subject-perf-section">
-            <h2>Subject Performance</h2>
-            <div class="table-container">
-                <table class="performance-table">
+        <!-- ═══ KPI strip ══════════════════════════════════════════ -->
+        <section class="ana-kpis" aria-label="Headline metrics">
+            <div class="ana-kpi t-green">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-chart-line-up"></i></span>
+                    <span class="ana-kpi-label">Mean marks</span>
+                </div>
+                <div class="ana-kpi-value">{{ overall_mean_marks|floatformat:2 }}<span class="unit">%</span></div>
+                <div class="ana-kpi-foot">
+                    {% if has_prev_data %}
+                    <span class="ana-trend {% if mm_change > 0 %}up{% elif mm_change < 0 %}down{% else %}flat{% endif %}">
+                        {% if mm_change > 0 %}
+                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 14L6 7L10 10L14 4L18 2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2H18V6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        {% elif mm_change < 0 %}
+                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 6L6 13L10 10L14 16L18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18H18V14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        {% endif %}
+                        {% if mm_change > 0 %}+{% endif %}{{ mm_change|floatformat:2 }}
+                    </span>
+                    <span class="lbl">vs baseline</span>
+                    {% else %}
+                    <span class="foot-main">no baseline yet</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="ana-kpi t-blue">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-medal"></i></span>
+                    <span class="ana-kpi-label">Mean points</span>
+                </div>
+                <div class="ana-kpi-value">{{ overall_mean_points|floatformat:2 }}<span class="unit">/ 4.00</span></div>
+                <div class="ana-kpi-foot">
+                    {% if has_prev_data %}
+                    <span class="ana-trend {% if mp_change > 0 %}up{% elif mp_change < 0 %}down{% else %}flat{% endif %}">
+                        {% if mp_change > 0 %}
+                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 14L6 7L10 10L14 4L18 2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2H18V6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        {% elif mp_change < 0 %}
+                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 6L6 13L10 10L14 16L18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18H18V14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        {% endif %}
+                        {% if mp_change > 0 %}+{% endif %}{{ mp_change|floatformat:2 }}
+                    </span>
+                    <span class="lbl">vs baseline</span>
+                    {% else %}
+                    <span class="foot-main">no baseline yet</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="ana-kpi t-deep">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-trophy"></i></span>
+                    <span class="ana-kpi-label">Mean grade</span>
+                </div>
+                <div class="ana-kpi-value grade">{{ mean_grade }}</div>
+                <div class="ana-kpi-foot">
+                    <span class="foot-main">{{ mean_grade_label }}</span>
+                    {% if overall_plv and overall_plv != '—' %}
+                    <span class="lbl" title="Most common grade awarded (the mode)">most common · {{ overall_plv }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="ana-kpi t-amber">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-users-three"></i></span>
+                    <span class="ana-kpi-label">Sat / absent</span>
+                </div>
+                <div class="ana-kpi-value">{{ students_who_sat }}<span class="unit">/ {{ total_students }}</span></div>
+                <div class="ana-kpi-foot">
+                    <span class="foot-main">{{ students_absent }} absent · {{ sat_rate }}% sat rate</span>
+                </div>
+            </div>
+
+            <div class="ana-kpi t-slate">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-books"></i></span>
+                    <span class="ana-kpi-label">Subjects</span>
+                </div>
+                <div class="ana-kpi-value">{{ subject_rows|length }}</div>
+                <div class="ana-kpi-foot">
+                    <span class="foot-main">assessed in this exam</span>
+                </div>
+            </div>
+
+            <div class="ana-kpi t-purple">
+                <div class="ana-kpi-top">
+                    <span class="ana-kpi-icon"><i class="ph ph-gender-nonbinary"></i></span>
+                    <span class="ana-kpi-label">Gender split</span>
+                </div>
+                <div class="ana-kpi-value">
+                    <span class="g-girls">♀ {{ total_girls }}</span>
+                    <span class="sep">·</span>
+                    <span class="g-boys">♂ {{ total_boys }}</span>
+                </div>
+                <div class="ana-kpi-foot">
+                    <span class="foot-main">of learners who sat</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ Charts: streams + grade distribution ═══════════════ -->
+        <section class="ana-grid-2">
+            <div class="ana-card">
+                <div class="ana-card-head">
+                    <div>
+                        <h2><i class="ph ph-chart-bar"></i> Stream performance</h2>
+                        <p>Non-absent mean marks per stream · hover for points &amp; sitters</p>
+                    </div>
+                    <span class="ana-pill neutral">{{ streams|length }} stream{{ streams|length|pluralize }}</span>
+                </div>
+                <div class="ana-chart">
+                    <canvas id="streamMeanChart"></canvas>
+                    <div class="ana-chart-empty" id="streamChartEmpty" style="display:none;">
+                        No stream data published for this selection yet.
+                    </div>
+                </div>
+            </div>
+
+            <div class="ana-card">
+                <div class="ana-card-head">
+                    <div>
+                        <h2><i class="ph ph-target"></i> Grade distribution</h2>
+                        <p>Where the {{ students_who_sat }} sitters landed across levels</p>
+                    </div>
+                    <span class="ana-pill">{{ total_row.entries }} candidates</span>
+                </div>
+                <div class="ana-chart">
+                    <canvas id="gradeDistChart"></canvas>
+                    <div class="ana-chart-empty" id="gradeDistEmpty" style="display:none;">
+                        No grade distribution yet — publish results for this selection first.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ Gender parity ══════════════════════════════════════ -->
+        <section class="ana-card">
+            <div class="ana-card-head">
+                <div>
+                    <h2><i class="ph ph-gender-nonbinary"></i> Gender parity</h2>
+                    <p>Headcount of sitters · exact means from scored marks only</p>
+                </div>
+                <span class="ana-pill neutral">{{ total_girls|add:total_boys }} sitters</span>
+            </div>
+            <div class="ana-gender-grid">
+                <div class="ana-g-side girls">
+                    <div class="g-head"><span class="dot"></span> Girls</div>
+                    <div class="g-count">{{ total_girls }}<small>sitters</small></div>
+                    {% if gender_stats.Female %}
+                    <div class="g-stats">
+                        <div class="g-stat">
+                            <div class="k">Mean marks</div>
+                            <div class="v">{{ gender_stats.Female.mean_marks|floatformat:1 }}%</div>
+                        </div>
+                        <div class="g-stat">
+                            <div class="k">Mean points</div>
+                            <div class="v">{{ gender_stats.Female.mean_points|floatformat:2 }}</div>
+                        </div>
+                        <div class="g-stat">
+                            <div class="k">Scored marks</div>
+                            <div class="v">{{ gender_stats.Female.marks }}</div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="g-na">Headcount only — means appear once raw marks exist for this exam.</div>
+                    {% endif %}
+                </div>
+
+                <div class="ana-gap">
+                    <div class="k">Parity gap</div>
+                    {% if gender_gap is not None %}
+                    <div class="v">{{ gender_gap|floatformat:2 }}</div>
+                    <div class="note">girls − boys, mean marks</div>
+                    {% else %}
+                    <div class="v">—</div>
+                    <div class="note">means not available yet</div>
+                    {% endif %}
+                </div>
+
+                <div class="ana-g-side boys">
+                    <div class="g-head"><span class="dot"></span> Boys</div>
+                    <div class="g-count">{{ total_boys }}<small>sitters</small></div>
+                    {% if gender_stats.Male %}
+                    <div class="g-stats">
+                        <div class="g-stat">
+                            <div class="k">Mean marks</div>
+                            <div class="v">{{ gender_stats.Male.mean_marks|floatformat:1 }}%</div>
+                        </div>
+                        <div class="g-stat">
+                            <div class="k">Mean points</div>
+                            <div class="v">{{ gender_stats.Male.mean_points|floatformat:2 }}</div>
+                        </div>
+                        <div class="g-stat">
+                            <div class="k">Scored marks</div>
+                            <div class="v">{{ gender_stats.Male.marks }}</div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="g-na">Headcount only — means appear once raw marks exist for this exam.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if gender_streams %}
+            <div class="ana-splits">
+                {% for s, g in gender_streams.items %}
+                <div class="ana-split-row">
+                    <span class="ana-split-label">{{ s }}</span>
+                    <div class="ana-split-bar" title="{{ g.girls }} girls · {{ g.boys }} boys">
+                        <span class="girls" style="width:{{ g.girls_pct }}%"></span>
+                        <span class="boys" style="width:{{ g.boys_pct }}%"></span>
+                    </div>
+                    <span class="ana-split-count"><span class="gg">♀ {{ g.girls }}</span> · <span class="bb">♂ {{ g.boys }}</span></span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ═══ Subject performance ════════════════════════════════ -->
+        <section class="ana-card">
+            <div class="ana-card-head">
+                <div>
+                    <h2><i class="ph ph-books"></i> Subject performance</h2>
+                    <p>Ranked by mean points · non-absent marks · Δ against {{ prev_exam.name|default:"the previous exam" }}</p>
+                </div>
+                <span class="ana-pill">{{ subject_rows|length }} subject{{ subject_rows|length|pluralize }}</span>
+            </div>
+            <div class="ana-table-wrap">
+                <table class="ana-table ana-subjects">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Points</th>
-                            <th>Change</th>
-                            <th>Performance Level</th>
+                            <th>#</th>
+                            <th>Subject</th>
+                            <th class="num">Mean %</th>
+                            <th class="num">Points</th>
+                            <th class="num">Δ Points</th>
+                            <th>Grade</th>
+                            <th class="num" title="Learners who sat this subject">Sat</th>
+                            <th>Level distribution</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in subject_rows %}
                         <tr>
-                            <td class="subject-name" style="{% if forloop.counter|divisibleby:2 %}background:#f1f5f9;{% endif %}">{{ row.name }}</td>
-                            <td style="{% if forloop.counter|divisibleby:2 %}background:#f1f5f9;{% endif %}">{{ row.points }}</td>
-                            <td style="{% if forloop.counter|divisibleby:2 %}background:#f1f5f9;{% endif %}">
+                            <td class="rank">{{ forloop.counter }}</td>
+                            <td class="subj">{{ row.name }}</td>
+                            <td class="num">
+                                <div class="ana-mean-cell">
+                                    <span class="val">{{ row.mean_marks|floatformat:2 }}%</span>
+                                    <span class="ana-track"><span style="width:{{ row.mean_marks|floatformat:0 }}%"></span></span>
+                                </div>
+                            </td>
+                            <td class="num strong">{{ row.points|floatformat:2 }}</td>
+                            <td class="num">
                                 {% if row.change is None %}
-                                <span class="trend trend-neutral">—</span>
+                                <span class="ana-delta flat" title="No baseline for this subject">—</span>
                                 {% elif row.change > 0 %}
-                                <span class="trend trend-positive">
-                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M2 14L6 7L10 10L14 4L18 2" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M14 2H18V6" stroke="#4CAF50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </svg>
-                                    {{ row.change }}
-                                </span>
+                                <span class="ana-delta up">+{{ row.change|floatformat:2 }}</span>
                                 {% elif row.change < 0 %}
-                                <span class="trend trend-negative">
-                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M2 6L6 13L10 10L14 16L18 18" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path d="M14 18H18V14" stroke="#ea4335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </svg>
-                                    {{ row.change }}
-                                </span>
+                                <span class="ana-delta down">{{ row.change|floatformat:2 }}</span>
                                 {% else %}
-                                <span class="trend trend-neutral">→ {{ row.change }}</span>
+                                <span class="ana-delta flat">0.00</span>
                                 {% endif %}
                             </td>
-                            <td style="{% if forloop.counter|divisibleby:2 %}background:#f1f5f9;{% endif %}">{{ row.performance_level_label }}</td>
+                            <td><span class="lvl-badge lvl-{{ row.performance_level }}" title="{{ row.performance_level_label }}">{{ row.performance_level }}</span></td>
+                            <td class="num">{{ row.n }}</td>
+                            <td>
+                                <div class="ana-dist {% if not row.dist %}s-empty{% endif %}" title="Level spread across sitters">
+                                    {% for lvl, cnt in row.dist.items %}
+                                    {% if cnt %}<span class="s-{{ lvl }}" style="flex:{{ cnt }}" title="{{ lvl }}: {{ cnt }}"></span>{% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="4" style="text-align:center;color:#6b7280;padding:24px 16px;background:transparent;">
+                            <td colspan="8" class="bd-empty">
                                 No subject results yet for this assessment — they appear once marks are submitted and published.
                             </td>
                         </tr>
@@ -700,58 +1299,144 @@
                     </tbody>
                 </table>
             </div>
-        </div>
-
-        <div class="perf-over-time">
-            <h2>Performance over time</h2>
-            <canvas id="perfTimeChart"></canvas>
-            <div class="chart-empty" id="perfTimeEmpty" style="display:none;padding:24px 16px;text-align:center;font-size:13px;color:#6b7280;">
-                Not enough published assessments yet to plot a trend for this grade.
-            </div>
-        </div>
-
-        <div class="grade-breakdown">
-            <h2>Grade breakdown</h2>
-            <select class="grade-breakdown-select" id="breakdownSelect" onchange="handleBreakdownChange(this.value)">
-                <option value="overall">Overall</option>
-                {% for subj in subject_names %}
-                <option value="{{ subj }}">{{ subj }}</option>
+            <div class="ana-legend" aria-hidden="true">
+                {% for lvl in ordered_levels %}
+                <span class="lg"><i class="s-{{ lvl }}"></i> {{ lvl }}</span>
                 {% endfor %}
-            </select>
-            <div class="breakdown-table-wrap">
-                <table class="breakdown-table" id="breakdownTable">
+            </div>
+        </section>
+
+        <!-- ═══ Performance over time ══════════════════════════════ -->
+        <section class="ana-card">
+            <div class="ana-card-head">
+                <div>
+                    <h2><i class="ph ph-chart-line-up"></i> Performance over time</h2>
+                    <p>Mean points per stream across this grade's published assessments</p>
+                </div>
+            </div>
+            <div class="ana-chart" style="height:330px;">
+                <canvas id="perfTimeChart"></canvas>
+                <div class="ana-chart-empty" id="perfTimeEmpty" style="display:none;">
+                    Not enough published assessments yet to plot a trend for this grade.
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ Grade breakdown ════════════════════════════════════ -->
+        <section class="ana-card">
+            <div class="ana-card-head">
+                <div>
+                    <h2><i class="ph ph-chart-bar"></i> Grade breakdown</h2>
+                    <p id="bdSubtitle">Overall — every subject combined, per stream</p>
+                </div>
+                <div class="ana-select-wrap">
+                    <select id="breakdownSelect" onchange="handleBreakdownChange(this.value)" aria-label="Choose overall or a single subject">
+                        <option value="overall">Overall (all subjects)</option>
+                        {% for subj in subject_names %}
+                        <option value="{{ subj }}">{{ subj }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="ana-table-wrap">
+                <table class="ana-table breakdown-table" id="breakdownTable">
                     <thead>
                         <tr>
                             <th>Form</th>
                             {% for lvl in ordered_levels %}
-                            <th>{{ lvl }}</th>
+                            <th title="{{ lvl }}">{{ lvl }}</th>
                             {% endfor %}
-                            <th>Entries</th>
-                            <th>Mean Marks</th>
-                            <th>MM Dev</th>
-                            <th>Mean Points</th>
-                            <th>MP Dev</th>
-                            <th>Performance Level</th>
+                            <th class="num" title="Learners who sat">Sat</th>
+                            <th class="num">Mean %</th>
+                            <th class="num">Δ %</th>
+                            <th class="num">Points</th>
+                            <th class="num">Δ pts</th>
+                            <th>Grade</th>
                         </tr>
                     </thead>
                     <tbody id="breakdownBody"></tbody>
                 </table>
             </div>
-        </div>
+            <div class="ana-legend" aria-hidden="true">
+                {% for lvl in ordered_levels %}
+                <span class="lg"><i class="s-{{ lvl }}"></i> {{ lvl }}</span>
+                {% endfor %}
+            </div>
+        </section>
 
     </div>
 </div>
 
 <script>
+/* ════════════════════════════════════════════════════════════════
+   Exam analysis — premium edition
+   Breakdown renderer · CSV export · charts · selector wiring
+   ════════════════════════════════════════════════════════════════ */
 var _bdData = {};
+
+/* Level palette shared by the distribution chart, bars and badges. */
+var ANA_LEVEL_COLORS = {
+    EE1: '#1b5e20', EE2: '#2e7d32', ME1: '#4CAF50', ME2: '#43A047',
+    AE1: '#f59e0b', AE2: '#fb923c', BE1: '#f43f5e', BE2: '#e11d48',
+    EE: '#2e7d32', ME: '#4CAF50', AE: '#f59e0b', BE: '#f43f5e'
+};
+function anaLevelColor(lvl) { return ANA_LEVEL_COLORS[lvl] || '#94a3b8'; }
+function anaNum(v, dp) {
+    var n = Number(v);
+    return isNaN(n) ? (0).toFixed(dp) : n.toFixed(dp === undefined ? 2 : dp);
+}
+function anaSigned(v) {
+    var n = Number(v) || 0;
+    return (n > 0 ? '+' : '') + n.toFixed(2);
+}
+function anaDeltaChip(v, dp) {
+    var n = Number(v) || 0;
+    var cls = n > 0 ? 'up' : (n < 0 ? 'down' : 'flat');
+    return '<span class="ana-delta ' + cls + '">' + anaSigned(n) + '</span>';
+}
+
+/* Value labels drawn on top of / beside bars (dataset carries its fmt). */
+var anaValueLabels = {
+    id: 'anaValueLabels',
+    afterDatasetsDraw: function(chart) {
+        var horiz = chart.options.indexAxis === 'y';
+        var ctx = chart.ctx;
+        chart.data.datasets.forEach(function(ds) {
+            var fmt = ds.anaFmt || function(v) { return String(v); };
+            var meta = chart.getDatasetMeta(chart.data.datasets.indexOf(ds));
+            if (meta.hidden) return;
+            meta.data.forEach(function(bar, i) {
+                var v = ds.data[i];
+                if (v === null || v === undefined) return;
+                ctx.save();
+                ctx.font = '700 11px Inter, Segoe UI, sans-serif';
+                ctx.fillStyle = '#475569';
+                if (horiz) {
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(fmt(v), bar.x + 7, bar.y);
+                } else {
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(fmt(v), bar.x, bar.y - 7);
+                }
+                ctx.restore();
+            });
+        });
+    }
+};
+
 function handleBreakdownChange(val) {
     var tbody = document.getElementById('breakdownBody');
     if (!tbody) return;
     if (!_bdData.gradeBreakdown) return;
+    var subtitle = document.getElementById('bdSubtitle');
     if (val === 'overall') {
         _renderBD({rows: _bdData.gradeBreakdown, total: _bdData.totalRow}, tbody);
+        if (subtitle) subtitle.textContent = 'Overall — every subject combined, per stream';
     } else if (_bdData.subjectBreakdowns[val]) {
         _renderBD(_bdData.subjectBreakdowns[val], tbody);
+        if (subtitle) subtitle.textContent = 'Subject view — ' + val + ' broken down per stream';
     }
 }
 
@@ -759,53 +1444,69 @@ function handleBreakdownChange(val) {
 function _bdColCount() {
     return 1 + ((_bdData.orderedLevels || []).length) + 6;
 }
+
+function _bdBadge(lvl) {
+    if (!lvl || lvl === '-' || lvl === '—') return '<span class="lvl-badge">—</span>';
+    var labels = _bdData.plvLabels || {};
+    var full = labels[lvl] || lvl;
+    return '<span class="lvl-badge lvl-' + lvl + '" title="' + full + '">' + lvl + '</span>';
+}
+
+function _bdCountCell(v) {
+    var n = Number(v) || 0;
+    return n ? '<td class="num strong">' + n + '</td>' : '<td class="num zero">·</td>';
+}
+
 function _renderBD(data, tbody) {
     var levels = _bdData.orderedLevels || [];
-    var labels = _bdData.plvLabels || {};
 
     if (!data.rows || !data.rows.length) {
-        tbody.innerHTML = '<tr><td colspan="' + _bdColCount() + '" '
-            + 'style="text-align:center;color:#6b7280;padding:24px 16px;background:transparent;">'
+        tbody.innerHTML = '<tr><td colspan="' + _bdColCount() + '" class="bd-empty">'
             + 'No breakdown available yet — publish results for this selection first.</td></tr>';
         return;
     }
 
     var html = '';
-    data.rows.forEach(function(row, idx) {
-        var bg = (idx % 2 === 1) ? ' style="background:#f1f5f9;"' : '';
-        html += '<tr' + bg + '>';
+    data.rows.forEach(function(row) {
+        html += '<tr>';
         html += '<td>' + row.form + '</td>';
         levels.forEach(function(lvl) {
-            html += '<td>' + (row[lvl] !== undefined ? row[lvl] : 0) + '</td>';
+            html += _bdCountCell(row[lvl]);
         });
-        html += '<td>' + (row.entries || 0) + '</td>';
-        html += '<td>' + (row.mean_marks || 0) + '</td>';
-        html += '<td>' + (row.mm_dev || 0) + '</td>';
-        html += '<td>' + (row.mean_points || 0) + '</td>';
-        html += '<td>' + (row.mp_dev || 0) + '</td>';
-        html += '<td class="perf-level">' + (labels[row.performance_level] || row.performance_level || '') + '</td>';
+        html += '<td class="num">' + (Number(row.entries) || 0) + '</td>';
+        html += '<td class="num strong">' + anaNum(row.mean_marks, 2) + '</td>';
+        html += '<td class="num">' + deltaCell(row.mm_dev) + '</td>';
+        html += '<td class="num strong">' + anaNum(row.mean_points, 2) + '</td>';
+        html += '<td class="num">' + deltaCell(row.mp_dev) + '</td>';
+        html += '<td class="lvl-cell">' + _bdBadge(row.performance_level) + '</td>';
         html += '</tr>';
     });
+
     var t = data.total || {};
     html += '<tr class="total-row">';
     html += '<td>' + (t.form || 'Total') + '</td>';
     levels.forEach(function(lvl) {
-        html += '<td>' + (t[lvl] !== undefined ? t[lvl] : 0) + '</td>';
+        html += _bdCountCell(t[lvl]);
     });
-    html += '<td>' + (t.entries || 0) + '</td>';
-    html += '<td>' + (t.mean_marks || 0) + '</td>';
-    html += '<td>' + (t.mm_dev || 0) + '</td>';
-    html += '<td>' + (t.mean_points || 0) + '</td>';
-    html += '<td>' + (t.mp_dev || 0) + '</td>';
-    html += '<td class="perf-level">' + (labels[t.performance_level] || t.performance_level || '') + '</td>';
+    html += '<td class="num">' + (Number(t.entries) || 0) + '</td>';
+    html += '<td class="num">' + anaNum(t.mean_marks, 2) + '</td>';
+    html += '<td class="num">' + deltaCell(0) + '</td>';
+    html += '<td class="num">' + anaNum(t.mean_points, 2) + '</td>';
+    html += '<td class="num">' + deltaCell(0) + '</td>';
+    html += '<td class="lvl-cell">' + _bdBadge(t.performance_level) + '</td>';
     html += '</tr>';
     tbody.innerHTML = html;
 }
 
-/* Export the Subject Performance table as a CSV file (the old "Downloads"
-   button had no menu and did nothing when clicked). */
+function deltaCell(v) {
+    var n = Number(v) || 0;
+    if (!n) return '<span class="ana-delta flat">—</span>';
+    return anaDeltaChip(n);
+}
+
+/* Export the Subject Performance table as a CSV file. */
 function exportSubjectCsv() {
-    var table = document.querySelector('.performance-table');
+    var table = document.querySelector('.ana-subjects');
     if (!table) return;
     var rows = [];
     Array.prototype.forEach.call(table.querySelectorAll('tr'), function(tr) {
@@ -834,12 +1535,13 @@ function exportSubjectCsv() {
         link.remove();
     }, 0);
 }
+
 document.addEventListener('DOMContentLoaded', function() {
     var gradeName = "{{ grade_name|escapejs }}";
     var streams = {{ streams_json|safe }};
     var streamStats = {{ stream_stats_json|safe }};
 
-    // Custom exam dropdown toggle
+    /* ── Assessment dropdown ─────────────────────────────────────── */
     var examDropdownBtn = document.getElementById('examDropdownBtn');
     var examDropdownMenu = document.getElementById('examDropdownMenu');
     if (examDropdownBtn && examDropdownMenu) {
@@ -847,15 +1549,12 @@ document.addEventListener('DOMContentLoaded', function() {
             e.stopPropagation();
             examDropdownMenu.classList.toggle('open');
         });
-
-        // Close dropdown when clicking outside
         document.addEventListener('click', function() {
             examDropdownMenu.classList.remove('open');
         });
-
         // Handle item selection — carry the SELECTED grade, not the server's
         // auto-detected one, so switching grade then exam stays coherent.
-        var items = examDropdownMenu.querySelectorAll('.dropdown-item');
+        var items = examDropdownMenu.querySelectorAll('.ana-dd-item');
         items.forEach(function(item) {
             item.addEventListener('click', function() {
                 var examId = this.getAttribute('data-exam-id');
@@ -869,8 +1568,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Grade switch: reload with only the class so the server picks that
-    // grade's LATEST PUBLISHED exam (was an empty TODO placeholder).
+    /* ── Grade switch: reload with only the class so the server picks
+          that grade's LATEST PUBLISHED exam ───────────────────────── */
     var gradeSelect = document.getElementById('gradeSelect');
     if (gradeSelect) {
         gradeSelect.addEventListener('change', function() {
@@ -879,107 +1578,166 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Stream Mean Chart
-    var smLabels = streams.map(function(s) { return gradeName + ' ' + s; });
-    var smData = streams.map(function(s) { return streamStats[s] ? streamStats[s].mean_points : 0; });
+    /* ── Stream performance (bar) ────────────────────────────────── */
     var smCtx = document.getElementById('streamMeanChart');
-    if (smCtx) {
+    var smEmpty = document.getElementById('streamChartEmpty');
+    if (smCtx && streams.length) {
+        var smLabels = streams.map(function(s) { return gradeName + ' ' + s; });
+        var smMarks = streams.map(function(s) { return streamStats[s] ? Number(streamStats[s].mean_marks) || 0 : 0; });
+        var smPts = streams.map(function(s) { return streamStats[s] ? Number(streamStats[s].mean_points) || 0 : 0; });
+        var smSat = streams.map(function(s) { return streamStats[s] ? (streamStats[s].entries || 0) : 0; });
+        var smGrad = smCtx.getContext('2d').createLinearGradient(0, 0, 0, 300);
+        smGrad.addColorStop(0, 'rgba(76, 175, 80, 0.95)');
+        smGrad.addColorStop(1, 'rgba(76, 175, 80, 0.55)');
         new Chart(smCtx.getContext('2d'), {
-            type: 'line',
+            type: 'bar',
+            plugins: [anaValueLabels],
             data: {
                 labels: smLabels,
                 datasets: [{
-                    label: 'Stream Mean',
-                    data: smData,
-                    fill: false,
-                    borderColor: '#4CAF50',
-                    borderWidth: 2.5,
-                    tension: 0,
-                    pointBackgroundColor: '#4CAF50',
-                    pointBorderColor: '#43A047',
-                    pointBorderWidth: 2,
-                    pointRadius: 5,
-                    pointHoverRadius: 7
+                    label: 'Mean marks %',
+                    data: smMarks,
+                    backgroundColor: smGrad,
+                    hoverBackgroundColor: '#43A047',
+                    borderRadius: 10,
+                    borderSkipped: false,
+                    maxBarThickness: 64,
+                    anaFmt: function(v) { return Number(v).toFixed(1) + '%'; }
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 devicePixelRatio: window.devicePixelRatio || 2,
-                layout: { padding: { top: 10, bottom: 10, left: 10, right: 10 } },
-                interaction: {
-                    mode: 'nearest',
-                    intersect: true,
-                    axis: 'xy'
-                },
+                layout: { padding: { top: 18, right: 10, left: 4, bottom: 4 } },
                 plugins: {
-                    legend: {
-                        display: true,
-                        position: 'top',
-                        align: 'end',
-                        labels: {
-                            usePointStyle: true,
-                            boxWidth: 8
-                        }
-                    },
+                    legend: { display: false },
                     tooltip: {
-                        enabled: true,
                         backgroundColor: '#ffffff',
                         titleColor: '#1f2937',
                         bodyColor: '#4b5563',
                         borderColor: '#e5e7eb',
                         borderWidth: 1,
                         padding: 12,
-                        cornerRadius: 6,
-                        caretSize: 7,
-                        caretPadding: 6,
-                        displayColors: true,
-                        usePointStyle: true,
-                        boxWidth: 6,
-                        boxHeight: 6,
-                        boxPadding: 4,
+                        cornerRadius: 8,
+                        displayColors: false,
                         callbacks: {
-                            title: function(context) {
-                                return context[0].label;
-                            },
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                            title: function(ctx) { return ctx[0].label; },
+                            label: function(ctx) {
+                                var i = ctx.dataIndex;
+                                return [
+                                    'Mean marks: ' + (Number(ctx.parsed.y) || 0).toFixed(2) + '%',
+                                    'Mean points: ' + (smPts[i] || 0).toFixed(2) + ' / 4.00',
+                                    'Sitters: ' + (smSat[i] || 0)
+                                ];
                             }
                         }
                     }
                 },
                 scales: {
                     x: {
-                        offset: true,
-                        grid: { display: true, color: '#f3f4f6', drawTicks: false },
-                        border: { color: '#111827', width: 2 },
-                        ticks: {
-                            color: '#374151',
-                            maxRotation: 0,
-                            padding: 12,
-                            font: { size: 11, weight: '600' }
-                        }
+                        grid: { display: false },
+                        border: { color: '#e2e8f0', width: 1.5 },
+                        ticks: { color: '#334155', font: { size: 11.5, weight: '600' }, maxRotation: 0 }
                     },
                     y: {
-                        beginAtZero: false,
-                        grace: '10%',
-                        grid: { display: true, color: '#f3f4f6' },
+                        beginAtZero: true,
+                        grace: '14%',
+                        grid: { color: '#f1f5f9', drawTicks: false },
                         border: { display: false },
                         ticks: {
-                            color: '#9ca3af',
-                            padding: 12,
+                            color: '#94a3b8',
                             font: { size: 11 },
-                            callback: function(value) {
-                                return value.toFixed(1);
-                            }
+                            padding: 8,
+                            callback: function(v) { return v + '%'; }
                         }
                     }
                 }
             }
         });
+    } else if (smCtx) {
+        smCtx.style.display = 'none';
+        if (smEmpty) smEmpty.style.display = 'flex';
     }
 
-    // Performance over time chart
+    /* ── Grade distribution (horizontal bars) ────────────────────── */
+    var gdCtx = document.getElementById('gradeDistChart');
+    var gdEmpty = document.getElementById('gradeDistEmpty');
+    var anaLevels = [{% for lvl in ordered_levels %}'{{ lvl }}'{% if not forloop.last %},{% endif %}{% endfor %}];
+    var anaTotal = {{ total_row_json|safe }};
+    var gdHasData = anaLevels.some(function(l) { return (anaTotal[l] || 0) > 0; });
+    if (gdCtx && gdHasData) {
+        var gdData = anaLevels.map(function(l) { return anaTotal[l] || 0; });
+        var gdSitters = anaTotal.entries || 0;
+        new Chart(gdCtx.getContext('2d'), {
+            type: 'bar',
+            plugins: [anaValueLabels],
+            data: {
+                labels: anaLevels,
+                datasets: [{
+                    data: gdData,
+                    backgroundColor: anaLevels.map(anaLevelColor),
+                    hoverBackgroundColor: anaLevels.map(anaLevelColor),
+                    borderRadius: 7,
+                    borderSkipped: false,
+                    maxBarThickness: 22,
+                    anaFmt: function(v) { return v ? String(v) : ''; }
+                }]
+            },
+            options: {
+                // Horizontal bars: indexAxis must live INSIDE options —
+                // at the config root Chart.js silently ignores it.
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                devicePixelRatio: window.devicePixelRatio || 2,
+                layout: { padding: { top: 6, right: 34, bottom: 2, left: 2 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#ffffff',
+                        titleColor: '#1f2937',
+                        bodyColor: '#4b5563',
+                        borderColor: '#e5e7eb',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        callbacks: {
+                            title: function(ctx) {
+                                var lvl = ctx[0].label;
+                                return lvl + ' — ' + ((_bdData.plvLabels || {})[lvl] || '');
+                            },
+                            label: function(ctx) {
+                                var n = Number(ctx.parsed.x) || 0;
+                                var pct = gdSitters ? ((100 * n) / gdSitters).toFixed(1) : '0.0';
+                                return n + ' sitter' + (n === 1 ? '' : 's') + ' (' + pct + '%)';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grace: '8%',
+                        grid: { color: '#f1f5f9', drawTicks: false },
+                        border: { display: false },
+                        ticks: { color: '#94a3b8', font: { size: 11 }, precision: 0, padding: 6 }
+                    },
+                    y: {
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: { color: '#334155', font: { size: 11.5, weight: '700' }, crossAlign: 'far' }
+                    }
+                }
+            }
+        });
+    } else if (gdCtx) {
+        gdCtx.style.display = 'none';
+        if (gdEmpty) gdEmpty.style.display = 'flex';
+    }
+
+    /* ── Performance over time (line) ────────────────────────────── */
     var potLabels = {{ pot_labels_json|safe }};
     var potStreamsData = {{ pot_streams_data_json|safe }};
     var ptCtx = document.getElementById('perfTimeChart');
@@ -992,18 +1750,18 @@ document.addEventListener('DOMContentLoaded', function() {
             return {
                 label: gradeName + ' ' + s,
                 data: potStreamsData[s] || [],
-                fill: false,
+                fill: streams.length === 1,
+                backgroundColor: streams.length === 1 ? 'rgba(76, 175, 80, 0.10)' : 'transparent',
                 borderColor: color,
-                backgroundColor: color,
                 borderWidth: 2.5,
-                tension: 0.1,
-                pointRadius: 5,
+                tension: 0.35,
+                pointRadius: 4.5,
                 pointBackgroundColor: color,
                 pointBorderColor: '#ffffff',
                 pointBorderWidth: 2,
                 pointHoverRadius: 7,
-                pointHoverBackgroundColor: color + '33',
-                pointHoverBorderColor: color,
+                pointHoverBackgroundColor: color,
+                pointHoverBorderColor: '#ffffff',
                 pointHoverBorderWidth: 3
             };
         });
@@ -1011,7 +1769,7 @@ document.addEventListener('DOMContentLoaded', function() {
             type: 'line',
             data: {
                 labels: potLabels.map(function(l) {
-                    var short = l.replace('Grade ', 'G').replace('Grade ', 'G');
+                    var short = l.replace('Grade ', 'G');
                     short = short.replace('End of Term Assessment', 'End Term');
                     short = short.replace('Mid Term Assessment', 'Mid Term');
                     short = short.replace('Opener Assessment', 'Opener');
@@ -1024,46 +1782,37 @@ document.addEventListener('DOMContentLoaded', function() {
                 responsive: true,
                 maintainAspectRatio: false,
                 devicePixelRatio: window.devicePixelRatio || 2,
-                layout: { padding: { top: 10, bottom: 10, left: 10, right: 10 } },
-                interaction: {
-                    mode: 'nearest',
-                    intersect: true,
-                    axis: 'xy'
-                },
+                layout: { padding: { top: 10, right: 8, left: 4, bottom: 4 } },
+                interaction: { mode: 'nearest', intersect: true, axis: 'xy' },
                 plugins: {
                     legend: {
                         position: 'bottom',
                         labels: {
                             usePointStyle: true,
-                            boxWidth: 6,
-                            boxHeight: 6,
-                            padding: 25,
-                            font: { family: 'sans-serif', size: 12, weight: '500' },
-                            color: '#4b5563'
+                            boxWidth: 7,
+                            boxHeight: 7,
+                            padding: 18,
+                            font: { size: 11.5, weight: '600' },
+                            color: '#475569'
                         }
                     },
                     tooltip: {
-                        enabled: true,
                         backgroundColor: '#ffffff',
                         titleColor: '#1f2937',
                         bodyColor: '#4b5563',
                         borderColor: '#e5e7eb',
                         borderWidth: 1,
                         padding: 12,
-                        cornerRadius: 6,
-                        caretSize: 7,
-                        caretPadding: 6,
+                        cornerRadius: 8,
                         displayColors: true,
                         usePointStyle: true,
                         boxWidth: 6,
                         boxHeight: 6,
                         boxPadding: 4,
                         callbacks: {
-                            title: function(context) {
-                                return context[0].label;
-                            },
-                            label: function(context) {
-                                return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                            title: function(ctx) { return ctx[0].label; },
+                            label: function(ctx) {
+                                return ctx.dataset.label + ': ' + (Number(ctx.parsed.y) || 0).toFixed(2) + ' pts';
                             }
                         }
                     }
@@ -1071,29 +1820,29 @@ document.addEventListener('DOMContentLoaded', function() {
                 scales: {
                     x: {
                         offset: true,
-                        grid: { display: true, color: '#f3f4f6', drawTicks: false },
-                        border: { color: '#111827', width: 1.5 },
+                        grid: { display: false },
+                        border: { color: '#e2e8f0', width: 1.5 },
                         ticks: {
-                            color: '#4b5563',
-                            maxRotation: 45,
-                            minRotation: 30,
-                            padding: 12,
-                            font: { size: 11, weight: '500' }
+                            color: '#475569',
+                            maxRotation: 40,
+                            minRotation: 0,
+                            font: { size: 11, weight: '600' },
+                            autoSkipPadding: 14
                         }
                     },
                     y: {
                         beginAtZero: false,
                         grace: '10%',
+                        grid: { color: '#f1f5f9', drawTicks: false },
+                        border: { display: false },
                         ticks: {
-                            color: '#9ca3af',
-                            padding: 12,
+                            color: '#94a3b8',
                             font: { size: 11 },
-                            callback: function(value) {
-                                return value.toFixed(1);
-                            }
-                        },
-                        grid: { color: '#f3f4f6', drawTicks: false },
-                        border: { display: false }
+                            padding: 8,
+                            // 2 dp: a 1-dp scale duplicated ticks on narrow
+                            // ranges (2.3, 2.3, 2.4 …).
+                            callback: function(value) { return Number(value).toFixed(2); }
+                        }
                     }
                 }
             }
@@ -1102,19 +1851,15 @@ document.addEventListener('DOMContentLoaded', function() {
         // Nothing to plot yet — hide the blank canvas and say why instead
         // of leaving an empty chart frame on the page.
         ptCtx.style.display = 'none';
-        if (potEmpty) potEmpty.style.display = 'block';
+        if (potEmpty) potEmpty.style.display = 'flex';
     }
 
-    var gradeBreakdown = {{ grade_breakdown_json|safe }};
-    var totalRow = {{ total_row_json|safe }};
-    var subjectBreakdowns = {{ subject_breakdowns_json|safe }};
-    var orderedLevels = [{% for lvl in ordered_levels %}'{{ lvl }}'{% if not forloop.last %},{% endif %}{% endfor %}];
-    var plvLabels = {{ plv_labels_json|safe }};
-    _bdData.gradeBreakdown = gradeBreakdown;
-    _bdData.totalRow = totalRow;
-    _bdData.subjectBreakdowns = subjectBreakdowns;
-    _bdData.orderedLevels = orderedLevels;
-    _bdData.plvLabels = plvLabels;
+    /* ── Breakdown data + first paint ────────────────────────────── */
+    _bdData.gradeBreakdown = {{ grade_breakdown_json|safe }};
+    _bdData.totalRow = {{ total_row_json|safe }};
+    _bdData.subjectBreakdowns = {{ subject_breakdowns_json|safe }};
+    _bdData.orderedLevels = anaLevels;
+    _bdData.plvLabels = {{ plv_labels_json|safe }};
 
     handleBreakdownChange('overall');
 });

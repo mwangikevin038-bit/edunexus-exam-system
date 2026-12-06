@@ -1052,9 +1052,9 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
             class_name="Grade 8", stream="Main", gender="Male",
         )
 
-        def card(sid, name, stream, total_marks, total_points, plv):
+        def card(sid, name, stream, gender, total_marks, total_points, plv):
             return {str(sid): {
-                "student_id": sid, "name": name, "gender": "Male",
+                "student_id": sid, "name": name, "gender": gender,
                 "stream": stream, "stream_rank": 1, "grade_rank": 1,
                 "admission_no": "SAT-%d" % sid,
                 "total_marks": total_marks, "total_points": total_points,
@@ -1063,12 +1063,12 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
             }}
 
         cls.blue_cards = {
-            **card(cls.g7[1].pk, "Sat Learner 1", "Blue", 80, 8, "BE1"),
-            **card(cls.g7[2].pk, "Sat Learner 2", "Blue", 40, 4, "ME2"),
+            **card(cls.g7[1].pk, "Sat Learner 1", "Blue", "Male", 80, 8, "BE1"),
+            **card(cls.g7[2].pk, "Sat Learner 2", "Blue", "Female", 40, 4, "ME2"),
         }
         cls.yellow_cards = {
-            **card(cls.g7[3].pk, "Sat Learner 3", "Yellow", 160, 16, "BE1"),
-            **card(cls.g7[4].pk, "Sat Learner 4", "Yellow", 64, 6, "AE1"),
+            **card(cls.g7[3].pk, "Sat Learner 3", "Yellow", "Male", 160, 16, "BE1"),
+            **card(cls.g7[4].pk, "Sat Learner 4", "Yellow", "Female", 64, 6, "AE1"),
         }
         blue_sheet = {
             "121": {"student_count": 2, "total_score": 60, "mean_score": 30.0,
@@ -1130,11 +1130,14 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
 
     def test_kpis_are_per_subject_and_within_scale(self):
         resp = self._page()
-        # Totals sum across 4 students x 4 subjects = 16 subject entries;
-        # per-subject means: 344/16 = 21.5 % and 34/16 = 2.125 points.
-        # The old code divided by students, inflating both past scale.
-        self.assertEqual(resp.context["overall_mean_marks"], 21.5)
-        self.assertEqual(resp.context["overall_mean_points"], 2.125)
+        # KPIs come from the broadsheet's Σscore/Σstudents — the same
+        # non-absent denominator the Overview cards and raw Mark rows
+        # use: (60+20)/4 = 20.0 % and (3.0*2+1.0*2)/4 = 2.0 points.
+        # The old report-card route divided totals (which pool absent
+        # zeros) by slot count and read 21.5/2.125 here, 20.2/2.3396 on
+        # live data — both wrong against the marks themselves.
+        self.assertEqual(resp.context["overall_mean_marks"], 20.0)
+        self.assertEqual(resp.context["overall_mean_points"], 2.0)
         self.assertLessEqual(resp.context["overall_mean_marks"], 100)
         self.assertLess(resp.context["overall_mean_points"], 4 * 4)
         self.assertEqual(resp.context["mm_change"], 0)  # no previous exam
@@ -1148,18 +1151,21 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
         blue, yellow = rows["Grade 7 Blue"], rows["Grade 7 Yellow"]
         self.assertEqual(sum(blue[l] for l in levels), 2)
         self.assertEqual(sum(yellow[l] for l in levels), 2)
-        self.assertEqual(blue["mean_marks"], 15.0)
-        self.assertEqual(yellow["mean_marks"], 28.0)
-        self.assertEqual(blue["mean_points"], 1.5)
-        self.assertEqual(yellow["mean_points"], 2.75)
-        self.assertEqual(blue["mm_dev"], -6.5)
-        self.assertEqual(yellow["mm_dev"], 6.5)
+        # Stream means come from each stream's OWN broadsheet rows
+        # (Blue 60/2, Yellow 20/2) — report-card totals, which pool
+        # absent zeros, used to read 15.0/28.0 here.
+        self.assertEqual(blue["mean_marks"], 30.0)
+        self.assertEqual(yellow["mean_marks"], 10.0)
+        self.assertEqual(blue["mean_points"], 3.0)
+        self.assertEqual(yellow["mean_points"], 1.0)
+        self.assertEqual(blue["mm_dev"], 10.0)
+        self.assertEqual(yellow["mm_dev"], -10.0)
         self.assertNotEqual(blue["mp_dev"], 0)
         for r in (blue, yellow):
             self.assertIn(r["performance_level"], levels)
         total = resp.context["total_row"]
         self.assertEqual(total["entries"], 4)
-        self.assertEqual(total["mean_marks"], 21.5)
+        self.assertEqual(total["mean_marks"], 20.0)
         self.assertEqual(total["performance_level"], "BE1")
         self.assertEqual(sum(total[l] for l in levels), 4)
 
@@ -1184,6 +1190,125 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
         self.assertEqual(total["BE1"], 2)
         self.assertEqual(total["mean_marks"], 20.0)  # (60+20)/4
         self.assertEqual(total["mean_points"], 2.0)  # (3*2+1*2)/4
+
+    def test_fully_absent_learner_is_absent_not_a_sitter(self):
+        """A learner with no scored subject gets a snapshot row (overall_plv
+        '-') but must never count as a sitter, a distribution entry, a
+        gender headcount or a KPI denominator."""
+        absent = Student.objects.create(
+            school=self.school, name="Absent Learner", admission_no="ABS-1",
+            guardian=self.guardian, school_section="JSS",
+            class_name="Grade 7", stream="Blue", gender="Female",
+        )
+        snap = ExamResultSnapshot.all_objects.get(
+            school=self.school, exam_name="KNEC ASSESSMENT",
+            term="Term 3", year=2026, class_name="Grade 7", stream="Blue",
+        )
+        snap.report_card_data = {
+            **snap.report_card_data,
+            str(absent.pk): {
+                "student_id": absent.pk, "name": "Absent Learner",
+                "gender": "Female", "stream": "Blue", "stream_rank": 3,
+                "grade_rank": 103, "admission_no": "ABS-1",
+                "total_marks": 0, "total_points": 0, "subject_count": 4,
+                "overall_plv": "-", "marks": {}, "mean_points": 0.0,
+            },
+        }
+        snap.save()
+
+        resp = self._page()
+        # enrolled = sat + absent, exactly as the Overview cards reconcile.
+        self.assertEqual(resp.context["total_students"], 5)
+        self.assertEqual(resp.context["students_who_sat"], 4)
+        self.assertEqual(resp.context["students_absent"], 1)
+        self.assertEqual(resp.context["sat_rate"], 80)
+
+        # The '-' row never enters the grade distribution …
+        total = resp.context["total_row"]
+        levels = resp.context["ordered_levels"]
+        self.assertEqual(total["entries"], 4)
+        self.assertEqual(sum(total[l] for l in levels), 4)
+        # … nor the KPI means (broadsheet denominator untouched) …
+        self.assertEqual(resp.context["overall_mean_marks"], 20.0)
+        self.assertEqual(resp.context["overall_mean_points"], 2.0)
+        # … nor the stream headcount …
+        rows = {r["form"]: r for r in resp.context["grade_breakdown"]}
+        self.assertEqual(rows["Grade 7 Blue"]["entries"], 2)
+        self.assertEqual(resp.context["stream_stats"]["Blue"]["entries"], 2)
+        # … nor the gender split (absent learner is Female) …
+        self.assertEqual(resp.context["total_girls"], 2)
+        self.assertEqual(resp.context["total_boys"], 2)
+        # … and '-' can never win the most-common-grade mode.
+        self.assertEqual(resp.context["overall_plv"], "BE1")
+
+    def test_change_against_baseline_ignores_absent_placeholders(self):
+        """Both sides of every delta must use scored marks only: the old
+        baseline summed raw rows including absent zeros (Opener T2 read
+        19.86 incl. vs 30.03 excl. on live data), inventing fake gains."""
+        from django.db.models import Avg
+
+        prev_exam = Exam.objects.create(
+            school=self.school, name="Opener Assessment", term="Term 2",
+            year=2026, school_section="JSS", sub_section=None,
+            status="closed", classes=["Grade 7"],
+        )
+        learners = list(self.g7.values())
+        for idx, (score, absent) in enumerate(
+                [(40, False), (60, False), (0, True), (0, True)]):
+            Mark.objects.create(
+                school=self.school, student=learners[idx],
+                subject=self.subject, score=score, raw_score=score,
+                maximum_marks=100, is_absent=absent,
+                term="Term 2", year=2026,
+                exam_type="Opener Assessment", school_section="JSS",
+            )
+
+        resp = self._page()
+        self.assertTrue(resp.context["has_prev_data"])
+        self.assertEqual(resp.context["prev_exam"].pk, prev_exam.pk)
+        # Baseline = mean of SCORED marks only: (40+60)/2 = 50.0, so the
+        # KPI change is 20.0 - 50.0 = -30.0. Pooling the two absent zeros
+        # would read 25.0 and fake a -5.0 "improvement".
+        self.assertEqual(resp.context["mm_change"], -30.0)
+        # Per-subject change uses the same fair baseline.
+        fair_prev = Mark.all_objects.filter(
+            exam_type="Opener Assessment", term="Term 2", year=2026,
+            is_absent=False, student__is_active=True,
+        ).aggregate(p=Avg("points"))["p"]
+        maths = next(
+            r for r in resp.context["subject_rows"]
+            if r["name"] == "Mathematics"
+        )
+        self.assertEqual(maths["change"],
+                         round(maths["points"] - fair_prev, 4))
+
+    def test_mean_grade_is_the_grade_of_the_mean_not_the_mode(self):
+        from students.views.dashboard import _mean_grade_for
+
+        resp = self._page()
+        # Overview-parity: the grade the MEAN score falls into — the same
+        # function the dashboard cards call — while the most-common grade
+        # (the mode) stays available as overall_plv.
+        self.assertEqual(
+            resp.context["mean_grade"],
+            _mean_grade_for(resp.context["overall_mean_marks"],
+                            "JSS", self.school),
+        )
+        self.assertEqual(resp.context["overall_plv"], "BE1")  # the mode
+        self.assertTrue(resp.context["mean_grade_label"])
+
+    def test_gender_split_counts_only_sitters(self):
+        resp = self._page()
+        self.assertEqual(resp.context["total_girls"], 2)
+        self.assertEqual(resp.context["total_boys"], 2)
+        # girls_pct/boys_pct drive the parity panel's split bars (50/50
+        # when a stream has no sitters, so a bar never renders empty).
+        blue = resp.context["gender_streams"]["Blue"]
+        self.assertEqual((blue["girls"], blue["boys"]), (1, 1))
+        self.assertEqual((blue["girls_pct"], blue["boys_pct"]), (50, 50))
+        yellow = resp.context["gender_streams"]["Yellow"]
+        self.assertEqual((yellow["girls"], yellow["boys"]), (1, 1))
+        self.assertEqual((yellow["girls_pct"], yellow["boys_pct"]), (50, 50))
 
 
 # ══════════════════════════════════════════════════════════════════════
