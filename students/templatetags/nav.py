@@ -98,6 +98,14 @@ PRESETS = {
             "ph-pencil-simple",
         )
     ],
+    "communications": [
+        ("{% url 'communications' %}?tab=inbox", "View Inbox", "ph-inbox"),
+        ("{% url 'communications' %}?tab=compose", "Compose Message", "ph-paper-plane-tilt"),
+        ("{% url 'communications' %}?tab=usage", "Track SMS Usage", "ph-chart-bar"),
+        ("{% url 'communications' %}?tab=buy", "Buy SMS", "ph-wallet"),
+        ("{% url 'communications' %}?tab=optouts", "Opt Outs", "ph-prohibit"),
+        ("{% url 'communications' %}?tab=settings", "Settings", "ph-gear-six"),
+    ],
 }
 
 

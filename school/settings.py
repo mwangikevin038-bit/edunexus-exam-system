@@ -468,6 +468,16 @@ ASGI_APPLICATION = 'school.asgi.application'
 # ── Celery (background queue) ────────────────────────────────────────────
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/1")
+# Workers are launched with -Q default,csv_upload and -Q pdf_generation
+# (run_server.py / start_workers.ps1). Celery's built-in default queue is
+# named "celery", so without this every bare .delay() — SMS campaign dispatch,
+# bulk report PDFs — was published to a queue no worker consumed and sat
+# forever. Publish onto "default" so producer and consumers agree, and keep
+# the PDF compile job on its dedicated worker pool.
+CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_TASK_ROUTES = {
+    "students.tasks.generate_bulk_report_pdf": {"queue": "pdf_generation"},
+}
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -500,6 +510,30 @@ CHANNEL_LAYERS = {
         },
     },
 }
+
+# ── SMS & PAYMENTS (students/sms adapters) ───────────────────────────────
+# All keys are env placeholders — see .env.example. Defaults are the
+# offline dev providers (console gateway + mock payments) so the whole
+# module works end-to-end with zero credentials.
+SMS_PROVIDER = os.environ.get('EDUNEXUS_SMS_PROVIDER', 'console').strip().lower()
+SMS_API_KEY = os.environ.get('EDUNEXUS_SMS_API_KEY', '')
+SMS_API_USERNAME = os.environ.get('EDUNEXUS_SMS_API_USERNAME', '')
+SMS_DEFAULT_SENDER_ID = os.environ.get('EDUNEXUS_SMS_SENDER_ID', 'EDUNEXUS').strip() or 'EDUNEXUS'
+# Shared secret for payment / DLR / inbound webhooks (X-SMS-Webhook-Secret).
+# Empty = verification disabled (dev only).
+SMS_WEBHOOK_SECRET = os.environ.get('EDUNEXUS_SMS_WEBHOOK_SECRET', '')
+# Batch size for the background dispatch worker.
+SMS_CHUNK_SIZE = int(os.environ.get('EDUNEXUS_SMS_CHUNK_SIZE', '100'))
+
+# Payment adapter: 'auto' (M-Pesa when keys exist, else mock), 'mpesa', 'mock'.
+PAYMENT_PROVIDER = os.environ.get('EDUNEXUS_PAYMENT_PROVIDER', 'auto').strip().lower()
+MPESA_ENV = os.environ.get('EDUNEXUS_MPESA_ENV', 'sandbox').strip().lower()
+MPESA_CONSUMER_KEY = os.environ.get('EDUNEXUS_MPESA_CONSUMER_KEY', '')
+MPESA_CONSUMER_SECRET = os.environ.get('EDUNEXUS_MPESA_CONSUMER_SECRET', '')
+MPESA_SHORTCODE = os.environ.get('EDUNEXUS_MPESA_SHORTCODE', '')
+MPESA_PASSKEY = os.environ.get('EDUNEXUS_MPESA_PASSKEY', '')
+# Defaults to SITE_URL + the payment webhook path (overridable per tunnel).
+MPESA_CALLBACK_URL = os.environ.get('EDUNEXUS_MPESA_CALLBACK_URL', '')
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Africa/Nairobi'

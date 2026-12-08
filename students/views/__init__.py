@@ -17,6 +17,9 @@ Module layout:
   pdf_exports.py  – WeasyPrint-based PDF downloads (broadsheet, class list)
   classes_manage.py – Grade/stream management
   csv_upload.py   – Premium CSV onboarding wizard & progress API
+  sms_ui.py       – Communications Hub page (wallet/compose/campaigns)
+  sms_api.py      – SMS JSON API (wallet, purchase, preview, send, logs)
+  sms_webhooks.py – Payment callback, delivery reports, two-way STOP
 """
 
 # ── Constants ────────────────────────────────────────────────────────────────
@@ -181,4 +184,35 @@ from .csv_upload import (  # noqa: F401
     premium_csv_upload_fragment,
     csv_upload_api,
     csv_upload_progress,
+)
+
+# ── SMS & Parent Communications ──────────────────────────────────────────────
+from .sms_ui import communications  # noqa: F401
+from .sms_api import (  # noqa: F401
+    api_sms_wallet,
+    api_sms_packages,
+    api_sms_purchase,
+    api_sms_purchase_status,
+    api_sms_transactions,
+    api_sms_receipt,
+    api_sms_preview,
+    api_sms_send,
+    api_sms_campaigns,
+    api_sms_campaign_cancel,
+    api_sms_campaign_resend_failed,
+    api_sms_logs,
+    api_sms_log_resend,
+    api_sms_templates,
+    api_sms_template_detail,
+    api_sms_optouts,
+    api_sms_optout_detail,
+    api_sms_settings,
+    api_sms_fees,
+    api_sms_exams,
+    api_sms_quick,
+)
+from .sms_webhooks import (  # noqa: F401
+    webhook_payment,
+    webhook_delivery,
+    webhook_incoming,
 )

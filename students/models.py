@@ -41,6 +41,15 @@ class School(models.Model):
     phone_number = models.CharField(max_length=20, blank=True, null=True, verbose_name="Official Phone")
     email = models.EmailField(blank=True, null=True, verbose_name="Billing/Contact Email")
     motto = models.CharField(max_length=255, blank=True, null=True, verbose_name="School Motto", help_text="e.g., Excellence · Discipline · Character")
+    # Fee collection details injected into fee-reminder SMS ({{fee_paybill}} / {{fee_account}})
+    fee_paybill = models.CharField(
+        max_length=30, blank=True, null=True,
+        verbose_name="Fees Paybill", help_text="e.g. 4075921 — used in fee-reminder SMS",
+    )
+    fee_account = models.CharField(
+        max_length=60, blank=True, null=True,
+        verbose_name="Fees Account No.", help_text="e.g. Adm number format — used in fee-reminder SMS",
+    )
 
     short_name = models.CharField(max_length=50, blank=True, null=True, verbose_name="Short Name", help_text="e.g., CSS")
 
@@ -2291,3 +2300,561 @@ class MarkBackup(models.Model):
             mark.save()
             restored += 1
         return restored
+
+
+# ══════════════════════════════════════════════════════════════════════════
+#  SMS & PARENT COMMUNICATIONS MODULE
+#
+#  Every row is tenant-scoped by school. Wallet mutations never touch these
+#  tables directly — they go through students.sms.engine (ACID transaction +
+#  SELECT ... FOR UPDATE) so a balance can never go negative or desync from
+#  its immutable ledger (sms_transactions).
+#
+#  NOTE on managers: SchoolScopedManager filters school_section for every
+#  model, but SMS data has no section dimension (a wallet is per-school, not
+#  per-section) — so these models use SmsScopedManager: same tenant guard
+#  (empty queryset when no school context) without the section filter.
+#  Webhooks and Celery workers have no request context and must use
+#  all_objects with an explicit school=school filter.
+# ══════════════════════════════════════════════════════════════════════════
+
+class SmsScopedManager(models.Manager):
+    """Tenant-scoped manager for section-agnostic SMS rows."""
+
+    #: When True, platform-level rows (school IS NULL — system templates,
+    #: global STOP registrations) stay visible alongside the tenant's rows.
+    include_global = False
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        school = get_current_school()
+        if school is None:
+            return qs.none()
+        if self.include_global:
+            return qs.filter(models.Q(school=school) | models.Q(school__isnull=True))
+        return qs.filter(school=school)
+
+
+class SmsGlobalVisibleManager(SmsScopedManager):
+    """Same tenant guard, but keeps platform rows (school IS NULL) visible."""
+
+    include_global = True
+
+
+class SmsWallet(SchoolScopedModel):
+    """Per-school SMS credit balance — the single source of truth for spend.
+
+    One row per tenant (unique school). All mutations happen in
+    students.sms.engine inside a locked transaction; this model only stores
+    the current state.
+    """
+    school = models.OneToOneField(
+        School, on_delete=models.PROTECT, related_name="sms_wallet",
+    )
+    balance = models.BigIntegerField(
+        default=0,
+        help_text="Remaining SMS units (credits). Never negative — enforced by check constraint.",
+    )
+    low_balance_threshold = models.PositiveIntegerField(
+        default=200,
+        help_text="Alert when balance falls to/below this many units.",
+    )
+    low_balance_alert_sent = models.BooleanField(
+        default=False,
+        help_text="Low-balance warning already delivered (re-armed after a top-up).",
+    )
+    sender_id = models.CharField(
+        max_length=11, blank=True, default="",
+        help_text="School's approved alphanumeric Sender ID (max 11 chars). "
+                  "Empty = fall back to the system Sender ID.",
+    )
+    sender_id_status = models.CharField(
+        max_length=20,
+        choices=[
+            ("DEFAULT", "System Sender ID"),
+            ("PENDING_APPROVAL", "Pending Approval"),
+            ("ACTIVE", "Active"),
+        ],
+        default="DEFAULT",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = SmsScopedManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        verbose_name = "SMS Wallet"
+        verbose_name_plural = "SMS Wallets"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(balance__gte=0),
+                name="sms_wallet_balance_non_negative",
+            ),
+        ]
+
+    def __str__(self):
+        return f"SMS wallet {self.school_id} — {self.balance} units"
+
+    @property
+    def effective_sender_id(self):
+        """Approved Sender ID when ACTIVE, else the platform fallback."""
+        if self.sender_id_status == "ACTIVE" and self.sender_id:
+            return self.sender_id
+        from django.conf import settings
+        return getattr(settings, "SMS_DEFAULT_SENDER_ID", "EDUNEXUS") or "EDUNEXUS"
+
+    @property
+    def is_low(self):
+        return self.balance <= self.low_balance_threshold
+
+
+class SmsPackage(models.Model):
+    """Admin-configurable pricing tiers (platform-level, not tenant-scoped)."""
+    name = models.CharField(
+        max_length=80,
+        help_text='e.g. "Starter 1,000", "Termly 5,000", "Annual 20,000"',
+    )
+    units = models.PositiveIntegerField(help_text="SMS units in this bundle.")
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=8, default="KES")
+    bonus_units = models.PositiveIntegerField(
+        default=0, help_text="Extra units gifted on top of `units`.",
+    )
+    is_active = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0, help_text="Display order (ascending).")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "price"]
+        verbose_name = "SMS Package"
+        verbose_name_plural = "SMS Packages"
+
+    def __str__(self):
+        return f"{self.name} ({self.units} units @ {self.currency} {self.price})"
+
+    @property
+    def total_units(self):
+        return self.units + self.bonus_units
+
+    @property
+    def price_per_unit(self):
+        if not self.total_units:
+            return None
+        return round(self.price / self.total_units, 2)
+
+
+class SmsTransaction(SchoolScopedModel):
+    """Immutable financial & unit ledger.
+
+    One row per purchase top-up, per campaign debit and per refund. Rows are
+    append-only: balance_before -> balance_after is the audit trail, and the
+    pair must always be contiguous for a wallet (engine guarantees this by
+    locking the wallet row while writing).
+    """
+    TYPE_CHOICES = [
+        ("CREDIT", "Credit"),
+        ("DEBIT", "Debit"),
+        ("REFUND", "Refund"),
+    ]
+    METHOD_CHOICES = [
+        ("MPESA_STK", "M-Pesa STK Push"),
+        ("MPESA_PAYBILL", "M-Pesa Paybill"),
+        ("CARD", "Card"),
+        ("BANK", "Bank Transfer"),
+        ("SYSTEM", "System"),
+    ]
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("COMPLETED", "Completed"),
+        ("FAILED", "Failed"),
+    ]
+
+    school = models.ForeignKey(
+        School, on_delete=models.PROTECT, related_name="%(class)s_records",
+    )
+    initiated_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="+", help_text="Null for system auto-deductions/refunds.",
+    )
+    type = models.CharField(max_length=10, choices=TYPE_CHOICES, db_index=True)
+    units = models.PositiveIntegerField(help_text="Magnitude; direction comes from `type`.")
+    balance_before = models.BigIntegerField()
+    balance_after = models.BigIntegerField()
+    amount_paid = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text="Currency paid — null for debits/refunds.",
+    )
+    currency = models.CharField(max_length=8, default="KES")
+    payment_method = models.CharField(
+        max_length=20, choices=METHOD_CHOICES, default="SYSTEM",
+    )
+    payment_reference = models.CharField(
+        max_length=64, unique=True,
+        help_text="Idempotency key: M-Pesa receipt / gateway txn id, "
+                  "or a generated system ref for debits/refunds.",
+    )
+    provider_reference = models.CharField(
+        max_length=64, blank=True, default="", db_index=True,
+        help_text="Gateway's own id for this payment (e.g. M-Pesa receipt "
+                  "SH1234567890) — shown in the ledger's receipt column.",
+    )
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="PENDING")
+    description = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = SmsScopedManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["school", "-created_at"], name="sms_tx_school_date_idx"),
+            models.Index(fields=["school", "status"], name="sms_tx_school_status_idx"),
+        ]
+        verbose_name = "SMS Transaction"
+        verbose_name_plural = "SMS Transactions"
+
+    def __str__(self):
+        sign = "+" if self.type in ("CREDIT", "REFUND") else "-"
+        return f"{self.type} {sign}{self.units}u ({self.payment_reference})"
+
+    @property
+    def signed_units(self):
+        """Units with direction applied (+ credit/refund, - debit)."""
+        return self.units if self.type in ("CREDIT", "REFUND") else -self.units
+
+
+class SmsOptOut(models.Model):
+    """STOP / DND registry.
+
+    school = NULL  -> global system opt-out (parent asked EVERY school to stop)
+    school = <id>  -> opted out of one school's messages only.
+    Rows with resubscribed_at set are historical (reactivated) and must be
+    ignored by the sending engine.
+    """
+    REASON_CHOICES = [
+        ("USER_STOP_KEYWORD", "Replied STOP"),
+        ("ADMIN_MANUAL", "Manual (admin)"),
+        ("CARRIER_DND", "Carrier DND"),
+        ("INVALID_NUMBER", "Invalid number"),
+    ]
+
+    school = models.ForeignKey(
+        School, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="sms_opt_outs",
+        help_text="Null = global opt-out (all schools).",
+    )
+    phone_number = models.CharField(max_length=17, db_index=True)
+    parent = models.ForeignKey(
+        Guardian, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="+",
+    )
+    reason = models.CharField(max_length=24, choices=REASON_CHOICES)
+    opted_out_at = models.DateTimeField(auto_now_add=True)
+    resubscribed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Set when the parent re-subscribes; row becomes historical.",
+    )
+
+    objects = SmsGlobalVisibleManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["-opted_out_at"]
+        indexes = [
+            models.Index(fields=["phone_number", "resubscribed_at"],
+                         name="sms_optout_phone_active_idx"),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["school", "phone_number"],
+                name="sms_optout_tenant_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["phone_number"],
+                condition=models.Q(school__isnull=True),
+                name="sms_optout_global_unique",
+            ),
+        ]
+        verbose_name = "SMS Opt-Out"
+        verbose_name_plural = "SMS Opt-Outs"
+
+    def __str__(self):
+        scope = "GLOBAL" if self.school_id is None else f"school {self.school_id}"
+        return f"{self.phone_number} opted out ({scope})"
+
+    @property
+    def is_active(self):
+        """Actively suppressed (never billed / never spammed)."""
+        return self.resubscribed_at is None
+
+
+class SmsTemplate(SchoolScopedModel):
+    """Reusable message bodies with {{variable}} placeholders.
+
+    school = NULL -> built-in system template (visible to every tenant).
+    """
+    CATEGORY_CHOICES = [
+        ("EXAM_RESULTS", "Exam Results"),
+        ("FEE_REMINDER", "Fee Reminder"),
+        ("ATTENDANCE", "Attendance"),
+        ("EVENTS", "Events"),
+        ("EMERGENCY", "Emergency"),
+        ("GENERAL", "General"),
+    ]
+
+    school = models.ForeignKey(
+        School, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="%(class)s_records",
+        help_text="Null = built-in system template.",
+    )
+    title = models.CharField(max_length=100)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="GENERAL")
+    body = models.TextField(
+        help_text="Supports {{parent_name}}, {{student_name}}, {{adm_no}}, "
+                  "{{class_name}}, {{mean_score}}, {{mean_grade}}, {{rank}}, "
+                  "{{fee_balance}}, {{teacher_name}}, {{school_name}} …",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = SmsGlobalVisibleManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["category", "title"]
+        indexes = [
+            models.Index(fields=["school", "category"], name="sms_tpl_school_cat_idx"),
+        ]
+        verbose_name = "SMS Template"
+        verbose_name_plural = "SMS Templates"
+
+    def __str__(self):
+        scope = "system" if self.school_id is None else f"school {self.school_id}"
+        return f"{self.title} ({scope})"
+
+
+class SmsCampaign(SchoolScopedModel):
+    """Batch / broadcast header. Children (sms_logs) carry per-recipient state."""
+
+    STATUS_CHOICES = [
+        ("DRAFT", "Draft"),
+        ("SCHEDULED", "Scheduled"),
+        ("PROCESSING", "Processing"),
+        ("COMPLETED", "Completed"),
+        ("CANCELLED", "Cancelled"),
+        ("FAILED", "Failed"),
+    ]
+
+    school = models.ForeignKey(
+        School, on_delete=models.PROTECT, related_name="%(class)s_records",
+    )
+    sent_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    title = models.CharField(max_length=150)
+    category = models.CharField(
+        max_length=20, choices=SmsTemplate.CATEGORY_CHOICES, default="GENERAL",
+    )
+    message_template = models.TextField(help_text="Raw body with {{variables}}.")
+    target_criteria = models.JSONField(
+        default=dict,
+        help_text="Audience recipe: type (ALL/CLASS_STREAM/FEE_DEFAULTERS/"
+                  "EXAM_RESULTS/INDIVIDUAL/CUSTOM), grades, streams, exam, "
+                  "min balance, phones …",
+    )
+    total_targeted = models.PositiveIntegerField(default=0)
+    skipped_unsubscribed = models.PositiveIntegerField(default=0)
+    skipped_invalid = models.PositiveIntegerField(default=0)
+    total_queued = models.PositiveIntegerField(default=0)
+    total_units_deducted = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="DRAFT")
+    scheduled_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Future send time; fired lazily when the hub is opened "
+                  "(no celery-beat in this deployment).",
+    )
+    dispatched_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Last dispatch attempt — used to re-nudge stuck campaigns.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = SmsScopedManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["school", "-created_at"], name="sms_camp_school_date_idx"),
+            models.Index(fields=["school", "status"], name="sms_camp_school_status_idx"),
+        ]
+        verbose_name = "SMS Campaign"
+        verbose_name_plural = "SMS Campaigns"
+
+    def __str__(self):
+        return f"{self.title} ({self.status}, {self.total_queued} msgs)"
+
+    @property
+    def progress(self):
+        """Per-status counts for the UI progress bar (one grouped query)."""
+        from django.db.models import Count
+        rows = (
+            self.logs.values("delivery_status")
+            .annotate(n=Count("id"))
+        )
+        counts = {r["delivery_status"]: r["n"] for r in rows}
+        total = sum(counts.values()) or 1
+        return {
+            "queued": counts.get("QUEUED", 0),
+            "sent": counts.get("SENT", 0),
+            "delivered": counts.get("DELIVERED", 0),
+            "failed": counts.get("FAILED", 0) + counts.get("UNDELIVERED", 0),
+            "skipped": counts.get("SKIPPED_OPT_OUT", 0),
+            "total": sum(counts.values()),
+            "pct": round(100 * (total - counts.get("QUEUED", 0)) / total, 1),
+        }
+
+
+class SmsLog(SchoolScopedModel):
+    """Granular per-recipient delivery tracking."""
+
+    STATUS_CHOICES = [
+        ("QUEUED", "Queued"),
+        ("SENT", "Sent"),
+        ("DELIVERED", "Delivered"),
+        ("FAILED", "Failed"),
+        ("UNDELIVERED", "Undelivered"),
+        ("SKIPPED_OPT_OUT", "Skipped (Opted Out)"),
+    ]
+
+    school = models.ForeignKey(
+        School, on_delete=models.PROTECT, related_name="%(class)s_records",
+    )
+    campaign = models.ForeignKey(
+        SmsCampaign, on_delete=models.CASCADE, null=True, blank=True,
+        related_name="logs", help_text="Null = single/transactional SMS.",
+    )
+    parent = models.ForeignKey(
+        Guardian, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    student = models.ForeignKey(
+        Student, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    phone_number = models.CharField(max_length=17, db_index=True)
+    recipient_name = models.CharField(
+        max_length=120, blank=True, default="",
+        help_text="Denormalised display name — parent, learner or teacher "
+                  "this message went to (keeps detail rows self-descriptive "
+                  "even for pasted/custom numbers).",
+    )
+    teacher = models.ForeignKey(
+        Teacher, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+        help_text="Set when the recipient was a member of staff.",
+    )
+    sent_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+        help_text="Who sent it — campaign author, quick-send operator or "
+                  "the platform (courtesy replies).",
+    )
+    message_body = models.TextField(help_text="Fully rendered final text.")
+    units_used = models.PositiveIntegerField(default=0)
+    provider_message_id = models.CharField(
+        max_length=100, null=True, blank=True, db_index=True,
+        help_text="Gateway message id — DLR webhook idempotency key.",
+    )
+    delivery_status = models.CharField(
+        max_length=18, choices=STATUS_CHOICES, default="QUEUED", db_index=True,
+    )
+    failure_reason = models.CharField(max_length=255, blank=True)
+    refunded_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Units refunded for a pre-dispatch gateway rejection (idempotent).",
+    )
+    sent_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = SmsScopedManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["school", "delivery_status"],
+                         name="sms_log_school_status_idx"),
+            models.Index(fields=["school", "campaign"], name="sms_log_school_camp_idx"),
+            models.Index(fields=["school", "-created_at"], name="sms_log_school_date_idx"),
+        ]
+        verbose_name = "SMS Log"
+        verbose_name_plural = "SMS Logs"
+
+    def __str__(self):
+        return f"{self.phone_number} — {self.delivery_status}"
+
+
+class SmsAnnouncement(models.Model):
+    """Platform broadcast from the Edunexus team to every school's inbox.
+
+    The developer/owner publishes app-change notices here — what changed,
+    why, and how to handle it. Rows are informational only: they are never
+    billed and never go through the SMS gateway (the "View Inbox" tab).
+    """
+    LEVEL_CHOICES = [
+        ("UPDATE", "Product Update"),
+        ("FEATURE", "New Feature"),
+        ("MAINTENANCE", "Maintenance"),
+        ("ALERT", "Alert"),
+    ]
+
+    sender = models.CharField(
+        max_length=80, default="Edunexus Team",
+        help_text="Who this notice is from (shown in the Inbox).",
+    )
+    title = models.CharField(max_length=150)
+    level = models.CharField(max_length=16, choices=LEVEL_CHOICES, default="UPDATE")
+    summary = models.CharField(
+        max_length=255, help_text="One-line preview shown in the list.",
+    )
+    body = models.TextField(help_text="Full notice — the exact text shown expanded.")
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = models.Manager()
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "SMS Announcement"
+        verbose_name_plural = "SMS Announcements"
+
+    def __str__(self):
+        return f"{self.title} ({self.level})"
+
+
+class StudentFeeBalance(SchoolScopedModel):
+    """Lightweight arrears ledger used by fee-reminder campaigns.
+
+    Schools (or their finance system) upsert balances through
+    POST /api/sms/fees/upsert; the FEE_DEFAULTERS audience and the
+    {{fee_balance}} variable read from here.
+    """
+    student = models.OneToOneField(
+        Student, on_delete=models.CASCADE, related_name="fee_balance",
+    )
+    balance = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text="Outstanding arrears in KES (positive = owes the school).",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = SmsScopedManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        verbose_name = "Student Fee Balance"
+        verbose_name_plural = "Student Fee Balances"
+
+    def __str__(self):
+        return f"{self.student_id}: {self.balance} KES"

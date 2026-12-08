@@ -140,4 +140,42 @@ urlpatterns = [
     path('api/csv-upload/progress/', views.csv_upload_progress, name='csv_upload_progress'),
     path('api/section-info/', views.get_section_info, name='get_section_info'),
     path('api/streams-for-grade/', views.get_streams_for_grade, name='get_streams_for_grade'),
+
+    # ── SMS & Parent Communications ──────────────────────────────────────
+    # Hub page (5-tab premium view)
+    path('school-admin/communications/', views.communications, name='communications'),
+
+    # Wallet / billing
+    path('api/sms/wallet', views.api_sms_wallet, name='api_sms_wallet'),
+    path('api/sms/packages', views.api_sms_packages, name='api_sms_packages'),
+    path('api/sms/purchase', views.api_sms_purchase, name='api_sms_purchase'),
+    path('api/sms/purchase/status', views.api_sms_purchase_status, name='api_sms_purchase_status'),
+    path('api/sms/transactions', views.api_sms_transactions, name='api_sms_transactions'),
+    path('api/sms/transactions/<int:tx_id>/receipt', views.api_sms_receipt, name='api_sms_receipt'),
+
+    # Compose / dispatch
+    path('api/sms/preview', views.api_sms_preview, name='api_sms_preview'),
+    path('api/sms/send', views.api_sms_send, name='api_sms_send'),
+    path('api/sms/quick', views.api_sms_quick, name='api_sms_quick'),
+
+    # Campaigns & delivery logs
+    path('api/sms/campaigns', views.api_sms_campaigns, name='api_sms_campaigns'),
+    path('api/sms/campaigns/<int:campaign_id>/cancel', views.api_sms_campaign_cancel, name='api_sms_campaign_cancel'),
+    path('api/sms/campaigns/<int:campaign_id>/resend-failed', views.api_sms_campaign_resend_failed, name='api_sms_campaign_resend_failed'),
+    path('api/sms/logs', views.api_sms_logs, name='api_sms_logs'),
+    path('api/sms/logs/<int:log_id>/resend', views.api_sms_log_resend, name='api_sms_log_resend'),
+
+    # Templates / opt-outs / settings / audience data
+    path('api/sms/templates', views.api_sms_templates, name='api_sms_templates'),
+    path('api/sms/templates/<int:template_id>', views.api_sms_template_detail, name='api_sms_template_detail'),
+    path('api/sms/opt-outs', views.api_sms_optouts, name='api_sms_optouts'),
+    path('api/sms/opt-outs/<int:opt_out_id>', views.api_sms_optout_detail, name='api_sms_optout_detail'),
+    path('api/sms/settings', views.api_sms_settings, name='api_sms_settings'),
+    path('api/sms/fees', views.api_sms_fees, name='api_sms_fees'),
+    path('api/sms/exams', views.api_sms_exams, name='api_sms_exams'),
+
+    # Anonymous provider webhooks (payment callback / DLR / two-way STOP)
+    path('api/webhooks/payments/sms', views.webhook_payment, name='webhook_payment'),
+    path('api/webhooks/sms/delivery', views.webhook_delivery, name='webhook_delivery'),
+    path('api/webhooks/sms/incoming', views.webhook_incoming, name='webhook_incoming'),
 ]

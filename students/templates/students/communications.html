@@ -1,0 +1,2846 @@
+{% extends 'students/base.html' %}
+{% load nav %}
+
+{% block title %}Message · EDUNEXUS{% endblock %}
+
+{% block sub_tabs %}{% sub_nav "communications" %}{% endblock %}
+
+{% block content %}
+<style>
+/* ══════════════════════════════════════════════════════════════
+   COMMUNICATIONS HUB — premium edition
+   Tokens → frame → tabs → hero → KPIs → compose → campaigns
+   → billing → settings → modals → toast → print → responsive
+   Palette: system green #4CAF50 / #43A047 / #2e6b31 / #1b5e20,
+   deep ink #123019, secondary blue #2563eb, trend red #ea4335,
+   material tints #e8f5e9 / #c8e6c9.
+   ══════════════════════════════════════════════════════════════ */
+.sms-page{
+  --g:#4CAF50; --gd:#43A047; --g2:#2e6b31; --deep:#1b5e20; --ink:#123019;
+  --blue:#2563eb; --blue-t:#e8f0fe; --red:#ea4335; --red-t:#fdecea;
+  --ok:#2e6b31; --ok-t:#e8f5e9; --ok-t2:#c8e6c9;
+  --txt:#16241c; --txt2:#4c6154; --txt3:#83968b;
+  --line:#e2ebe4; --line2:#eef4ef; --bg:#f4f7f5; --card:#ffffff;
+  --mute:#f1f4f2; --mute-t:#66786e;
+  --r:18px; --r-sm:12px;
+  --sh:0 10px 28px -20px rgba(18,48,25,.45);
+  --sh-lg:0 24px 60px -34px rgba(18,48,25,.55);
+  color:var(--txt);
+  font-family:inherit;
+}
+.sms-page *, .sms-page *::before, .sms-page *::after{ box-sizing:border-box }
+
+/* ── page frame ─────────────────────────────────────────────── */
+.sms-page{ max-width:1340px; margin:0 auto; padding:6px 4px 60px }
+.sms-head{
+  display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+  gap:16px; margin:10px 0 18px;
+}
+.sms-eyebrow{
+  display:inline-flex; align-items:center; gap:7px;
+  font-size:10.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--g2); background:var(--ok-t); border:1px solid var(--ok-t2);
+  padding:5px 11px; border-radius:999px;
+}
+.sms-h1{ margin:8px 0 4px; font-size:clamp(24px,3.4vw,34px); font-weight:850;
+  letter-spacing:-.02em; color:var(--ink) }
+.sms-sub{ margin:0; color:var(--txt2); font-size:13.5px; max-width:620px }
+.sms-head-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+
+.sms-bal-chip{
+  display:flex; align-items:center; gap:10px; background:var(--card);
+  border:1px solid var(--line); border-radius:14px; padding:9px 15px; box-shadow:var(--sh);
+}
+.sms-bal-chip .num{ font-weight:850; font-size:17px; color:var(--ink);
+  font-variant-numeric:tabular-nums }
+.sms-bal-chip .lbl{ font-size:9.5px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--txt3); font-weight:800; display:block }
+.sms-bal-chip.low{ border-color:#f0c4c0; background:var(--red-t) }
+.sms-bal-chip.low .num{ color:var(--red) }
+
+/* ── buttons ────────────────────────────────────────────────── */
+.sms-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border:0; cursor:pointer; font:inherit; font-weight:750; font-size:13.5px;
+  padding:11px 18px; border-radius:12px; color:#fff;
+  background:linear-gradient(135deg, var(--g), var(--gd));
+  box-shadow:0 12px 26px -16px rgba(67,160,71,.95);
+  transition:.18s ease; text-decoration:none;
+}
+.sms-btn:hover{ filter:brightness(1.06); transform:translateY(-1px) }
+.sms-btn:active{ transform:translateY(0) }
+.sms-btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; filter:none }
+.sms-btn.ghost{ background:var(--card); color:var(--g2); border:1px solid var(--line);
+  box-shadow:none }
+.sms-btn.ghost:hover{ background:var(--ok-t); border-color:var(--ok-t2) }
+.sms-btn.danger{ background:var(--red); box-shadow:0 12px 26px -16px rgba(234,67,53,.9) }
+.sms-btn.blue{ background:var(--blue); box-shadow:0 12px 26px -16px rgba(37,99,235,.9) }
+.sms-btn.sm{ padding:7px 12px; font-size:12.5px; border-radius:10px }
+.sms-btn.xs{ padding:5px 10px; font-size:11.5px; border-radius:9px }
+.sms-btn.block{ width:100% }
+
+/* ── panels ─────────────────────────────────────────────────── */
+.sms-panel{ display:none; padding-top:18px }
+.sms-panel.is-active{ display:block; animation:smsFade .28s ease }
+@keyframes smsFade{ from{ opacity:0; transform:translateY(8px) } to{ opacity:1; transform:none } }
+
+/* ── cards ──────────────────────────────────────────────────── */
+.sms-card{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+  box-shadow:var(--sh); padding:20px; margin-bottom:16px;
+}
+.sms-card-h{ display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin-bottom:14px; flex-wrap:wrap }
+.sms-card-t{ display:flex; align-items:center; gap:9px; font-size:15px;
+  font-weight:800; color:var(--ink); margin:0 }
+.sms-card-t i{ color:var(--g2) }
+.sms-card-s{ font-size:12px; color:var(--txt3); margin:3px 0 0 }
+
+/* ── badges ─────────────────────────────────────────────────── */
+.sms-badge{ display:inline-flex; align-items:center; gap:5px; font-size:10.5px;
+  font-weight:800; letter-spacing:.05em; padding:4px 9px; border-radius:999px;
+  text-transform:uppercase; white-space:nowrap }
+.b-green{ background:var(--ok-t); color:var(--ok) }
+.b-blue{ background:var(--blue-t); color:var(--blue) }
+.b-red{ background:var(--red-t); color:var(--red) }
+.b-gray{ background:var(--mute); color:var(--mute-t) }
+
+/* ── overview hero ──────────────────────────────────────────── */
+.sms-hero{
+  position:relative; overflow:hidden; display:flex; flex-wrap:wrap; gap:24px;
+  align-items:flex-end; justify-content:space-between; padding:26px 28px;
+  border-radius:22px; color:#fff; margin-bottom:18px;
+  background:linear-gradient(135deg, #123019 0%, #1b5e20 55%, #2e6b31 100%);
+  box-shadow:0 24px 60px -34px rgba(18,48,25,.75);
+}
+.sms-hero::after{
+  content:""; position:absolute; top:-80px; right:-60px; width:300px; height:300px;
+  border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(255,255,255,.16), transparent 65%);
+}
+.sms-hero-left{ position:relative; z-index:1; min-width:260px }
+.sms-hero-eyebrow{
+  display:inline-flex; align-items:center; gap:7px; font-size:10.5px; font-weight:800;
+  letter-spacing:.16em; text-transform:uppercase; color:#d9f2dc;
+  background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.24);
+  padding:5px 11px; border-radius:999px;
+}
+.sms-hero-num{ font-size:clamp(38px,6vw,58px); font-weight:850; letter-spacing:-.03em;
+  line-height:1.05; margin:14px 0 2px; font-variant-numeric:tabular-nums }
+.sms-hero-unit{ font-size:13px; color:#cfe8d3; font-weight:600 }
+.sms-hero-unit b{ color:#fff }
+.sms-health{ margin-top:16px; max-width:380px }
+.sms-health-bar{ height:9px; border-radius:99px; background:rgba(255,255,255,.22);
+  overflow:hidden }
+.sms-health-bar i{ display:block; height:100%; border-radius:99px;
+  background:linear-gradient(90deg, #8fd694, #4CAF50); transition:width .6s ease }
+.sms-health-bar.low i{ background:linear-gradient(90deg, #f8a49c, #ea4335) }
+.sms-health-lbl{ display:flex; justify-content:space-between; gap:10px;
+  font-size:11.5px; color:#cfe8d3; margin-top:7px; font-weight:650 }
+.sms-hero-right{ position:relative; z-index:1; display:flex; flex-direction:column;
+  align-items:flex-end; gap:12px }
+.sms-threshold{
+  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22);
+  border-radius:14px; padding:11px 13px; min-width:230px;
+}
+.sms-threshold label{ display:block; font-size:9.5px; font-weight:800;
+  letter-spacing:.12em; text-transform:uppercase; color:#cfe8d3; margin-bottom:7px }
+.sms-threshold-in{ display:flex; gap:8px }
+.sms-threshold-in input{
+  flex:1; min-width:0; font:inherit; font-weight:750; font-size:14px; color:var(--ink);
+  background:#fff; border:1px solid rgba(255,255,255,.4); border-radius:9px;
+  padding:8px 11px; font-variant-numeric:tabular-nums;
+}
+.sms-threshold-in input:focus{ outline:2px solid #8fd694; outline-offset:1px }
+.sms-hero-meta{ display:flex; align-items:center; gap:7px; font-size:11.5px;
+  color:#cfe8d3; font-weight:650 }
+.sms-dot{ width:8px; height:8px; border-radius:50%; background:#8fd694;
+  box-shadow:0 0 0 4px rgba(143,214,148,.28) }
+
+/* ── KPI grid ───────────────────────────────────────────────── */
+.sms-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px }
+.sms-kpi{
+  position:relative; overflow:hidden; background:var(--card); border:1px solid var(--line);
+  border-radius:16px; padding:16px 18px; box-shadow:var(--sh);
+}
+.sms-kpi::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
+  background:var(--g) }
+.sms-kpi.k-blue::before{ background:var(--blue) }
+.sms-kpi.k-red::before{ background:var(--red) }
+.sms-kpi.k-deep::before{ background:var(--g2) }
+.sms-kpi-top{ display:flex; align-items:center; justify-content:space-between; gap:8px }
+.sms-kpi .k-lbl{ font-size:10.5px; font-weight:800; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--txt3) }
+.sms-kpi .k-ico{ width:30px; height:30px; border-radius:9px; display:grid;
+  place-items:center; background:var(--ok-t); color:var(--g2); font-size:15px }
+.sms-kpi.k-blue .k-ico{ background:var(--blue-t); color:var(--blue) }
+.sms-kpi.k-red .k-ico{ background:var(--red-t); color:var(--red) }
+.sms-kpi .k-num{ font-size:27px; font-weight:850; color:var(--ink); margin:9px 0 2px;
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em }
+.sms-kpi .k-sub{ font-size:11.5px; color:var(--txt3); font-weight:600 }
+
+.sms-grid2{ display:grid; grid-template-columns:1.15fr .85fr; gap:16px; align-items:start }
+.sms-chart-box{ position:relative; height:250px }
+
+.sms-activity{ list-style:none; margin:0; padding:0; max-height:340px; overflow:auto }
+.sms-activity li{ display:flex; gap:11px; align-items:flex-start; padding:10px 2px;
+  border-bottom:1px solid var(--line2) }
+.sms-activity li:last-child{ border-bottom:0 }
+.sms-act-ico{ flex:none; width:28px; height:28px; border-radius:8px; display:grid;
+  place-items:center; font-size:13px; background:var(--ok-t); color:var(--g2) }
+.sms-act-ico.bad{ background:var(--red-t); color:var(--red) }
+.sms-act-ico.warn{ background:var(--mute); color:var(--mute-t) }
+.sms-act-txt{ min-width:0; flex:1 }
+.sms-act-txt b{ display:block; font-size:13px; color:var(--ink); font-weight:750;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sms-act-txt span{ font-size:11.5px; color:var(--txt3) }
+.sms-empty{ text-align:center; padding:26px 14px; color:var(--txt3); font-size:13px }
+.sms-empty i{ display:block; font-size:26px; margin-bottom:8px; opacity:.55 }
+
+/* ── compose: split screen ──────────────────────────────────── */
+.sms-compose{ display:grid; grid-template-columns:1.05fr .95fr; gap:16px; align-items:start }
+.sms-field{ margin-bottom:14px }
+.sms-label{ display:block; font-size:10.5px; font-weight:800; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--txt2); margin-bottom:7px }
+.sms-label .hint{ letter-spacing:0; text-transform:none; font-weight:650;
+  color:var(--txt3); font-size:11.5px; margin-left:6px }
+.sms-input, .sms-select, .sms-textarea{
+  width:100%; font:inherit; font-size:14px; color:var(--txt); background:var(--bg);
+  border:1px solid var(--line); border-radius:11px; padding:11px 13px; transition:.15s;
+}
+.sms-textarea{ min-height:170px; resize:vertical; line-height:1.6 }
+.sms-input:focus, .sms-select:focus, .sms-textarea:focus{
+  outline:none; border-color:var(--g); background:#fff;
+  box-shadow:0 0 0 4px rgba(76,175,80,.15);
+}
+.sms-select{ appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='%234c6154' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 13px center; padding-right:34px }
+.sms-row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.sms-row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px }
+
+.sms-pills{ display:flex; flex-wrap:wrap; gap:8px }
+.sms-pill{
+  display:inline-flex; align-items:center; gap:7px; border:1.5px solid var(--line);
+  background:var(--bg); color:var(--txt2); font:inherit; font-size:12.5px; font-weight:750;
+  padding:8px 14px; border-radius:999px; cursor:pointer; transition:.15s;
+}
+.sms-pill:hover{ border-color:var(--ok-t2); background:var(--ok-t); color:var(--g2) }
+.sms-pill.is-on{ background:linear-gradient(135deg, var(--g2), var(--deep));
+  border-color:transparent; color:#fff; box-shadow:0 10px 22px -16px rgba(27,94,32,.9) }
+.sms-pill .cnt{ font-size:10.5px; background:rgba(255,255,255,.22); border-radius:99px;
+  padding:1px 6px; font-weight:800 }
+.sms-pill:not(.is-on) .cnt{ background:var(--ok-t2); color:var(--g2) }
+
+.sms-chips{ display:flex; flex-wrap:wrap; gap:7px; max-height:150px; overflow:auto;
+  padding:2px; border:1px dashed var(--line); border-radius:12px; padding:10px;
+  background:var(--bg) }
+.sms-chip{
+  border:1px solid var(--line); background:#fff; color:var(--txt2); font:inherit;
+  font-size:12px; font-weight:700; padding:5px 11px; border-radius:9px; cursor:pointer;
+  transition:.14s;
+}
+.sms-chip:hover{ border-color:var(--ok-t2); color:var(--g2) }
+.sms-chip.is-on{ background:var(--ok-t); border-color:var(--g); color:var(--g2);
+  font-weight:800 }
+
+.sms-varbar{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
+.sms-var{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px;
+  background:var(--blue-t); color:var(--blue); border:1px solid #cdddfb;
+  padding:4px 9px; border-radius:8px; cursor:pointer; transition:.14s; font-weight:650;
+}
+.sms-var:hover{ background:var(--blue); color:#fff; border-color:var(--blue) }
+
+.sms-enc{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:9px;
+  font-size:12px; color:var(--txt2); font-weight:650 }
+.sms-enc b{ font-variant-numeric:tabular-nums }
+.sms-seg{ display:inline-flex; align-items:center; gap:6px; background:var(--ok-t);
+  color:var(--ok); border:1px solid var(--ok-t2); border-radius:999px; padding:4px 10px;
+  font-size:11.5px; font-weight:800 }
+.sms-seg.unicode{ background:var(--blue-t); color:var(--blue); border-color:#cdddfb }
+
+/* phone mockup */
+.sms-phone{
+  width:300px; max-width:100%; margin:0 auto; border-radius:30px; padding:9px;
+  background:linear-gradient(160deg, #16241c, #0c1712);
+  box-shadow:var(--sh-lg), inset 0 0 0 1px rgba(255,255,255,.07);
+}
+.sms-phone-screen{
+  background:var(--bg); border-radius:23px; overflow:hidden; min-height:380px;
+  display:flex; flex-direction:column;
+}
+.sms-phone-bar{
+  background:linear-gradient(135deg, var(--g2), var(--deep)); color:#fff;
+  padding:14px 16px 12px; display:flex; align-items:center; gap:10px;
+}
+.sms-phone-bar .av{ width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.2);
+  display:grid; place-items:center; font-size:14px }
+.sms-phone-bar b{ font-size:13px; display:block; font-weight:800 }
+.sms-phone-bar span{ font-size:10.5px; color:#cfe8d3 }
+.sms-phone-body{ flex:1; padding:16px 14px; display:flex; flex-direction:column;
+  gap:10px; overflow:auto; max-height:430px }
+.sms-bubble{
+  background:#fff; border:1px solid var(--line); border-radius:16px 16px 16px 5px;
+  padding:11px 13px; font-size:13px; line-height:1.55; color:var(--txt);
+  box-shadow:0 8px 20px -18px rgba(18,48,25,.7); position:relative;
+}
+.sms-bubble .who{ display:block; font-size:10px; font-weight:800; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--g2); margin-bottom:5px }
+.sms-bubble .meta{ display:flex; justify-content:space-between; gap:8px; margin-top:7px;
+  font-size:10px; color:var(--txt3); font-weight:650 }
+.sms-bubble.empty{ color:var(--txt3); font-style:italic; text-align:center;
+  padding:26px 14px; border-style:dashed }
+
+/* pre-flight */
+.sms-preflight{ border:1.5px solid var(--ok-t2); background:var(--ok-t);
+  border-radius:16px; padding:15px 16px; margin-top:14px }
+.sms-pf-h{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:11px; flex-wrap:wrap }
+.sms-pf-h b{ font-size:12.5px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--g2); display:flex; align-items:center; gap:7px }
+.sms-pf-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px }
+.sms-pf-cell{ background:#fff; border:1px solid var(--ok-t2); border-radius:11px;
+  padding:9px 11px }
+.sms-pf-cell .v{ font-size:19px; font-weight:850; color:var(--ink);
+  font-variant-numeric:tabular-nums; line-height:1.15 }
+.sms-pf-cell .l{ font-size:10px; font-weight:800; letter-spacing:.07em;
+  text-transform:uppercase; color:var(--txt3); margin-top:3px }
+.sms-pf-cell.bad .v{ color:var(--red) }
+.sms-pf-cell.warn .v{ color:#b26a00 }
+.sms-pf-cost{ display:flex; flex-wrap:wrap; gap:8px; margin-top:11px }
+.sms-cost-pill{ flex:1; min-width:130px; background:#fff; border:1px solid var(--ok-t2);
+  border-radius:11px; padding:9px 12px; font-size:12px; color:var(--txt2);
+  display:flex; justify-content:space-between; gap:8px; font-weight:650 }
+.sms-cost-pill b{ color:var(--ink); font-variant-numeric:tabular-nums; font-weight:850 }
+.sms-cost-pill.no{ background:var(--red-t); border-color:#f0c4c0; color:#8f2b23 }
+.sms-cost-pill.no b{ color:var(--red) }
+.sms-samples{ margin-top:11px; display:flex; flex-direction:column; gap:8px }
+.sms-sample{ background:#fff; border:1px solid var(--ok-t2); border-radius:11px;
+  padding:9px 12px; font-size:12.5px; line-height:1.5; color:var(--txt2) }
+.sms-sample .to{ display:flex; align-items:center; gap:6px; font-size:10.5px;
+  font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--g2);
+  margin-bottom:4px }
+
+/* ── campaigns ──────────────────────────────────────────────── */
+.sms-toolbar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  margin-bottom:14px }
+.sms-search{ position:relative; flex:1; min-width:210px }
+.sms-search i{ position:absolute; left:13px; top:50%; transform:translateY(-50%);
+  color:var(--txt3); font-size:15px }
+.sms-search input{ padding-left:38px }
+.sms-seg-tabs{ display:inline-flex; background:var(--mute); border-radius:12px;
+  padding:4px; gap:4px }
+.sms-seg-tab{ border:0; background:transparent; font:inherit; font-size:12.5px;
+  font-weight:750; color:var(--txt2); padding:8px 15px; border-radius:9px;
+  cursor:pointer; transition:.15s; display:inline-flex; align-items:center; gap:7px }
+.sms-seg-tab.is-on{ background:#fff; color:var(--ink); box-shadow:var(--sh) }
+
+.sms-camp{
+  background:var(--card); border:1px solid var(--line); border-radius:16px;
+  padding:16px 18px; box-shadow:var(--sh); margin-bottom:12px; transition:.16s;
+}
+.sms-camp:hover{ border-color:var(--ok-t2); transform:translateY(-1px) }
+.sms-camp-top{ display:flex; flex-wrap:wrap; align-items:flex-start;
+  justify-content:space-between; gap:12px }
+.sms-camp-title{ font-size:15px; font-weight:800; color:var(--ink); margin:0 0 5px;
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap }
+.sms-camp-meta{ display:flex; flex-wrap:wrap; gap:14px; font-size:12px;
+  color:var(--txt3); font-weight:650 }
+.sms-camp-meta span{ display:inline-flex; align-items:center; gap:5px }
+.sms-prog{ margin-top:13px }
+.sms-prog-bar{ height:9px; border-radius:99px; background:var(--mute); overflow:hidden;
+  display:flex; gap:2px }
+.sms-prog-bar i{ display:block; height:100%; transition:width .5s ease }
+.sms-prog-bar i.s-del{ background:var(--g) }
+.sms-prog-bar i.s-sent{ background:var(--blue) }
+.sms-prog-bar i.s-queue{ background:var(--ok-t2) }
+.sms-prog-bar i.s-fail{ background:var(--red) }
+.sms-prog-bar i.s-skip{ background:#d7ded9 }
+.sms-prog-legend{ display:flex; flex-wrap:wrap; gap:13px; margin-top:8px;
+  font-size:11.5px; color:var(--txt2); font-weight:650 }
+.sms-prog-legend span{ display:inline-flex; align-items:center; gap:6px }
+.sms-prog-legend i{ width:9px; height:9px; border-radius:3px; display:inline-block }
+.sms-camp-actions{ display:flex; gap:8px; flex-wrap:wrap }
+
+/* logs table */
+.sms-table-wrap{ overflow-x:auto; border:1px solid var(--line); border-radius:16px;
+  background:var(--card); box-shadow:var(--sh) }
+.sms-table{ width:100%; border-collapse:collapse; font-size:13.2px; min-width:720px }
+.sms-table th{ text-align:left; font-size:10px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--txt3); font-weight:800; padding:13px 15px;
+  background:var(--mute); border-bottom:1px solid var(--line); white-space:nowrap;
+  position:sticky; top:0 }
+.sms-table td{ padding:12px 15px; border-bottom:1px solid var(--line2);
+  vertical-align:middle }
+.sms-table tbody tr:last-child td{ border-bottom:0 }
+.sms-table tbody tr:hover{ background:#fafcfb }
+.sms-table .num{ font-variant-numeric:tabular-nums; font-weight:750 }
+.sms-table .mono{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px }
+.sms-td-main{ font-weight:750; color:var(--ink) }
+.sms-td-sub{ font-size:11.5px; color:var(--txt3); font-weight:600 }
+.sms-msg-cell{ max-width:330px; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; color:var(--txt2); cursor:pointer }
+.sms-msg-cell:hover{ color:var(--blue); text-decoration:underline }
+.sms-pager{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:13px 16px; flex-wrap:wrap }
+.sms-pager-info{ font-size:12.5px; color:var(--txt3); font-weight:650 }
+.sms-pager-btns{ display:flex; gap:7px }
+
+/* ── billing ────────────────────────────────────────────────── */
+.sms-packs{ display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr));
+  gap:14px }
+.sms-pack{
+  position:relative; background:var(--card); border:1.5px solid var(--line);
+  border-radius:18px; padding:19px 18px; cursor:pointer; transition:.18s;
+  box-shadow:var(--sh); overflow:hidden;
+}
+.sms-pack:hover{ border-color:var(--ok-t2); transform:translateY(-3px) }
+.sms-pack.is-on{ border-color:var(--g);
+  background:linear-gradient(180deg, var(--ok-t), #fff);
+  box-shadow:0 22px 44px -30px rgba(46,107,49,.75) }
+.sms-pack.is-on::after{
+  content:"✓"; position:absolute; top:13px; right:15px; width:24px; height:24px;
+  border-radius:50%; background:var(--g); color:#fff; font-size:13px; font-weight:800;
+  display:grid; place-items:center;
+}
+.sms-pack .pk-tag{ position:absolute; top:0; left:0; font-size:9.5px; font-weight:800;
+  letter-spacing:.1em; text-transform:uppercase; background:var(--g2); color:#fff;
+  padding:4px 11px; border-radius:0 0 10px 0 }
+.sms-pack .pk-units{ font-size:31px; font-weight:850; color:var(--ink);
+  font-variant-numeric:tabular-nums; letter-spacing:-.02em; line-height:1.1 }
+.sms-pack .pk-units small{ font-size:13px; font-weight:750; color:var(--txt3);
+  margin-left:4px }
+.sms-pack .pk-bonus{ display:inline-flex; align-items:center; gap:5px; margin-top:7px;
+  font-size:11.5px; font-weight:800; color:var(--g2); background:var(--ok-t);
+  border:1px solid var(--ok-t2); border-radius:999px; padding:3px 9px }
+.sms-pack .pk-price{ margin-top:13px; font-size:20px; font-weight:850; color:var(--g2);
+  font-variant-numeric:tabular-nums }
+.sms-pack .pk-rate{ font-size:11.5px; color:var(--txt3); font-weight:650; margin-top:3px }
+
+.sms-buy{ display:grid; grid-template-columns:1.2fr 1fr; gap:16px; align-items:start }
+.sms-buy-summary{ background:var(--bg); border:1px dashed var(--ok-t2);
+  border-radius:16px; padding:16px 18px }
+.sms-sum-line{ display:flex; justify-content:space-between; gap:10px; padding:8px 0;
+  font-size:13.5px; color:var(--txt2); font-weight:650;
+  border-bottom:1px solid var(--line2) }
+.sms-sum-line:last-of-type{ border-bottom:0 }
+.sms-sum-line b{ color:var(--ink); font-variant-numeric:tabular-nums; font-weight:850 }
+.sms-sum-total{ display:flex; justify-content:space-between; gap:10px; margin-top:9px;
+  padding-top:12px; border-top:2px solid var(--ok-t2); font-size:16px; font-weight:850;
+  color:var(--ink) }
+.sms-sum-total b{ color:var(--g2); font-size:22px; font-variant-numeric:tabular-nums }
+
+.sms-ledger-filters{ display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  margin-bottom:13px }
+
+/* ── settings ───────────────────────────────────────────────── */
+.sms-set-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start }
+.sms-tpl{ border:1px solid var(--line); border-radius:14px; padding:13px 15px;
+  margin-bottom:10px; background:var(--bg); transition:.15s }
+.sms-tpl:hover{ border-color:var(--ok-t2); background:#fff }
+.sms-tpl-top{ display:flex; align-items:flex-start; justify-content:space-between;
+  gap:10px }
+.sms-tpl-title{ font-size:13.5px; font-weight:800; color:var(--ink); display:flex;
+  align-items:center; gap:8px; flex-wrap:wrap }
+.sms-tpl-body{ font-size:12.5px; color:var(--txt2); line-height:1.55; margin-top:7px;
+  white-space:pre-wrap; word-break:break-word }
+.sms-tpl-actions{ display:flex; gap:7px; flex-wrap:wrap; margin-top:9px }
+
+.sms-optout{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:11px 14px; border:1px solid var(--line); border-radius:13px;
+  margin-bottom:9px; background:var(--bg); flex-wrap:wrap }
+.sms-optout .oo-phone{ font-weight:800; color:var(--ink); font-size:13.5px;
+  font-variant-numeric:tabular-nums }
+.sms-optout .oo-meta{ font-size:11.5px; color:var(--txt3); font-weight:650 }
+
+.sms-status-card{ display:flex; align-items:center; gap:14px; background:var(--bg);
+  border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px }
+.sms-status-ico{ width:42px; height:42px; border-radius:12px; display:grid;
+  place-items:center; font-size:20px; background:var(--ok-t); color:var(--g2); flex:none }
+.sms-status-card.pending .sms-status-ico{ background:var(--blue-t); color:var(--blue) }
+.sms-status-txt{ flex:1; min-width:0 }
+.sms-status-txt b{ display:block; font-size:14px; color:var(--ink); font-weight:800 }
+.sms-status-txt span{ font-size:12px; color:var(--txt3); font-weight:650 }
+
+/* ── modals ─────────────────────────────────────────────────── */
+.sms-overlay{
+  position:fixed; inset:0; z-index:200; display:none; align-items:center;
+  justify-content:center; padding:20px; background:rgba(12,23,18,.55);
+  backdrop-filter:blur(3px);
+}
+.sms-overlay.is-open{ display:flex; animation:smsFade .18s ease }
+.sms-modal{
+  width:min(560px,100%); max-height:88vh; overflow:auto; background:var(--card);
+  border-radius:22px; box-shadow:0 40px 90px -40px rgba(0,0,0,.6); padding:24px;
+  animation:smsPop .24s cubic-bezier(.2,.9,.3,1.25);
+}
+@keyframes smsPop{ from{ opacity:0; transform:scale(.94) translateY(10px) }
+  to{ opacity:1; transform:none } }
+.sms-modal-h{ display:flex; align-items:flex-start; justify-content:space-between;
+  gap:12px; margin-bottom:16px }
+.sms-modal-t{ font-size:18px; font-weight:850; color:var(--ink); margin:0;
+  display:flex; align-items:center; gap:9px }
+.sms-modal-t i{ color:var(--g2) }
+.sms-modal-s{ font-size:12.5px; color:var(--txt3); margin:4px 0 0; font-weight:650 }
+.sms-x{ border:0; background:var(--mute); width:32px; height:32px; border-radius:10px;
+  cursor:pointer; color:var(--txt2); font-size:15px; display:grid; place-items:center;
+  transition:.14s; flex:none }
+.sms-x:hover{ background:var(--red-t); color:var(--red) }
+.sms-modal-f{ display:flex; gap:10px; justify-content:flex-end; margin-top:18px;
+  flex-wrap:wrap }
+
+.sms-pay-status{ text-align:center; padding:12px 0 6px }
+.sms-pay-ring{
+  width:74px; height:74px; margin:0 auto 16px; border-radius:50%;
+  border:5px solid var(--ok-t); border-top-color:var(--g);
+  animation:smsSpin .9s linear infinite;
+}
+.sms-pay-ring.done{ animation:none; border-color:var(--g); background:var(--ok-t);
+  display:grid; place-items:center; color:var(--g2); font-size:34px }
+.sms-pay-ring.fail{ animation:none; border-color:var(--red-t); background:var(--red-t);
+  display:grid; place-items:center; color:var(--red); font-size:34px }
+@keyframes smsSpin{ to{ transform:rotate(360deg) } }
+.sms-pay-status b{ font-size:16px; color:var(--ink); font-weight:850; display:block }
+.sms-pay-status p{ font-size:13px; color:var(--txt2); margin:7px 0 0; line-height:1.6 }
+.sms-pay-facts{ background:var(--bg); border:1px solid var(--line); border-radius:13px;
+  padding:6px 14px; margin-top:16px }
+.sms-pay-ref{ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12px; color:var(--txt3); text-align:center; margin-top:13px;
+  word-break:break-all }
+
+.sms-receipt{ border:1.5px dashed var(--line); border-radius:16px; padding:18px;
+  background:#fff }
+.sms-receipt-h{ text-align:center; border-bottom:2px solid var(--ink);
+  padding-bottom:13px; margin-bottom:14px }
+.sms-receipt-h b{ font-size:17px; font-weight:850; color:var(--ink); display:block;
+  letter-spacing:-.01em }
+.sms-receipt-h span{ font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--txt3); font-weight:800 }
+.sms-receipt-no{ display:inline-block; margin-top:8px; font-family:ui-monospace,
+  Menlo,Consolas,monospace; font-size:12.5px; background:var(--ink); color:#fff;
+  padding:4px 12px; border-radius:7px; letter-spacing:.06em }
+.sms-receipt-row{ display:flex; justify-content:space-between; gap:12px; padding:8px 0;
+  font-size:13px; border-bottom:1px solid var(--line2) }
+.sms-receipt-row:last-child{ border-bottom:0 }
+.sms-receipt-row span{ color:var(--txt2); font-weight:650 }
+.sms-receipt-row b{ color:var(--ink); font-weight:800; text-align:right;
+  font-variant-numeric:tabular-nums }
+.sms-receipt-foot{ text-align:center; font-size:11px; color:var(--txt3); margin-top:14px;
+  padding-top:12px; border-top:1px solid var(--line); font-weight:650 }
+
+.sms-msg-view{ background:var(--bg); border:1px solid var(--line); border-radius:14px;
+  padding:16px; font-size:14px; line-height:1.65; color:var(--txt); white-space:pre-wrap;
+  word-break:break-word }
+.sms-msg-facts{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:14px }
+.sms-msg-fact{ background:var(--bg); border:1px solid var(--line); border-radius:11px;
+  padding:9px 12px }
+.sms-msg-fact .l{ font-size:9.5px; font-weight:800; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--txt3) }
+.sms-msg-fact .v{ font-size:13.5px; font-weight:800; color:var(--ink); margin-top:3px }
+
+/* ── toast ──────────────────────────────────────────────────── */
+.sms-toasts{ position:fixed; right:20px; bottom:20px; z-index:400; display:flex;
+  flex-direction:column; gap:10px; max-width:min(370px, calc(100vw - 40px)) }
+.sms-toast{
+  display:flex; align-items:flex-start; gap:11px; background:var(--ink); color:#fff;
+  border-radius:14px; padding:13px 16px; font-size:13.5px; font-weight:650;
+  box-shadow:0 24px 50px -26px rgba(0,0,0,.7); animation:smsSlide .26s ease;
+  border-left:4px solid var(--g);
+}
+.sms-toast.err{ border-left-color:var(--red) }
+.sms-toast.info{ border-left-color:var(--blue) }
+.sms-toast i{ font-size:17px; margin-top:1px; color:#8fd694 }
+.sms-toast.err i{ color:#f8a49c }
+.sms-toast.info i{ color:#a9c4fb }
+.sms-toast b{ display:block; font-weight:800; margin-bottom:2px }
+.sms-toast.out{ animation:smsOut .3s ease forwards }
+@keyframes smsSlide{ from{ opacity:0; transform:translateX(30px) }
+  to{ opacity:1; transform:none } }
+@keyframes smsOut{ to{ opacity:0; transform:translateX(30px) } }
+
+/* ── misc ───────────────────────────────────────────────────── */
+.sms-inline-load{ display:inline-flex; align-items:center; gap:7px; font-size:12.5px;
+  color:var(--txt3); font-weight:700 }
+.sms-inline-load i{ animation:msSpin .8s linear infinite }
+@keyframes msSpin{ to{ transform:rotate(360deg) } }
+.sms-note{ display:flex; gap:9px; align-items:flex-start; background:var(--blue-t);
+  border:1px solid #cdddfb; color:#1e4fa8; border-radius:12px; padding:11px 14px;
+  font-size:12.5px; font-weight:650; line-height:1.55; margin-bottom:14px }
+.sms-note i{ font-size:15px; margin-top:1px; flex:none }
+.sms-note.warn{ background:var(--red-t); border-color:#f0c4c0; color:#8f2b23 }
+.sms-note.plain{ background:var(--ok-t); border-color:var(--ok-t2); color:var(--g2) }
+.sms-divider{ height:1px; background:var(--line); margin:16px 0 }
+.sms-right{ text-align:right }
+.sms-mt0{ margin-top:0 } .sms-mb0{ margin-bottom:0 }
+
+/* ── print (receipt only) ───────────────────────────────────── */
+@media print{
+  body *{ visibility:hidden !important }
+  #receiptPaper, #receiptPaper *{ visibility:visible !important }
+  #receiptPaper{ position:absolute; left:0; top:0; width:100%; border:0;
+    box-shadow:none; border-radius:0 }
+  .sms-overlay{ position:static; background:none; padding:0; display:block !important;
+    backdrop-filter:none }
+  .sms-modal{ box-shadow:none; max-height:none; width:100%; padding:0;
+    animation:none; border-radius:0 }
+  .sms-modal-h, .sms-modal-f, .sms-toasts{ display:none !important }
+}
+
+/* ── responsive ─────────────────────────────────────────────── */
+@media (max-width:1080px){
+  .sms-compose{ grid-template-columns:1fr }
+  .sms-grid2{ grid-template-columns:1fr }
+  .sms-buy{ grid-template-columns:1fr }
+  .sms-set-grid{ grid-template-columns:1fr }
+  .sms-kpis{ grid-template-columns:repeat(2,1fr) }
+}
+@media (max-width:760px){
+  .sms-page{ padding:4px 2px 52px }
+  .sms-head{ flex-direction:column; align-items:stretch }
+  .sms-head-actions{ width:100% }
+  .sms-bal-chip{ flex:1 }
+  .sms-hero{ padding:20px 18px; border-radius:18px }
+  .sms-hero-right{ align-items:stretch; width:100% }
+  .sms-threshold{ min-width:0 }
+  .sms-hero-num{ font-size:42px }
+  .sms-card{ padding:16px 14px }
+  .sms-row2, .sms-row3{ grid-template-columns:1fr }
+  .sms-pf-grid{ grid-template-columns:repeat(2,1fr) }
+  .sms-msg-facts{ grid-template-columns:1fr }
+  .sms-toasts{ right:12px; left:12px; bottom:12px; max-width:none }
+  .sms-camp-actions{ width:100% }
+  .sms-camp-actions .sms-btn{ flex:1 }
+}
+@media (max-width:430px){
+  .sms-kpis{ grid-template-columns:1fr }
+  .sms-pf-grid{ grid-template-columns:1fr 1fr }
+  .sms-pack .pk-units{ font-size:26px }
+  .sms-overlay{ padding:10px }
+  .sms-modal{ padding:18px 15px; border-radius:18px }
+  .sms-h1{ font-size:23px }
+  .sms-enc{ font-size:11.5px }
+}
+
+/* ── inbox: developer notices ──────────────────────────────── */
+.sms-inbox{ display:flex; flex-direction:column; gap:13px }
+.sms-note-item{
+  display:flex; gap:14px; padding:17px 19px; background:var(--card);
+  border:1px solid var(--line); border-left:4px solid var(--g);
+  border-radius:16px; box-shadow:var(--sh);
+}
+.sms-note-item.level-feature{ border-left-color:var(--blue) }
+.sms-note-item.level-maintenance{ border-left-color:var(--txt3) }
+.sms-note-item.level-alert{ border-left-color:var(--red) }
+.sms-note-ico{
+  flex:none; width:42px; height:42px; border-radius:13px; display:grid;
+  place-items:center; background:var(--ok-t); color:var(--g2); font-size:19px;
+}
+.sms-note-item.level-feature .sms-note-ico{ background:var(--blue-t); color:var(--blue) }
+.sms-note-item.level-maintenance .sms-note-ico{ background:var(--mute); color:var(--mute-t) }
+.sms-note-item.level-alert .sms-note-ico{ background:var(--red-t); color:var(--red) }
+.sms-note-main{ min-width:0; flex:1 }
+.sms-note-top{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  font-size:11.5px; color:var(--txt3); font-weight:700;
+}
+.sms-note-top b{ color:var(--ink); font-size:12.5px; font-weight:800 }
+.sms-note-when{ margin-left:auto; font-weight:650 }
+.sms-note-title{ margin:7px 0 4px; font-size:16px; font-weight:850;
+  color:var(--ink); letter-spacing:-.01em }
+.sms-note-sum{ margin:0; font-size:13px; color:var(--txt2); line-height:1.6 }
+.sms-note-det summary{
+  display:inline-flex; align-items:center; gap:6px; margin-top:10px; cursor:pointer;
+  list-style:none; font-size:12px; font-weight:800; color:var(--g2);
+}
+.sms-note-det summary::-webkit-details-marker{ display:none }
+.sms-note-det summary i{ transition:.16s ease }
+.sms-note-det[open] summary i{ transform:rotate(90deg) }
+.sms-note-body{
+  margin-top:10px; padding:15px 17px; background:var(--mute);
+  border:1px solid var(--line2); border-radius:13px; font-size:13px;
+  line-height:1.7; color:var(--txt); white-space:normal;
+}
+.sms-note-body p{ margin:0 0 10px }
+.sms-note-body p:last-child{ margin-bottom:0 }
+</style>
+<div class="sms-page">
+
+  <!-- ═══ page head ═══ -->
+  <header class="sms-head">
+    <div>
+      <span class="sms-eyebrow"><i class="ph ph-chats-circle"></i> Edunexus messaging</span>
+      <h1 class="sms-h1">Message</h1>
+      <p class="sms-sub">One portal for every SMS — inbox notices, composing to parents or teachers, delivery tracking, bundles and STOP compliance.</p>
+    </div>
+    <div class="sms-head-actions">
+      <div class="sms-bal-chip" id="headBalChip">
+        <i class="ph ph-wallet" style="font-size:20px;color:var(--g2)"></i>
+        <div>
+          <span class="lbl">SMS units</span>
+          <span class="num" id="headBalance">—</span>
+        </div>
+      </div>
+      <button class="sms-btn ghost" data-goto="compose"><i class="ph ph-paper-plane-tilt"></i> Compose</button>
+      <button class="sms-btn" data-goto="buy"><i class="ph ph-hand-coins"></i> Top up</button>
+    </div>
+  </header>
+
+  <!-- ═══════════ VIEW INBOX ═══════════ -->
+  <section class="sms-panel is-active" id="tab-inbox">
+    <div class="sms-card sms-mt0">
+      <div class="sms-card-h">
+        <div>
+          <h2 class="sms-card-t"><i class="ph ph-inbox"></i> View Inbox</h2>
+          <p class="sms-card-s">Notices from the Edunexus team — what changed in the app and how to handle it.</p>
+        </div>
+        <span class="sms-badge b-green">{{ announcements|length }} notice{{ announcements|pluralize }}</span>
+      </div>
+
+      <div class="sms-inbox">
+        {% for a in announcements %}
+        <article class="sms-note-item level-{{ a.level|lower }}">
+          <span class="sms-note-ico">
+            {% if a.level == 'FEATURE' %}<i class="ph ph-trend-up"></i>
+            {% elif a.level == 'MAINTENANCE' %}<i class="ph ph-sliders"></i>
+            {% elif a.level == 'ALERT' %}<i class="ph ph-warning-circle"></i>
+            {% else %}<i class="ph ph-arrows-clockwise"></i>{% endif %}
+          </span>
+          <div class="sms-note-main">
+            <div class="sms-note-top">
+              <b>{{ a.sender }}</b>
+              <span class="sms-badge {% if a.level == 'FEATURE' %}b-blue{% elif a.level == 'ALERT' %}b-red{% elif a.level == 'MAINTENANCE' %}b-gray{% else %}b-green{% endif %}">{{ a.level_label }}</span>
+              <span class="sms-note-when">{{ a.created_at|date:"d M Y · H:i" }}</span>
+            </div>
+            <h3 class="sms-note-title">{{ a.title }}</h3>
+            <p class="sms-note-sum">{{ a.summary }}</p>
+            <details class="sms-note-det"{% if forloop.first %} open{% endif %}>
+              <summary><i class="ph ph-caret-right"></i> Read the full notice</summary>
+              <div class="sms-note-body">{{ a.body|linebreaksbr }}</div>
+            </details>
+          </div>
+        </article>
+        {% empty %}
+        <div class="sms-empty"><i class="ph ph-inbox"></i>
+          No notices right now — you are all caught up.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ COMPOSE ═══════════ -->
+  <section class="sms-panel" id="tab-compose">
+    <div class="sms-compose">
+
+      <!-- ── left: builder ── -->
+      <div class="sms-card sms-mt0">
+        <div class="sms-card-h">
+          <div>
+            <h2 class="sms-card-t"><i class="ph ph-note-pencil"></i> New message</h2>
+            <p class="sms-card-s">Pick who receives it, write once, preview before you pay.</p>
+          </div>
+          <button class="sms-btn ghost xs" id="clearCompose"><i class="ph ph-x-circle"></i> Clear</button>
+        </div>
+
+        <div class="sms-row2">
+          <div class="sms-field">
+            <label class="sms-label" for="cTitle">Campaign title</label>
+            <input class="sms-input" id="cTitle" maxlength="150" placeholder="e.g. Term 2 results blast">
+          </div>
+          <div class="sms-field">
+            <label class="sms-label" for="cCategory">Category</label>
+            <select class="sms-select" id="cCategory">
+              <option value="EXAM_RESULTS">Exam Results</option>
+              <option value="FEE_REMINDER">Fee Reminder</option>
+              <option value="ATTENDANCE">Attendance</option>
+              <option value="EVENTS">Events</option>
+              <option value="EMERGENCY">Emergency</option>
+              <option value="GENERAL" selected>General</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="sms-field">
+          <label class="sms-label" for="cTemplate">Start from a template <span class="hint">optional</span></label>
+          <select class="sms-select" id="cTemplate">
+            <option value="">— Blank message —</option>
+          </select>
+        </div>
+
+        <div class="sms-divider"></div>
+
+        <!-- audience -->
+        <div class="sms-field">
+          <label class="sms-label">Audience</label>
+          <div class="sms-pills" id="audiencePills">
+            <button class="sms-pill is-on" data-aud="ALL"><i class="ph ph-users-three"></i> Everyone</button>
+            <button class="sms-pill" data-aud="CLASS_STREAM"><i class="ph ph-stack"></i> Classes &amp; streams</button>
+            <button class="sms-pill" data-aud="FEE_DEFAULTERS"><i class="ph ph-hand-coins"></i> Fee defaulters</button>
+            <button class="sms-pill" data-aud="EXAM_RESULTS"><i class="ph ph-chart-line-up"></i> Exam results</button>
+            <button class="sms-pill" data-aud="TEACHERS"><i class="ph ph-chalkboard-teacher"></i> All teachers</button>
+            <button class="sms-pill" data-aud="SPECIFIC_TEACHERS"><i class="ph ph-user-plus"></i> Specific teachers</button>
+            <button class="sms-pill" data-aud="CUSTOM"><i class="ph ph-phone"></i> Numbers I paste</button>
+          </div>
+        </div>
+
+        <!-- TEACHERS (no extra options — every active staff number) -->
+        <div class="sms-aud-panel" id="audTEACHERS" style="display:none">
+          <div class="sms-note plain" style="margin-bottom:0">
+            <i class="ph ph-chalkboard-teacher"></i>
+            <span>Messages every active teacher in this school at their official phone
+              number — use <code>{{ '{' }}{{ '{' }}teacher_name{{ '}' }}{{ '}' }}</code> to greet each one by title and name.</span>
+          </div>
+        </div>
+
+        <!-- SPECIFIC_TEACHERS -->
+        <div class="sms-aud-panel" id="audSPECIFIC_TEACHERS" style="display:none">
+          <div class="sms-field">
+            <label class="sms-label">Teachers <span class="hint">none selected = none — pick at least one</span></label>
+            <div class="sms-chips" id="teacherChips"></div>
+          </div>
+        </div>
+
+        <!-- CLASS_STREAM -->
+        <div class="sms-aud-panel" id="audCLASS_STREAM" style="display:none">
+          <div class="sms-field">
+            <label class="sms-label">Grades <span class="hint">none selected = all grades</span></label>
+            <div class="sms-chips" id="gradeChips"></div>
+          </div>
+          <div class="sms-field">
+            <label class="sms-label">Streams <span class="hint">none selected = all streams</span></label>
+            <div class="sms-chips" id="streamChips"></div>
+          </div>
+        </div>
+
+        <!-- FEE_DEFAULTERS -->
+        <div class="sms-aud-panel" id="audFEE_DEFAULTERS" style="display:none">
+          <div class="sms-field">
+            <label class="sms-label" for="cMinBal">Minimum arrears (KES)</label>
+            <input class="sms-input" type="number" id="cMinBal" min="0" step="100" value="1000">
+            <p class="sms-card-s" style="margin-top:6px">Only parents owing at least this much — requires fee balances in Settings.</p>
+          </div>
+        </div>
+
+        <!-- EXAM_RESULTS -->
+        <div class="sms-aud-panel" id="audEXAM_RESULTS" style="display:none">
+          <div class="sms-field">
+            <label class="sms-label" for="cExam">Exam</label>
+            <select class="sms-select" id="cExam"><option value="">— select an exam —</option></select>
+          </div>
+          <div class="sms-field">
+            <label class="sms-label" for="cExamClass">Restrict to class <span class="hint">optional</span></label>
+            <select class="sms-select" id="cExamClass"><option value="">All classes in this exam</option></select>
+          </div>
+        </div>
+
+        <!-- CUSTOM -->
+        <div class="sms-aud-panel" id="audCUSTOM" style="display:none">
+          <div class="sms-field">
+            <label class="sms-label" for="cPhones">Phone numbers <span class="hint">one per line or comma-separated</span></label>
+            <textarea class="sms-textarea" id="cPhones" style="min-height:110px"
+              placeholder="0712345678&#10;254722000111&#10;+254110002233"></textarea>
+          </div>
+        </div>
+
+        <div class="sms-divider"></div>
+
+        <!-- body -->
+        <div class="sms-field">
+          <label class="sms-label" for="cBody">Message <span class="hint">variables are replaced per parent</span></label>
+          <textarea class="sms-textarea" id="cBody"
+            placeholder="Dear Parent, {{ '{' }}{{ '{' }}student_name{{ '}' }}{{ '}' }} of {{ '{' }}{{ '{' }}class_name{{ '}' }}{{ '}' }} scored {{ '{' }}{{ '{' }}mean_score{{ '}' }}{{ '}' }}…"></textarea>
+          <div class="sms-varbar" id="varBar"></div>
+          <div class="sms-enc">
+            <span class="sms-seg" id="encBadge"><i class="ph ph-check-circle"></i> GSM-7</span>
+            <span><b id="encChars">0</b> chars</span>
+            <span>· <b id="encUnits">0</b> unit<span id="encPlural">s</span> per SMS</span>
+            <span id="encWarn" style="color:var(--red);font-weight:750;display:none">
+              <i class="ph ph-warning-circle"></i> Unicode halves the character limit (70 → 67/part)
+            </span>
+          </div>
+        </div>
+
+        <div class="sms-field">
+          <label class="sms-label" for="cSchedule">Schedule <span class="hint">leave empty to send now</span></label>
+          <input class="sms-input" type="datetime-local" id="cSchedule">
+        </div>
+      </div>
+
+      <!-- ── right: preview + pre-flight ── -->
+      <div>
+        <div class="sms-card sms-mt0">
+          <div class="sms-card-h">
+            <div>
+              <h2 class="sms-card-t"><i class="ph ph-phone"></i> Live preview</h2>
+              <p class="sms-card-s">Exactly what a parent sees</p>
+            </div>
+            <span class="sms-badge b-blue" id="previewCount">0 recipients</span>
+          </div>
+
+          <div class="sms-phone">
+            <div class="sms-phone-screen">
+              <div class="sms-phone-bar">
+                <span class="av"><i class="ph ph-chats-circle"></i></span>
+                <div>
+                  <b id="phoneSender">EDUNEXUS</b>
+                  <span id="phoneSchool">{{ wallet.provider|default:"SMS" }} gateway · SMS</span>
+                </div>
+              </div>
+              <div class="sms-phone-body" id="phoneBody">
+                <div class="sms-bubble empty">Start typing your message — the preview updates live.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- pre-flight -->
+          <div class="sms-preflight" id="preflight" style="display:none">
+            <div class="sms-pf-h">
+              <b><i class="ph ph-shield-check"></i> Pre-flight audit</b>
+              <span class="sms-badge" id="pfOk">ready</span>
+            </div>
+            <div class="sms-pf-grid">
+              <div class="sms-pf-cell"><div class="v" id="pfSelected">0</div><div class="l">Matched</div></div>
+              <div class="sms-pf-cell"><div class="v" id="pfValid">0</div><div class="l">Will send</div></div>
+              <div class="sms-pf-cell warn"><div class="v" id="pfOptout">0</div><div class="l">Opted out</div></div>
+              <div class="sms-pf-cell bad"><div class="v" id="pfInvalid">0</div><div class="l">Invalid</div></div>
+              <div class="sms-pf-cell"><div class="v" id="pfDupes">0</div><div class="l">Duplicates</div></div>
+              <div class="sms-pf-cell"><div class="v" id="pfUnits">0</div><div class="l">Units needed</div></div>
+            </div>
+            <div class="sms-pf-cost">
+              <div class="sms-cost-pill"><span>Balance now</span><b id="pfBalance">0</b></div>
+              <div class="sms-cost-pill" id="pfAfterPill"><span>After send</span><b id="pfAfter">0</b></div>
+              <div class="sms-cost-pill no" id="pfShortPill" style="display:none">
+                <span>Short by</span><b id="pfShort">0</b></div>
+            </div>
+            <div class="sms-samples" id="pfSamples"></div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap">
+            <button class="sms-btn ghost" id="btnPreview" style="flex:1">
+              <i class="ph ph-shield-check"></i> Run pre-flight</button>
+            <button class="sms-btn" id="btnSend" style="flex:2" disabled>
+              <i class="ph ph-paper-plane-tilt"></i> <span id="sendLabel">Send messages</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ TRACK SMS USAGE ═══════════ -->
+  <section class="sms-panel" id="tab-usage">
+    <div class="sms-kpis">
+      <div class="sms-kpi">
+        <div class="sms-kpi-top"><span class="k-lbl">Sent today</span>
+          <span class="k-ico"><i class="ph ph-paper-plane-tilt"></i></span></div>
+        <div class="k-num" id="kpiToday">0</div>
+        <div class="k-sub" id="kpiTodaySub">messages dispatched</div>
+      </div>
+      <div class="sms-kpi k-blue">
+        <div class="sms-kpi-top"><span class="k-lbl">Sent this month</span>
+          <span class="k-ico"><i class="ph ph-stack"></i></span></div>
+        <div class="k-num" id="kpiMonth">0</div>
+        <div class="k-sub" id="kpiMonthSub">this billing cycle</div>
+      </div>
+      <div class="sms-kpi k-deep">
+        <div class="sms-kpi-top"><span class="k-lbl">Delivery rate</span>
+          <span class="k-ico"><i class="ph ph-shield-check"></i></span></div>
+        <div class="k-num" id="kpiDelivery">—</div>
+        <div class="k-sub" id="kpiDeliverySub">last 30 days</div>
+      </div>
+      <div class="sms-kpi k-red">
+        <div class="sms-kpi-top"><span class="k-lbl">Opted out</span>
+          <span class="k-ico"><i class="ph ph-prohibit"></i></span></div>
+        <div class="k-num" id="kpiOptout">0</div>
+        <div class="k-sub">numbers on the STOP list</div>
+      </div>
+    </div>
+
+    <div class="sms-grid2">
+      <div class="sms-card">
+        <div class="sms-card-h">
+          <div>
+            <h2 class="sms-card-t"><i class="ph ph-chart-line-up"></i> Usage — last 30 days</h2>
+            <p class="sms-card-s">Units consumed per category</p>
+          </div>
+          <span class="sms-badge b-gray" id="usageTotal">0 units</span>
+        </div>
+        <div class="sms-chart-box"><canvas id="usageChart"></canvas></div>
+      </div>
+
+      <div class="sms-card">
+        <div class="sms-card-h">
+          <div>
+            <h2 class="sms-card-t"><i class="ph ph-list-bullets"></i> Recent activity</h2>
+            <p class="sms-card-s">Latest delivery events</p>
+          </div>
+          <button class="sms-btn ghost xs" id="refreshActivity"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
+        </div>
+        <ul class="sms-activity" id="activityList">
+          <li><div class="sms-empty"><i class="ph ph-spinner"></i>Loading activity…</div></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sms-card">
+      <div class="sms-card-h">
+        <div>
+          <h2 class="sms-card-t"><i class="ph ph-broadcast"></i> Campaigns &amp; delivery</h2>
+          <p class="sms-card-s">Live progress, per-recipient receipts (who sent it, when, delivered or not), refunds and resends.</p>
+        </div>
+        <div class="sms-seg-tabs" id="campSeg">
+          <button class="sms-seg-tab is-on" data-seg="campaigns"><i class="ph ph-broadcast"></i> Campaigns</button>
+          <button class="sms-seg-tab" data-seg="logs"><i class="ph ph-list-bullets"></i> Delivery log</button>
+        </div>
+      </div>
+
+      <div class="sms-toolbar" id="campToolbar">
+        <div class="sms-search">
+          <i class="ph ph-magnifying-glass"></i>
+          <input class="sms-input" id="campSearch" placeholder="Search campaigns by title…">
+        </div>
+        <select class="sms-select" id="campStatus" style="width:auto;min-width:170px">
+          <option value="">All statuses</option>
+          <option value="SCHEDULED">Scheduled</option>
+          <option value="PROCESSING">Processing</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="CANCELLED">Cancelled</option>
+          <option value="FAILED">Failed</option>
+        </select>
+        <button class="sms-btn ghost sm" id="campRefresh"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
+      </div>
+
+      <div class="sms-toolbar" id="logToolbar" style="display:none">
+        <div class="sms-search">
+          <i class="ph ph-magnifying-glass"></i>
+          <input class="sms-input" id="logSearch" placeholder="Search phone, student or parent…">
+        </div>
+        <select class="sms-select" id="logStatus" style="width:auto;min-width:180px">
+          <option value="">All delivery states</option>
+          <option value="QUEUED">Queued</option>
+          <option value="SENT">Sent</option>
+          <option value="DELIVERED">Delivered</option>
+          <option value="FAILED">Failed</option>
+          <option value="UNDELIVERED">Undelivered</option>
+          <option value="SKIPPED_OPT_OUT">Skipped (STOP)</option>
+        </select>
+        <button class="sms-btn ghost sm" id="logRefresh"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
+      </div>
+
+      <!-- campaigns list -->
+      <div id="campList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading campaigns…</div></div>
+      <div class="sms-pager" id="campPager" style="display:none">
+        <span class="sms-pager-info" id="campPagerInfo"></span>
+        <div class="sms-pager-btns">
+          <button class="sms-btn ghost xs" id="campPrev">‹ Prev</button>
+          <button class="sms-btn ghost xs" id="campNext">Next ›</button>
+        </div>
+      </div>
+
+      <!-- campaign detail banner (visible when a campaign's rows are filtered) -->
+      <div class="sms-note plain" id="logCampBanner" style="display:none">
+        <i class="ph ph-broadcast"></i>
+        <span>Showing every recipient of <b id="logCampTitle">this campaign</b> —
+          open a row to read the exact text that went out.</span>
+        <button class="sms-btn sm" id="resendFailedBtn" style="margin-left:auto;flex:none">
+          <i class="ph ph-arrows-clockwise"></i> Resend failed</button>
+      </div>
+
+      <!-- logs table -->
+      <div id="logList" style="display:none">
+        <div class="sms-empty"><i class="ph ph-spinner"></i>Loading delivery log…</div>
+      </div>
+      <div class="sms-pager" id="logPager" style="display:none">
+        <span class="sms-pager-info" id="logPagerInfo"></span>
+        <div class="sms-pager-btns">
+          <button class="sms-btn ghost xs" id="logPrev">‹ Prev</button>
+          <button class="sms-btn ghost xs" id="logNext">Next ›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ BUY SMS ═══════════ -->
+  <section class="sms-panel" id="tab-buy">
+    <div class="sms-hero">
+      <div class="sms-hero-left">
+        <span class="sms-hero-eyebrow"><i class="ph ph-wallet"></i> SMS wallet · {{ provider|capfirst }}</span>
+        <div class="sms-hero-num" id="heroBalance">0</div>
+        <div class="sms-hero-unit">units available <b id="heroLowFlag" style="display:none">· low balance</b></div>
+        <div class="sms-health">
+          <div class="sms-health-bar" id="healthBar"><i id="healthFill" style="width:0%"></i></div>
+          <div class="sms-health-lbl">
+            <span id="healthLabel">Loading wallet…</span>
+            <span id="healthThreshold"></span>
+          </div>
+        </div>
+      </div>
+      <div class="sms-hero-right">
+        <div class="sms-threshold">
+          <label for="thresholdInput">Low-balance alert at</label>
+          <div class="sms-threshold-in">
+            <input type="number" id="thresholdInput" min="0" max="1000000" step="50" value="200">
+            <button class="sms-btn sm ghost" id="thresholdSave" style="color:#1b5e20">Save</button>
+          </div>
+        </div>
+        <button class="sms-btn" data-goto="buy"><i class="ph ph-hand-coins"></i> Top up wallet</button>
+        <div class="sms-hero-meta"><span class="sms-dot"></span> Gateway <b id="heroProvider">—</b> · updated <b id="heroUpdated">—</b></div>
+      </div>
+    </div>
+
+    <div class="sms-card">
+      <div class="sms-card-h">
+        <div>
+          <h2 class="sms-card-t"><i class="ph ph-stack"></i> Buy SMS units</h2>
+          <p class="sms-card-s">Pick a bundle or type your own quantity — payment via M-Pesa STK push.</p>
+        </div>
+        <span class="sms-badge b-green" id="payProviderBadge">{{ provider }} payments</span>
+      </div>
+
+      <div class="sms-packs" id="packGrid">
+        {% for p in packages %}
+        <div class="sms-pack" data-pack="{{ p.id }}" data-units="{{ p.total }}" data-price="{{ p.price }}" data-name="{{ p.name }}">
+          {% if p.is_best %}<span class="pk-tag">Best value</span>{% endif %}
+          <div class="pk-units">{{ p.total_fmt }}<small>units</small></div>
+          {% if p.bonus %}<span class="pk-bonus"><i class="ph ph-trend-up"></i> +{{ p.bonus_fmt }} bonus</span>{% endif %}
+          <div class="pk-price">KES {{ p.price_fmt }}</div>
+          <div class="pk-rate">{% if p.price_per_unit %}{{ p.price_per_unit }} per unit{% else %}bundle{% endif %}</div>
+        </div>
+        {% empty %}
+        <div class="sms-empty"><i class="ph ph-warning-circle"></i>No active bundles — use a custom amount below.</div>
+        {% endfor %}
+        <div class="sms-pack" data-pack="custom" data-units="0" data-price="0" data-name="Custom">
+          <div class="pk-units">…<small>units</small></div>
+          <span class="pk-bonus"><i class="ph ph-sliders"></i> Your own quantity</span>
+          <div class="pk-price">KES <span id="customPrice">—</span></div>
+          <div class="pk-rate"><span id="customRateLabel">{{ custom_rate }}</span> per unit</div>
+        </div>
+      </div>
+
+      <div class="sms-divider"></div>
+
+      <div class="sms-buy">
+        <div>
+          <div class="sms-row2">
+            <div class="sms-field">
+              <label class="sms-label" for="bUnits">Units <span class="hint">custom bundle</span></label>
+              <input class="sms-input" type="number" id="bUnits" min="1" max="500000" step="1"
+                placeholder="e.g. 5000" disabled>
+            </div>
+            <div class="sms-field">
+              <label class="sms-label" for="bPhone">M-Pesa number</label>
+              <input class="sms-input" id="bPhone" inputmode="tel" placeholder="0712345678">
+            </div>
+          </div>
+          <div class="sms-note plain" style="margin-bottom:0">
+            <i class="ph ph-shield-check"></i>
+            <span>An STK prompt will pop up on your phone. The wallet is credited the
+            instant payment confirms — never before.</span>
+          </div>
+        </div>
+
+        <div class="sms-buy-summary">
+          <div class="sms-sum-line"><span>Bundle</span><b id="sumBundle">—</b></div>
+          <div class="sms-sum-line"><span>Units</span><b id="sumUnits">0</b></div>
+          <div class="sms-sum-line"><span>Rate</span><b id="sumRate">—</b></div>
+          <div class="sms-sum-total"><span>Pay via M-Pesa</span><b id="sumTotal">KES 0</b></div>
+          <button class="sms-btn block" id="btnBuy" style="margin-top:15px">
+            <i class="ph ph-currency-circle-dollar"></i> Buy now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ledger -->
+    <div class="sms-card">
+      <div class="sms-card-h">
+        <div>
+          <h2 class="sms-card-t"><i class="ph ph-receipt"></i> Transaction ledger</h2>
+          <p class="sms-card-s">Immutable audit trail — every credit, debit and refund.</p>
+        </div>
+        <div class="sms-ledger-filters" style="margin:0">
+          <select class="sms-select" id="txType" style="width:auto">
+            <option value="">All types</option>
+            <option value="CREDIT">Credits</option>
+            <option value="DEBIT">Debits</option>
+            <option value="REFUND">Refunds</option>
+          </select>
+          <select class="sms-select" id="txStatus" style="width:auto">
+            <option value="">All states</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="PENDING">Pending</option>
+            <option value="FAILED">Failed</option>
+          </select>
+          <div class="sms-search" style="min-width:190px">
+            <i class="ph ph-magnifying-glass"></i>
+            <input class="sms-input" id="txSearch" placeholder="Ref / description…">
+          </div>
+        </div>
+      </div>
+      <div class="sms-table-wrap">
+        <table class="sms-table">
+          <thead>
+            <tr>
+              <th>Date</th><th>Type</th><th>Description</th><th>Units</th>
+              <th>Amount</th><th>Balance</th><th>Reference</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr><td colspan="8" class="sms-empty"><i class="ph ph-spinner"></i>Loading ledger…</td></tr>
+          </tbody>
+        </table>
+        <div class="sms-pager">
+          <span class="sms-pager-info" id="txPagerInfo"></span>
+          <div class="sms-pager-btns">
+            <button class="sms-btn ghost xs" id="txPrev">‹ Prev</button>
+            <button class="sms-btn ghost xs" id="txNext">Next ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ OPT OUTS ═══════════ -->
+  <section class="sms-panel" id="tab-optouts">
+    <div class="sms-card sms-mt0">
+      <div class="sms-card-h">
+        <div>
+          <h2 class="sms-card-t"><i class="ph ph-prohibit"></i> Opt-out (STOP) list</h2>
+          <p class="sms-card-s">Suppressed numbers are skipped at zero cost — they never consume a single unit.</p>
+        </div>
+        <span class="sms-badge b-red"><span id="optoutCount">0</span> suppressed</span>
+      </div>
+
+      <div class="sms-note plain">
+        <i class="ph ph-shield-check"></i>
+        <span>Parents who reply <b>STOP</b> land here automatically (and get a free
+          confirmation back). Add a number manually only when a parent asks you
+          directly — re-subscribing requires their clear request.</span>
+      </div>
+
+      <div style="display:flex;gap:9px;margin-bottom:14px">
+        <input class="sms-input" id="optoutInput" inputmode="tel"
+          placeholder="Add a number manually…">
+        <button class="sms-btn ghost" id="optoutAdd"><i class="ph ph-prohibit"></i> Suppress</button>
+      </div>
+
+      <div id="optoutList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading…</div></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ SETTINGS ═══════════ -->
+  <section class="sms-panel" id="tab-settings">
+    <div class="sms-set-grid">
+
+      <!-- left column -->
+      <div>
+        <div class="sms-card sms-mt0">
+          <div class="sms-card-h">
+            <div>
+              <h2 class="sms-card-t"><i class="ph ph-key"></i> Sender ID &amp; alerts</h2>
+              <p class="sms-card-s">How your messages appear on a parent's phone.</p>
+            </div>
+          </div>
+
+          <div class="sms-status-card {% if sender_status != 'ACTIVE' %}pending{% endif %}" id="senderCard">
+            <span class="sms-status-ico"><i class="ph ph-key"></i></span>
+            <div class="sms-status-txt">
+              <b id="senderName">{{ wallet.effective_sender_id }}</b>
+              <span id="senderStatusText">{{ wallet.sender_id_status|capfirst }}</span>
+            </div>
+            <span class="sms-badge" id="senderBadge">{{ wallet.sender_id_status }}</span>
+          </div>
+
+          <div class="sms-field">
+            <label class="sms-label" for="senderInput">Custom Sender ID
+              <span class="hint">max 11 letters/digits</span></label>
+            <div style="display:flex;gap:9px">
+              <input class="sms-input" id="senderInput" maxlength="11"
+                placeholder="e.g. LUNGA" style="text-transform:uppercase">
+              <button class="sms-btn" id="senderSave">Save</button>
+            </div>
+            <p class="sms-card-s" style="margin-top:7px">Alphanumeric IDs require carrier
+              approval before they go live — we'll show “Pending” until then.</p>
+          </div>
+        </div>
+
+        <div class="sms-card">
+          <div class="sms-card-h">
+            <div>
+              <h2 class="sms-card-t"><i class="ph ph-hand-coins"></i> Fee balances</h2>
+              <p class="sms-card-s">Powers the “Fee defaulters” audience and
+                <code>{{ '{' }}{{ '{' }}fee_balance{{ '}' }}{{ '}' }}</code>.</p>
+            </div>
+          </div>
+          <div class="sms-note">
+            <i class="ph ph-file-text"></i>
+            <span>Paste one row per line as <b>admission number, balance</b> —
+              existing rows are updated, unknown admissions are skipped.</span>
+          </div>
+          <textarea class="sms-textarea" id="feeInput" style="min-height:130px"
+            placeholder="ADM/0142, 15000&#10;ADM/0207, 0"></textarea>
+          <div style="display:flex;gap:10px;margin-top:11px;align-items:center;flex-wrap:wrap">
+            <button class="sms-btn" id="feeSave"><i class="ph ph-download-simple"></i> Import balances</button>
+            <span class="sms-inline-load" id="feeResult" style="display:none"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- right column: templates -->
+      <div>
+        <div class="sms-card sms-mt0">
+          <div class="sms-card-h">
+            <div>
+              <h2 class="sms-card-t"><i class="ph ph-copy"></i> Message templates</h2>
+              <p class="sms-card-s">Reusable bodies with variables — built-in ones are locked.</p>
+            </div>
+            <button class="sms-btn sm" id="tplNew"><i class="ph ph-user-plus"></i> New</button>
+          </div>
+
+          <div id="tplForm" style="display:none;margin-bottom:14px">
+            <div class="sms-row2">
+              <div class="sms-field">
+                <label class="sms-label" for="tplTitle">Title</label>
+                <input class="sms-input" id="tplTitle" maxlength="100" placeholder="e.g. Mid-term reminder">
+              </div>
+              <div class="sms-field">
+                <label class="sms-label" for="tplCategory">Category</label>
+                <select class="sms-select" id="tplCategory">
+                  <option value="EXAM_RESULTS">Exam Results</option>
+                  <option value="FEE_REMINDER">Fee Reminder</option>
+                  <option value="ATTENDANCE">Attendance</option>
+                  <option value="EVENTS">Events</option>
+                  <option value="EMERGENCY">Emergency</option>
+                  <option value="GENERAL" selected>General</option>
+                </select>
+              </div>
+            </div>
+            <div class="sms-field">
+              <label class="sms-label" for="tplBody">Body</label>
+              <textarea class="sms-textarea" id="tplBody" style="min-height:120px"
+                placeholder="Dear {{ '{' }}{{ '{' }}parent_name{{ '}' }}{{ '}' }}, …"></textarea>
+            </div>
+            <div style="display:flex;gap:9px">
+              <button class="sms-btn" id="tplSave">Save template</button>
+              <button class="sms-btn ghost" id="tplCancel">Cancel</button>
+            </div>
+          </div>
+
+          <div id="tplList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading templates…</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ MODALS ═══════════ -->
+
+  <!-- payment / STK modal -->
+  <div class="sms-overlay" id="payOverlay">
+    <div class="sms-modal">
+      <div class="sms-modal-h">
+        <div>
+          <h3 class="sms-modal-t"><i class="ph ph-currency-circle-dollar"></i> M-Pesa payment</h3>
+          <p class="sms-modal-s" id="paySub">Confirm the prompt on your phone</p>
+        </div>
+        <button class="sms-x" data-close="payOverlay">✕</button>
+      </div>
+      <div class="sms-pay-status">
+        <div class="sms-pay-ring" id="payRing"></div>
+        <b id="payTitle">Waiting for confirmation…</b>
+        <p id="payMsg">An STK prompt has been sent to <b id="payPhone">—</b>.<br>
+          Enter your M-Pesa PIN to complete the top-up.</p>
+      </div>
+      <div class="sms-pay-facts">
+        <div class="sms-sum-line"><span>Units</span><b id="payUnits">0</b></div>
+        <div class="sms-sum-line"><span>Amount</span><b id="payAmount">KES 0</b></div>
+        <div class="sms-sum-line"><span>Wallet after</span><b id="payAfter">—</b></div>
+      </div>
+      <div class="sms-pay-ref" id="payRef"></div>
+      <div class="sms-modal-f">
+        <button class="sms-btn ghost" data-close="payOverlay">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- receipt modal -->
+  <div class="sms-overlay" id="receiptOverlay">
+    <div class="sms-modal">
+      <div class="sms-modal-h">
+        <div>
+          <h3 class="sms-modal-t"><i class="ph ph-receipt"></i> Receipt</h3>
+          <p class="sms-modal-s">Official record of this transaction</p>
+        </div>
+        <button class="sms-x" data-close="receiptOverlay">✕</button>
+      </div>
+      <div class="sms-receipt" id="receiptPaper"></div>
+      <div class="sms-modal-f">
+        <button class="sms-btn ghost" id="receiptPrint"><i class="ph ph-download-simple"></i> Print / PDF</button>
+        <button class="sms-btn" data-close="receiptOverlay">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- message view modal -->
+  <div class="sms-overlay" id="msgOverlay">
+    <div class="sms-modal">
+      <div class="sms-modal-h">
+        <div>
+          <h3 class="sms-modal-t"><i class="ph ph-file-text"></i> Message</h3>
+          <p class="sms-modal-s" id="msgSub">Delivery details</p>
+        </div>
+        <button class="sms-x" data-close="msgOverlay">✕</button>
+      </div>
+      <div class="sms-msg-view" id="msgBody"></div>
+      <div class="sms-msg-facts" id="msgFacts"></div>
+      <div class="sms-modal-f">
+        <button class="sms-btn ghost" id="msgResend" style="display:none">
+          <i class="ph ph-arrows-clockwise"></i> Resend</button>
+        <button class="sms-btn" data-close="msgOverlay">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- confirm modal -->
+  <div class="sms-overlay" id="confirmOverlay">
+    <div class="sms-modal" style="max-width:460px">
+      <div class="sms-modal-h">
+        <div>
+          <h3 class="sms-modal-t"><i class="ph ph-warning-circle" id="confirmIcon"></i>
+            <span id="confirmTitle">Are you sure?</span></h3>
+          <p class="sms-modal-s" id="confirmSub"></p>
+        </div>
+        <button class="sms-x" data-close="confirmOverlay">✕</button>
+      </div>
+      <div id="confirmBody" class="sms-note plain" style="margin-bottom:0"></div>
+      <div class="sms-modal-f">
+        <button class="sms-btn ghost" data-close="confirmOverlay">Cancel</button>
+        <button class="sms-btn" id="confirmOk">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sms-toasts" id="toasts"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  {{ wallet|json_script:"sms-wallet-data" }}
+  {{ templates|json_script:"sms-templates-data" }}
+  {{ exams|json_script:"sms-exams-data" }}
+  {{ grades|json_script:"sms-grades-data" }}
+  {{ streams|json_script:"sms-streams-data" }}
+  {{ teachers|json_script:"sms-teachers-data" }}
+  {{ variables|json_script:"sms-vars-data" }}
+  <script>
+  "use strict";
+  /* ═══════════════════════════════════════════════════════════
+     COMMUNICATIONS HUB — app logic
+     ═══════════════════════════════════════════════════════════ */
+  const CSRF_TOKEN = '{{ csrf_token }}';
+  const $  = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const readJSON = id => JSON.parse(document.getElementById(id).textContent);
+
+  const W0        = readJSON('sms-wallet-data');
+  const TEMPLATES = readJSON('sms-templates-data');
+  const EXAMS     = readJSON('sms-exams-data');
+  const GRADES    = readJSON('sms-grades-data');
+  const STREAMS   = readJSON('sms-streams-data');
+  const TEACHERS  = readJSON('sms-teachers-data');
+  const VARS      = readJSON('sms-vars-data');
+  const CUSTOM_RATE = parseFloat('{{ custom_rate|escapejs }}') || 1;
+  const PROVIDER    = '{{ provider|escapejs }}';
+
+  let wallet = Object.assign({}, W0);
+
+  /* ── helpers ─────────────────────────────────────────────── */
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const fmt = n => Number(n || 0).toLocaleString('en-KE');
+  const money = n => 'KES ' + Number(n || 0).toLocaleString('en-KE',
+    {minimumFractionDigits:0, maximumFractionDigits:2});
+  const when = iso => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'numeric'}) +
+           ' · ' + d.toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+  };
+  const timeOnly = iso => {
+    if (!iso) return '';
+    return new Date(iso).toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
+  };
+
+  async function api(url, opts) {
+    opts = opts || {};
+    const init = Object.assign({
+      method: opts.method || 'GET',
+      headers: {'X-CSRFToken': CSRF_TOKEN}
+    }, opts);
+    if (opts.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    const res = await fetch(url, init);
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* non-JSON */ }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+      err.status = res.status; err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  function toast(title, msg, kind) {
+    const box = document.getElementById('toasts');
+    const el = document.createElement('div');
+    el.className = 'sms-toast' + (kind ? ' ' + kind : '');
+    const icon = kind === 'err' ? 'ph-x-circle'
+               : kind === 'info' ? 'ph-pulse' : 'ph-check-circle';
+    el.innerHTML = '<i class="ph ' + icon + '"></i><div><b>' + esc(title) + '</b>' +
+                   (msg ? esc(msg) : '') + '</div>';
+    box.appendChild(el);
+    setTimeout(() => { el.classList.add('out');
+      setTimeout(() => el.remove(), 320); }, 4200);
+  }
+
+  function openModal(id){ document.getElementById(id).classList.add('is-open'); }
+  function closeModal(id){
+    document.getElementById(id).classList.remove('is-open');
+    if (id === 'confirmOverlay' && confirmResolve) {
+      confirmResolve(false); confirmResolve = null;
+    }
+  }
+  $$('[data-close]').forEach(b => b.addEventListener('click',
+    () => closeModal(b.dataset.close)));
+  $$('.sms-overlay').forEach(o => o.addEventListener('click',
+    e => { if (e.target === o) o.classList.remove('is-open'); }));
+
+  let confirmResolve = null;
+  function confirmBox(title, sub, body, okLabel, danger) {
+    $('#confirmTitle').textContent = title;
+    $('#confirmSub').textContent = sub || '';
+    $('#confirmBody').innerHTML = body || '';
+    const ok = $('#confirmOk');
+    ok.textContent = okLabel || 'Confirm';
+    ok.className = 'sms-btn' + (danger ? ' danger' : '');
+    openModal('confirmOverlay');
+    return new Promise(resolve => { confirmResolve = resolve; });
+  }
+  $('#confirmOk').addEventListener('click', () => {
+    // Grab the resolver BEFORE closeModal() (which settles it as false).
+    const resolve = confirmResolve;
+    confirmResolve = null;
+    closeModal('confirmOverlay');
+    if (resolve) resolve(true);
+  });
+  // closing the dialog (X / backdrop / Cancel) resolves false via closeModal
+
+  /* ── tab routing (?tab= deep links) ──────────────────────── */
+  const TABS = ['inbox','compose','usage','buy','optouts','settings'];
+  const loaded = {inbox: true};
+
+  /* The six tabs live in the shared green top sub-nav (sub_nav tag),
+     which the server renders from ?tab=. Header/hero shortcuts switch
+     panels without a reload, so the bar's highlight is kept in step here. */
+  function syncSubNav(name) {
+    $$('.sub-nav-link').forEach(a => {
+      const t = new URL(a.href, location.href).searchParams.get('tab') || 'inbox';
+      a.classList.toggle('active', t === name);
+    });
+  }
+
+  function showTab(name, push) {
+    if (TABS.indexOf(name) < 0) name = 'inbox';
+    TABS.forEach(t => $('#tab-' + t).classList.toggle('is-active', t === name));
+    syncSubNav(name);
+    if (push !== false) {
+      const url = new URL(window.location);
+      if (name === 'inbox') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', name);
+      history.replaceState(null, '', url);
+    }
+    if (!loaded[name]) {
+      loaded[name] = true;
+      if (name === 'usage')    { initUsage(); loadCampaigns(); }
+      if (name === 'buy')      { loadLedger(); }
+      if (name === 'optouts')  { loadOptouts(); }
+      if (name === 'settings') { loadTemplates(); }
+    }
+  }
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
+
+  /* The six tabs are the shared green top sub-nav (sub_nav tag). Each item
+     is a real ?tab= link so it still works with JS off; here they switch in
+     place instead of reloading, so the composer keeps its draft — the same
+     behaviour the old in-page pill bar had. */
+  $$('.sub-nav-link').forEach(a => {
+    a.addEventListener('click', e => {
+      const u = new URL(a.href, location.href);
+      if (u.pathname !== location.pathname) return;   // not one of ours
+      const t = u.searchParams.get('tab') || 'inbox';
+      if (TABS.indexOf(t) < 0) return;                // unknown → let it navigate
+      e.preventDefault();
+      clearTimeout(campTimer);
+      showTab(t);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  /* ── wallet rendering (shared by header + hero + KPIs) ───── */
+  function renderWallet() {
+    const bal = Number(wallet.balance || 0);
+    const thr = Number(wallet.low_balance_threshold || 0);
+    const low = !!wallet.is_low;
+
+    $('#headBalance').textContent = fmt(bal);
+    $('#headBalChip').classList.toggle('low', low);
+    $('#heroBalance').textContent = fmt(bal);
+    $('#heroLowFlag').style.display = low ? 'inline' : 'none';
+    $('#thresholdInput').value = thr;
+    $('#heroProvider').textContent = wallet.provider || PROVIDER;
+    $('#heroUpdated').textContent = wallet.updated_at
+      ? new Date(wallet.updated_at).toLocaleTimeString('en-KE',
+          {hour:'2-digit', minute:'2-digit'}) : '—';
+
+    // health: balance against a 5× threshold reference (capped at 100%)
+    const ref = Math.max(thr * 5, 500);
+    const pct = Math.max(3, Math.min(100, Math.round(100 * bal / ref)));
+    $('#healthFill').style.width = pct + '%';
+    $('#healthBar').classList.toggle('low', low);
+    $('#healthLabel').textContent = low
+      ? 'Low — parents may not be reachable'
+      : (pct > 60 ? 'Healthy — good to send' : 'Watch — consider topping up');
+    $('#healthThreshold').textContent = 'alert ≤ ' + fmt(thr);
+
+    const s = wallet.stats || {};
+    $('#kpiToday').textContent = fmt(s.sent_today);
+    $('#kpiMonth').textContent = fmt(s.sent_month);
+    $('#kpiDelivery').textContent = s.delivery_rate == null ? '—'
+      : s.delivery_rate + '%';
+    $('#kpiDeliverySub').textContent = s.delivery_rate == null
+      ? 'no terminal states yet' : fmt(s.delivered_30d) + ' delivered / 30 days';
+    $('#kpiOptout').textContent = fmt(s.opted_out);
+
+    const sched = (s.scheduled || 0) + (s.processing || 0);
+    $('#kpiTodaySub').textContent = sched
+      ? sched + ' campaign' + (sched > 1 ? 's' : '') + ' in flight'
+      : 'messages dispatched';
+    $('#pfBalance').textContent = fmt(bal);
+  }
+
+  function refreshWallet() {
+    return api('/api/sms/wallet').then(w => {
+      wallet = w; renderWallet(); return w;
+    }).catch(() => null);
+  }
+
+  $('#thresholdSave').addEventListener('click', async () => {
+    const v = parseInt($('#thresholdInput').value, 10);
+    if (isNaN(v) || v < 0) return toast('Invalid threshold',
+      'Enter a whole number of units.', 'err');
+    try {
+      const w = await api('/api/sms/settings',
+        {method:'PATCH', body:{low_balance_threshold: v}});
+      Object.assign(wallet, w); renderWallet();
+      toast('Threshold saved', 'Alert fires at ' + fmt(v) + ' units.');
+    } catch (e) { toast('Could not save', e.message, 'err'); }
+  });
+
+  /* ── overview: usage chart + activity ────────────────────── */
+  let usageChart = null;
+  function renderUsage(rows) {
+    const total = rows.reduce((a, r) => a + Number(r.units || 0), 0);
+    $('#usageTotal').textContent = fmt(total) + ' units';
+    const colors = ['#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e'];
+    const ctx = document.getElementById('usageChart');
+    if (usageChart) usageChart.destroy();
+    usageChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: rows.map(r => r.category),
+        datasets: [{
+          label: 'Units',
+          data: rows.map(r => Number(r.units || 0)),
+          backgroundColor: colors.slice(0, rows.length),
+          borderRadius: 8, borderSkipped: false, maxBarThickness: 46
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: {display: false},
+          tooltip: {callbacks: {label: c => ' ' + fmt(c.parsed.y) + ' units'}}
+        },
+        scales: {
+          x: {grid: {display: false},
+              ticks: {color: '#83968b', font: {size: 11, weight: '600'}}},
+          y: {beginAtZero: true, grid: {color: '#eef4ef'},
+              ticks: {color: '#83968b', font: {size: 11},
+                      precision: 0, maxTicksLimit: 5}}
+        }
+      }
+    });
+  }
+
+  function renderActivity(rows) {
+    const list = $('#activityList');
+    if (!rows.length) {
+      list.innerHTML = '<li><div class="sms-empty"><i class="ph ph-pulse"></i>' +
+        'No messages yet — your activity will appear here.</div></li>';
+      return;
+    }
+    list.innerHTML = rows.map(r => {
+      const st = r.delivery_status;
+      const bad = st === 'FAILED' || st === 'UNDELIVERED';
+      const warn = st === 'SKIPPED_OPT_OUT' || st === 'QUEUED';
+      const icon = bad ? 'ph-x-circle' : warn ? 'ph-prohibit' : 'ph-check-circle';
+      const cls = bad ? 'bad' : warn ? 'warn' : '';
+      const who = r.student_name || r.parent_name || r.phone_display;
+      return '<li>' +
+        '<span class="sms-act-ico ' + cls + '"><i class="ph ' + icon + '"></i></span>' +
+        '<span class="sms-act-txt"><b>' + esc(who) + '</b>' +
+        '<span>' + esc(r.phone_display) + ' · ' + esc(st.replace(/_/g, ' ')) +
+        (r.sent_at ? ' · ' + timeOnly(r.sent_at) : '') + '</span></span></li>';
+    }).join('');
+  }
+
+  function initUsage() {
+    renderWallet();
+    if (wallet.usage_by_category) renderUsage(wallet.usage_by_category);
+    loadActivity();
+  }
+  function loadActivity() {
+    api('/api/sms/logs?page_size=8')
+      .then(d => renderActivity(d.rows))
+      .catch(() => { $('#activityList').innerHTML =
+        '<li><div class="sms-empty">Could not load activity.</div></li>'; });
+  }
+  $('#refreshActivity').addEventListener('click', () => {
+    refreshWallet().then(() => {
+      if (wallet.usage_by_category) renderUsage(wallet.usage_by_category);
+      loadActivity();
+    });
+  });
+
+  /* ── compose: audience ───────────────────────────────────── */
+  let audience = 'ALL';
+  const selectedGrades = new Set();
+  const selectedStreams = new Set();
+  const selectedTeachers = new Set();
+
+  function buildChips(container, items, set) {
+    container.innerHTML = items.map(v =>
+      '<button class="sms-chip" data-v="' + esc(v) + '">' + esc(v) + '</button>'
+    ).join('');
+    container.addEventListener('click', e => {
+      const b = e.target.closest('.sms-chip'); if (!b) return;
+      const v = b.dataset.v;
+      if (set.has(v)) set.delete(v); else set.add(v);
+      b.classList.toggle('is-on', set.has(v));
+      schedulePreview();
+    });
+  }
+  buildChips($('#gradeChips'), GRADES.map(g => g.name), selectedGrades);
+  buildChips($('#streamChips'), STREAMS, selectedStreams);
+
+  // teacher picker — labels are names, values are teacher ids
+  (function buildTeacherChips() {
+    const c = $('#teacherChips');
+    if (!c) return;
+    if (!TEACHERS.length) {
+      c.innerHTML = '<span class="sms-card-s">No active teachers with a phone ' +
+        'number on file — add staff numbers in Staff settings first.</span>';
+      return;
+    }
+    c.innerHTML = TEACHERS.map(t =>
+      '<button class="sms-chip" data-v="' + t.id + '" title="' +
+      esc(t.phone || '') + '">' + esc(t.name) +
+      (t.subject ? ' · ' + esc(t.subject) : '') + '</button>').join('');
+    c.addEventListener('click', e => {
+      const b = e.target.closest('.sms-chip'); if (!b) return;
+      const v = b.dataset.v;
+      if (selectedTeachers.has(v)) selectedTeachers.delete(v);
+      else selectedTeachers.add(v);
+      b.classList.toggle('is-on', selectedTeachers.has(v));
+      schedulePreview();
+    });
+  })();
+
+  $$('#audiencePills .sms-pill').forEach(p => p.addEventListener('click', () => {
+    audience = p.dataset.aud;
+    $$('#audiencePills .sms-pill').forEach(x =>
+      x.classList.toggle('is-on', x === p));
+    $$('.sms-aud-panel').forEach(panel =>
+      panel.style.display = panel.id === 'aud' + audience ? '' : 'none');
+    schedulePreview();
+  }));
+
+  // exam selects
+  (function fillExams() {
+    const sel = $('#cExam');
+    EXAMS.forEach((e, i) => {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = e.exam_name + ' · T' + e.term + ' ' + e.year +
+        ' (' + e.school_section + ', ' + e.students + ' learners)';
+      sel.appendChild(o);
+    });
+  })();
+  $('#cExam').addEventListener('change', () => {
+    const cls = $('#cExamClass');
+    cls.innerHTML = '<option value="">All classes in this exam</option>';
+    const idx = $('#cExam').value;
+    if (idx !== '') {
+      const sec = EXAMS[idx].school_section;
+      GRADES.filter(g => !sec || g.section === sec).forEach(g => {
+        const o = document.createElement('option');
+        o.value = g.name; o.textContent = g.name; cls.appendChild(o);
+      });
+    }
+    schedulePreview();
+  });
+  $('#cExamClass').addEventListener('change', schedulePreview);
+
+  function buildCriteria() {
+    if (audience === 'CLASS_STREAM') {
+      return {type:'CLASS_STREAM',
+        grades: Array.from(selectedGrades),
+        streams: Array.from(selectedStreams)};
+    }
+    if (audience === 'FEE_DEFAULTERS') {
+      return {type:'FEE_DEFAULTERS',
+        min_balance: parseFloat($('#cMinBal').value) || 0};
+    }
+    if (audience === 'EXAM_RESULTS') {
+      const idx = $('#cExam').value;
+      if (idx === '') return {type:'ALL'};   // nothing chosen yet
+      const e = EXAMS[idx];
+      const exam = {exam_name: e.exam_name, term: e.term, year: e.year,
+                    school_section: e.school_section};
+      const cls = $('#cExamClass').value;
+      if (cls) exam.class_name = cls;
+      return {type:'EXAM_RESULTS', exam: exam};
+    }
+    if (audience === 'CUSTOM') {
+      const phones = $('#cPhones').value.split(/[\n,;]+/)
+        .map(s => s.trim()).filter(Boolean);
+      return {type:'CUSTOM', phones: phones};
+    }
+    if (audience === 'TEACHERS') return {type:'TEACHERS'};
+    if (audience === 'SPECIFIC_TEACHERS') {
+      return {type:'SPECIFIC_TEACHERS',
+        teacher_ids: Array.from(selectedTeachers).map(Number)};
+    }
+    return {type:'ALL'};
+  }
+
+  /* ── compose: encoding meter (mirrors sms/encoding.py) ───── */
+  const GSM7 = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0" +
+    "123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿" +
+    "abcdefghijklmnopqrstuvwxyzäöñüà";
+  const GSM7_EXT = "\f^{}\\[~]|€";
+  function analyze(text) {
+    if (!text) return {encoding:'GSM-7', chars:0, units:0, multipart:false};
+    let septets = 0, unicode = false;
+    for (const ch of text) {
+      if (GSM7.indexOf(ch) >= 0) septets += 1;
+      else if (GSM7_EXT.indexOf(ch) >= 0) septets += 2;
+      else { unicode = true; break; }
+    }
+    if (unicode) {
+      const chars = Array.from(text).length;
+      const units = chars <= 70 ? 1 : Math.ceil(chars / 67);
+      return {encoding:'Unicode', chars, units, multipart: units > 1};
+    }
+    const units = septets <= 160 ? 1 : Math.ceil(septets / 153);
+    return {encoding:'GSM-7', chars: septets, units, multipart: units > 1};
+  }
+  function renderEnc(info) {
+    const uni = info.encoding === 'Unicode';
+    $('#encBadge').innerHTML = '<i class="ph ' +
+      (uni ? 'ph-warning-circle' : 'ph-check-circle') + '"></i> ' + info.encoding;
+    $('#encBadge').classList.toggle('unicode', uni);
+    $('#encChars').textContent = fmt(info.chars);
+    $('#encUnits').textContent = info.units;
+    $('#encPlural').textContent = info.units === 1 ? '' : 's';
+    $('#encWarn').style.display = uni ? '' : 'none';
+  }
+
+  /* ── compose: variable chips ─────────────────────────────── */
+  (function fillVars() {
+    $('#varBar').innerHTML = VARS.map(v =>
+      '<button class="sms-var" data-v="' + esc(v) + '">' +
+      '{{' + esc(v) + '}}</button>').join('');
+    $('#varBar').addEventListener('click', e => {
+      const b = e.target.closest('.sms-var'); if (!b) return;
+      const ta = $('#cBody');
+      const token = '{{' + b.dataset.v + '}}';
+      const start = ta.selectionStart || ta.value.length;
+      ta.value = ta.value.slice(0, start) + token + ta.value.slice(ta.selectionEnd || start);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = start + token.length;
+      onBodyInput();
+    });
+  })();
+
+  /* ── compose: live preview (phone + pre-flight) ──────────── */
+  function renderPhone(body, samples) {
+    const box = $('#phoneBody');
+    const sender = wallet.effective_sender_id || 'EDUNEXUS';
+    $('#phoneSender').textContent = sender;
+    if (!body.trim()) {
+      box.innerHTML = '<div class="sms-bubble empty">Start typing your message — ' +
+        'the preview updates live.</div>';
+      return;
+    }
+    if (samples && samples.length) {
+      box.innerHTML = samples.map(s =>
+        '<div class="sms-bubble"><span class="who">' +
+        esc(s.name || 'Recipient') + ' · ' + esc(s.phone) + '</span>' +
+        esc(s.body).replace(/\n/g, '<br>') +
+        '<span class="meta"><span>' + esc(sender) + '</span>' +
+        '<span>now</span></span></div>').join('');
+    } else {
+      // render locally with placeholder values until the server answers
+      const demo = body
+        .replace(/\{\{student_name\}\}/g, 'Amina Wanjiru')
+        .replace(/\{\{parent_name\}\}/g, 'Mr. Kimani')
+        .replace(/\{\{teacher_name\}\}/g, 'Mr. Otieno')
+        .replace(/\{\{class_name\}\}/g, 'Grade 7')
+        .replace(/\{\{stream\}\}/g, 'Blue')
+        .replace(/\{\{adm_no\}\}/g, 'ADM/0142')
+        .replace(/\{\{school_name\}\}/g, 'Lungalunga School')
+        .replace(/\{\{mean_score\}\}/g, '68.4')
+        .replace(/\{\{mean_grade\}\}/g, 'C')
+        .replace(/\{\{rank\}\}/g, '12')
+        .replace(/\{\{fee_balance\}\}/g, '4,500.00');
+      box.innerHTML = '<div class="sms-bubble"><span class="who">Preview</span>' +
+        esc(demo).replace(/\n/g, '<br>') +
+        '<span class="meta"><span>' + esc(sender) + '</span><span>now</span></span></div>';
+    }
+  }
+
+  let previewTimer = null, previewSeq = 0;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(runPreview, 480);
+  }
+
+  async function runPreview(silent) {
+    const body = $('#cBody').value;
+    renderEnc(analyze(body));
+    if (!body.trim()) {
+      $('#preflight').style.display = 'none';
+      $('#btnSend').disabled = true;
+      renderPhone('', null);
+      $('#previewCount').textContent = '0 recipients';
+      return null;
+    }
+    const seq = ++previewSeq;
+    if (!silent) $('#btnPreview').disabled = true;
+    try {
+      const d = await api('/api/sms/preview',
+        {method:'POST', body:{body: body, criteria: buildCriteria()}});
+      if (seq !== previewSeq) return null;   // stale response
+      renderPreflight(d, body);
+      return d;
+    } catch (e) {
+      if (seq !== previewSeq) return null;
+      toast('Preview failed', e.message, 'err');
+      return null;
+    } finally {
+      $('#btnPreview').disabled = false;
+    }
+  }
+
+  function renderPreflight(d, body) {
+    const b = d.breakdown || {}, c = d.cost || {};
+    $('#preflight').style.display = '';
+    $('#pfSelected').textContent = fmt(b.total_selected);
+    $('#pfValid').textContent = fmt(b.valid);
+    $('#pfOptout').textContent = fmt(b.skipped_unsubscribed);
+    $('#pfInvalid').textContent = fmt(b.skipped_invalid);
+    $('#pfDupes').textContent = fmt(b.duplicates_merged);
+    $('#pfUnits').textContent = fmt(c.total_units);
+    $('#pfBalance').textContent = fmt(c.balance);
+    $('#pfAfter').textContent = fmt(c.remaining_after);
+
+    const short = !c.sufficient_balance && c.total_units > 0;
+    $('#pfShortPill').style.display = short ? '' : 'none';
+    $('#pfAfterPill').style.display = short ? 'none' : '';
+    if (short) $('#pfShort').textContent = fmt(c.total_units - c.balance);
+
+    const ok = $('#pfOk');
+    if (short) { ok.className = 'sms-badge b-red'; ok.textContent = 'top up first'; }
+    else if (!b.valid) { ok.className = 'sms-badge b-red'; ok.textContent = 'no recipients'; }
+    else { ok.className = 'sms-badge b-green'; ok.textContent = 'ready to send'; }
+
+    $('#previewCount').textContent = fmt(b.valid) + ' recipients';
+    const noun = (audience === 'TEACHERS' || audience === 'SPECIFIC_TEACHERS')
+      ? 'teacher' : audience === 'CUSTOM' ? 'number' : 'parent';
+    $('#sendLabel').textContent = 'Send ' + fmt(c.total_units) + ' unit' +
+      (c.total_units === 1 ? '' : 's') + ' → ' + fmt(b.valid) + ' ' + noun +
+      (b.valid === 1 ? '' : 's');
+    $('#btnSend').disabled = !b.valid || short;
+
+    $('#pfSamples').innerHTML = (d.samples || []).map(s =>
+      '<div class="sms-sample"><span class="to"><i class="ph ph-phone"></i> ' +
+      esc(s.name || 'Recipient') + ' · ' + esc(s.phone) + '</span>' +
+      esc(s.body) + '</div>').join('') ||
+      '<div class="sms-sample">No deliverable numbers in this audience.</div>';
+
+    renderPhone(body, d.samples);
+  }
+
+  $('#cBody').addEventListener('input', () => {
+    renderEnc(analyze($('#cBody').value));
+    renderPhone($('#cBody').value, null);
+    schedulePreview();
+  });
+  $('#btnPreview').addEventListener('click', () => runPreview());
+  ['#cMinBal','#cPhones'].forEach(sel =>
+    $(sel).addEventListener('input', schedulePreview));
+
+  /* ── compose: send ───────────────────────────────────────── */
+  $('#btnSend').addEventListener('click', async () => {
+    const body = $('#cBody').value;
+    if (!body.trim()) return;
+    const pre = await runPreview(true);
+    if (!pre) return;
+    const c = pre.cost || {}, b = pre.breakdown || {};
+    const scheduled = $('#cSchedule').value;
+    const ok = await confirmBox(
+      scheduled ? 'Schedule this campaign?' : 'Send these messages?',
+      scheduled ? 'It will fire automatically at the chosen time.'
+                : 'Units are deducted now and cannot be reversed.',
+      '<div class="sms-sum-line"><span>Recipients</span><b>' + fmt(b.valid) +
+      '</b></div><div class="sms-sum-line"><span>Units to debit</span><b>' +
+      fmt(c.total_units) + '</b></div><div class="sms-sum-line"><span>Balance after</span><b>' +
+      fmt(c.remaining_after) + '</b></div>',
+      scheduled ? 'Schedule' : 'Send now', false);
+    if (!ok) return;
+
+    const btn = $('#btnSend');
+    btn.disabled = true;
+    try {
+      const payload = {
+        title: $('#cTitle').value.trim() || 'Broadcast',
+        category: $('#cCategory').value,
+        body: body,
+        criteria: buildCriteria()
+      };
+      if (scheduled) payload.scheduled_at = new Date(scheduled).toISOString();
+      const d = await api('/api/sms/send', {method:'POST', body: payload});
+      toast(scheduled ? 'Campaign scheduled' : 'Campaign queued',
+        fmt(d.cost.total_units) + ' units · ' +
+        fmt(d.campaign.total_queued) + ' recipients');
+      $('#cTitle').value = '';
+      await refreshWallet();
+      loaded.usage = true;
+      showTab('usage');
+      loadCampaigns();
+    } catch (e) {
+      toast('Send failed', e.message, 'err');
+      btn.disabled = false;
+    }
+  });
+
+  $('#clearCompose').addEventListener('click', () => {
+    $('#cTitle').value = ''; $('#cBody').value = '';
+    $('#cPhones').value = ''; $('#cSchedule').value = '';
+    $('#cTemplate').value = '';
+    selectedTeachers.clear();
+    $$('#teacherChips .sms-chip.is-on').forEach(c => c.classList.remove('is-on'));
+    renderEnc(analyze('')); runPreview();
+  });
+
+  /* ── campaigns list ──────────────────────────────────────── */
+  let campPage = 1, campPages = 1, logPage = 1, logPages = 1;
+  let campTimer = null;
+
+  const CAMP_BADGE = {
+    DRAFT:'b-gray', SCHEDULED:'b-blue', PROCESSING:'b-blue',
+    COMPLETED:'b-green', CANCELLED:'b-gray', FAILED:'b-red'
+  };
+
+  function progressHtml(p) {
+    const t = p.total || 1;
+    const seg = (cls, n) => n > 0
+      ? '<i class="' + cls + '" style="width:' + (100 * n / t) + '%"></i>' : '';
+    return '<div class="sms-prog">' +
+      '<div class="sms-prog-bar">' +
+        seg('s-del', p.delivered) + seg('s-sent', p.sent) +
+        seg('s-queue', p.queued) + seg('s-fail', p.failed) +
+        seg('s-skip', p.skipped) +
+      '</div>' +
+      '<div class="sms-prog-legend">' +
+        '<span><i style="background:var(--g)"></i>' + fmt(p.delivered) + ' delivered</span>' +
+        '<span><i style="background:var(--blue)"></i>' + fmt(p.sent) + ' sent</span>' +
+        '<span><i style="background:var(--ok-t2)"></i>' + fmt(p.queued) + ' queued</span>' +
+        (p.failed ? '<span><i style="background:var(--red)"></i>' + fmt(p.failed) + ' failed</span>' : '') +
+        (p.skipped ? '<span><i style="background:#d7ded9"></i>' + fmt(p.skipped) + ' STOP</span>' : '') +
+        '<span style="margin-left:auto;font-weight:800;color:var(--ink)">' +
+          fmt(p.pct) + '% processed</span>' +
+      '</div></div>';
+  }
+
+  function renderCampaigns(rows) {
+    const box = $('#campList');
+    if (!rows.length) {
+      box.innerHTML = '<div class="sms-empty"><i class="ph ph-broadcast"></i>' +
+        'No campaigns yet — compose your first message.</div>';
+      return;
+    }
+    box.innerHTML = rows.map(c => {
+      const badge = CAMP_BADGE[c.status] || 'b-gray';
+      const p = c.progress || {};
+      const canCancel = c.status === 'SCHEDULED' || c.status === 'PROCESSING';
+      const scheduled = c.scheduled_at
+        ? '<span><i class="ph ph-clock-countdown"></i> ' + when(c.scheduled_at) + '</span>' : '';
+      return '<div class="sms-camp" data-id="' + c.id + '">' +
+        '<div class="sms-camp-top"><div style="min-width:0">' +
+          '<h3 class="sms-camp-title">' + esc(c.title) +
+            '<span class="sms-badge ' + badge + '">' + esc(c.status) + '</span>' +
+            '<span class="sms-badge b-gray">' + esc(c.category.replace(/_/g,' ')) + '</span>' +
+          '</h3>' +
+          '<div class="sms-camp-meta">' +
+            '<span><i class="ph ph-users-three"></i>' + fmt(c.total_targeted) + ' matched</span>' +
+            '<span><i class="ph ph-paper-plane-tilt"></i>' + fmt(c.total_queued) + ' queued</span>' +
+            '<span><i class="ph ph-wallet"></i>' + fmt(c.total_units_deducted) + ' units</span>' +
+            '<span><i class="ph ph-calendar-clock"></i>' + when(c.created_at) + '</span>' +
+            (c.sent_by ? '<span><i class="ph ph-user-plus"></i>' + esc(c.sent_by) + '</span>' : '') +
+            scheduled +
+          '</div>' +
+        '</div>' +
+        '<div class="sms-camp-actions">' +
+          '<button class="sms-btn ghost xs" data-act="logs">Delivery log</button>' +
+          (canCancel ? '<button class="sms-btn danger xs" data-act="cancel">Cancel</button>' : '') +
+        '</div></div>' +
+        progressHtml(p) +
+        (c.skipped_unsubscribed || c.skipped_invalid
+          ? '<div class="sms-prog-legend" style="margin-top:6px">' +
+            (c.skipped_unsubscribed ? '<span>' + fmt(c.skipped_unsubscribed) + ' opted out (not billed)</span>' : '') +
+            (c.skipped_invalid ? '<span>' + fmt(c.skipped_invalid) + ' invalid numbers</span>' : '') +
+            '</div>'
+          : '') +
+      '</div>';
+    }).join('');
+  }
+
+  async function loadCampaigns() {
+    const box = $('#campList');
+    box.innerHTML = '<div class="sms-empty"><i class="ph ph-spinner"></i>Loading campaigns…</div>';
+    try {
+      const d = await api('/api/sms/campaigns?page=' + campPage +
+        '&page_size=8&q=' + encodeURIComponent($('#campSearch').value.trim()) +
+        '&status=' + encodeURIComponent($('#campStatus').value));
+      campPages = d.pages || 1;
+      renderCampaigns(d.rows);
+      d.rows.forEach(c => { campCache[c.id] = c; });
+      $('#campPager').style.display = d.pages > 1 ? '' : 'none';
+      $('#campPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
+        ' · ' + fmt(d.total) + ' campaigns';
+      $('#campPrev').disabled = d.page <= 1;
+      $('#campNext').disabled = d.page >= d.pages;
+      if (d.balance != null) { wallet.balance = d.balance; renderWallet(); }
+      // auto-refresh while anything is still moving
+      const busy = d.rows.some(c => c.status === 'PROCESSING');
+      clearTimeout(campTimer);
+      if (busy) campTimer = setTimeout(loadCampaigns, 6000);
+    } catch (e) {
+      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
+    }
+  }
+
+  $('#campList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const id = Number(btn.closest('.sms-camp').dataset.id);
+    if (btn.dataset.act === 'logs') {
+      $('#logSearch').value = '';
+      $('#logStatus').value = '';
+      logPage = 1; logCampaign = id;
+      switchSeg('logs');
+      loadLogs();
+      return;
+    }
+    if (btn.dataset.act === 'cancel') {
+      const ok = await confirmBox('Cancel this campaign?',
+        'Queued messages that never reached the gateway are refunded.',
+        '', 'Cancel campaign', true);
+      if (!ok) return;
+      try {
+        const d = await api('/api/sms/campaigns/' + id + '/cancel',
+          {method:'POST'});
+        toast('Campaign cancelled',
+          d.refunded ? fmt(d.refunded) + ' units refunded' : 'nothing to refund');
+        await refreshWallet(); loadCampaigns();
+      } catch (err) { toast('Could not cancel', err.message, 'err'); }
+    }
+  });
+
+  $('#campSearch').addEventListener('input', () => {
+    clearTimeout(campTimer); campPage = 1; campTimer = setTimeout(loadCampaigns, 420);
+  });
+  $('#campStatus').addEventListener('change', () => { campPage = 1; loadCampaigns(); });
+  $('#campRefresh').addEventListener('click', loadCampaigns);
+  $('#campPrev').addEventListener('click', () => { if (campPage > 1) { campPage--; loadCampaigns(); } });
+  $('#campNext').addEventListener('click', () => { if (campPage < campPages) { campPage++; loadCampaigns(); } });
+
+  /* ── delivery logs ───────────────────────────────────────── */
+  let logCampaign = null;
+  const campCache = {};   // id → campaign row (titles the detail banner)
+  const LOG_BADGE = {
+    QUEUED:'b-gray', SENT:'b-blue', DELIVERED:'b-green',
+    FAILED:'b-red', UNDELIVERED:'b-red', SKIPPED_OPT_OUT:'b-gray'
+  };
+
+  const logCache = {};
+  function renderLogs(rows) {
+    const box = $('#logList');
+    rows.forEach(r => { logCache[r.id] = r; });
+    if (!rows.length) {
+      box.innerHTML = '<div class="sms-empty"><i class="ph ph-list-bullets"></i>' +
+        'No log entries match this filter.</div>';
+      return;
+    }
+    box.innerHTML = '<div class="sms-table-wrap" style="box-shadow:none;border:0">' +
+      '<table class="sms-table"><thead><tr>' +
+      '<th>Recipient</th><th>Message</th><th>Status</th><th>Units</th>' +
+      '<th>Sent</th><th></th></tr></thead><tbody>' +
+      rows.map(r => {
+        const badge = LOG_BADGE[r.delivery_status] || 'b-gray';
+        const canResend = r.delivery_status === 'FAILED' ||
+                          r.delivery_status === 'UNDELIVERED';
+        const who = r.recipient_name || r.student_name || r.parent_name ||
+                    r.teacher_name || '';
+        return '<tr data-id="' + r.id + '">' +
+          '<td><div class="sms-td-main">' + esc(who || r.phone_display) + '</div>' +
+            (who ? '<div class="sms-td-sub mono">' + esc(r.phone_display) + '</div>' : '') +
+          '</td>' +
+          '<td><div class="sms-msg-cell" data-act="view" title="Click to read">' +
+            esc(r.message_body) + '</div></td>' +
+          '<td><span class="sms-badge ' + badge + '">' +
+            esc(r.delivery_status.replace(/_/g,' ')) + '</span>' +
+            (r.refunded ? '<div class="sms-td-sub" style="color:var(--g2)">refunded</div>' : '') +
+            (r.failure_reason ? '<div class="sms-td-sub">' + esc(r.failure_reason) + '</div>' : '') +
+          '</td>' +
+          '<td class="num">' + fmt(r.units_used) + '</td>' +
+          '<td class="sms-td-sub">' + (r.sent_at ? when(r.sent_at) : '—') + '</td>' +
+          '<td><div class="sms-camp-actions">' +
+            '<button class="sms-btn ghost xs" data-act="view">Open</button>' +
+            (canResend ? '<button class="sms-btn sm xs" data-act="resend">Resend</button>' : '') +
+          '</div></td></tr>';
+      }).join('') +
+      '</tbody></table></div>';
+  }
+
+  async function loadLogs() {
+    const box = $('#logList');
+    box.innerHTML = '<div class="sms-empty"><i class="ph ph-spinner"></i>Loading delivery log…</div>';
+    try {
+      let url = '/api/sms/logs?page=' + logPage + '&page_size=15' +
+        '&q=' + encodeURIComponent($('#logSearch').value.trim()) +
+        '&status=' + encodeURIComponent($('#logStatus').value);
+      if (logCampaign) url += '&campaign=' + logCampaign;
+      const d = await api(url);
+      logPages = d.pages || 1;
+      renderLogs(d.rows);
+      const banner = $('#logCampBanner');
+      if (logCampaign) {
+        const c = campCache[logCampaign];
+        $('#logCampTitle').textContent = c ? c.title : ('campaign #' + logCampaign);
+        banner.style.display = '';
+      } else {
+        banner.style.display = 'none';
+      }
+      $('#logPager').style.display = d.pages > 1 ? '' : 'none';
+      $('#logPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
+        ' · ' + fmt(d.total) + ' messages' +
+        (logCampaign ? ' · campaign #' + logCampaign : '');
+      $('#logPrev').disabled = d.page <= 1;
+      $('#logNext').disabled = d.page >= d.pages;
+    } catch (e) {
+      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
+    }
+  }
+
+  $('#logList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const id = Number(btn.closest('tr').dataset.id);
+    if (btn.dataset.act === 'view') {
+      const r = logCache[id];
+      if (!r) return toast('Not found', 'Reload and try again.', 'err');
+      $('#msgSub').textContent =
+        (r.recipient_name ? r.recipient_name + ' · ' : '') +
+        r.phone_display + ' · ' + r.delivery_status.replace(/_/g,' ');
+      $('#msgBody').textContent = r.message_body;
+      $('#msgFacts').innerHTML =
+        '<div class="sms-msg-fact"><div class="l">Status</div><div class="v">' +
+          esc(r.delivery_status.replace(/_/g,' ')) + '</div></div>' +
+        '<div class="sms-msg-fact"><div class="l">Units charged</div><div class="v">' +
+          fmt(r.units_used) + (r.refunded ? ' (refunded)' : '') + '</div></div>' +
+        '<div class="sms-msg-fact"><div class="l">Recipient</div><div class="v">' +
+          esc(r.recipient_name || r.student_name || r.parent_name ||
+              r.teacher_name || '—') + '</div></div>' +
+        '<div class="sms-msg-fact"><div class="l">Sent by</div><div class="v">' +
+          esc(r.sent_by || 'Platform') + '</div></div>' +
+        '<div class="sms-msg-fact"><div class="l">Sent</div><div class="v">' +
+          (r.sent_at ? when(r.sent_at) : 'not sent') + '</div></div>' +
+        '<div class="sms-msg-fact"><div class="l">Delivered</div><div class="v">' +
+          (r.delivered_at ? when(r.delivered_at)
+            : r.delivery_status === 'DELIVERED' ? 'confirmed by carrier'
+            : 'not confirmed') + '</div></div>' +
+        (r.provider_message_id
+          ? '<div class="sms-msg-fact"><div class="l">Gateway ref</div>' +
+            '<div class="v mono">' + esc(r.provider_message_id) + '</div></div>'
+          : '') +
+        (r.campaign_title ? '<div class="sms-msg-fact"><div class="l">Campaign</div><div class="v">' +
+          esc(r.campaign_title) + '</div></div>' : '') +
+        (r.failure_reason ? '<div class="sms-msg-fact"><div class="l">Failure</div><div class="v">' +
+          esc(r.failure_reason) + '</div></div>' : '');
+      const resend = $('#msgResend');
+      const canResend = r.delivery_status === 'FAILED' ||
+                        r.delivery_status === 'UNDELIVERED';
+      resend.style.display = canResend ? '' : 'none';
+      resend.onclick = async () => {
+        try {
+          const d = await api('/api/sms/logs/' + r.id + '/resend', {method:'POST'});
+          toast('Queued for resend', fmt(d.units_charged) + ' units charged');
+          closeModal('msgOverlay'); await refreshWallet(); loadLogs();
+        } catch (err) { toast('Resend failed', err.message, 'err'); }
+      };
+      openModal('msgOverlay');
+      return;
+    }
+    if (btn.dataset.act === 'resend') {
+      try {
+        const d = await api('/api/sms/logs/' + id + '/resend', {method:'POST'});
+        toast('Queued for resend', fmt(d.units_charged) + ' units charged');
+        await refreshWallet(); loadLogs();
+      } catch (err) { toast('Resend failed', err.message, 'err'); }
+    }
+  });
+
+  $('#resendFailedBtn').addEventListener('click', async () => {
+    if (!logCampaign) return;
+    const ok = await confirmBox('Resend every failed message?',
+      'Each retry is a fresh gateway hand-off and is charged again — only ' +
+      'numbers that re-enter the queue cost units.',
+      '', 'Resend failed', false);
+    if (!ok) return;
+    try {
+      const d = await api('/api/sms/campaigns/' + logCampaign + '/resend-failed',
+        {method:'POST'});
+      toast('Re-queued for delivery',
+        fmt(d.resent) + ' resent' +
+        (d.skipped ? ' · ' + fmt(d.skipped) + ' skipped' : '') +
+        (d.still_failed ? ' · ' + fmt(d.still_failed) + ' still failing' : ''));
+      await refreshWallet(); loadLogs(); loadCampaigns();
+    } catch (e) { toast('Could not resend', e.message, 'err'); }
+  });
+
+  let logTimer = null;
+  $('#logSearch').addEventListener('input', () => {
+    clearTimeout(logTimer); logPage = 1; logTimer = setTimeout(loadLogs, 420);
+  });
+  $('#logStatus').addEventListener('change', () => { logPage = 1; loadLogs(); });
+  $('#logRefresh').addEventListener('click', () => { logCampaign = null; loadLogs(); });
+  $('#logPrev').addEventListener('click', () => { if (logPage > 1) { logPage--; loadLogs(); } });
+  $('#logNext').addEventListener('click', () => { if (logPage < logPages) { logPage++; loadLogs(); } });
+
+  function switchSeg(seg) {
+    $$('#campSeg .sms-seg-tab').forEach(b =>
+      b.classList.toggle('is-on', b.dataset.seg === seg));
+    $('#campToolbar').style.display = seg === 'campaigns' ? '' : 'none';
+    $('#logToolbar').style.display = seg === 'logs' ? '' : 'none';
+    $('#campList').style.display = seg === 'campaigns' ? '' : 'none';
+    $('#campPager').style.display = (seg === 'campaigns' && campPages > 1) ? '' : 'none';
+    $('#logList').style.display = seg === 'logs' ? '' : 'none';
+    $('#logPager').style.display = (seg === 'logs' && logPages > 1) ? '' : 'none';
+    if (seg === 'logs' && !loaded.logs) { loaded.logs = true; loadLogs(); }
+  }
+  $$('#campSeg .sms-seg-tab').forEach(b =>
+    b.addEventListener('click', () => {
+      // clicking the seg directly shows the full log; the campaign filter is
+      // only set from a card's "Delivery log" button
+      if (b.dataset.seg === 'logs') logCampaign = null;
+      switchSeg(b.dataset.seg);
+    }));
+
+  /* ── billing: package picker ─────────────────────────────── */
+  let selectedPack = null;
+
+  function updateSummary() {
+    const custom = selectedPack && selectedPack.pack === 'custom';
+    $('#bUnits').disabled = !custom;
+    if (custom) $('#bUnits').focus();
+
+    let units = 0, total = 0, name = '—', rate = '—';
+    if (selectedPack) {
+      name = selectedPack.name;
+      if (custom) {
+        units = parseInt($('#bUnits').value, 10) || 0;
+        total = Math.round(units * CUSTOM_RATE * 100) / 100;
+        rate = CUSTOM_RATE.toFixed(2) + ' / unit';
+        $('#customPrice').textContent = total ? total.toLocaleString('en-KE') : '—';
+      } else {
+        units = selectedPack.units;
+        total = parseFloat(selectedPack.price) || 0;
+        rate = units ? (total / units).toFixed(2) + ' / unit' : '—';
+      }
+    }
+    $('#sumBundle').textContent = name;
+    $('#sumUnits').textContent = fmt(units);
+    $('#sumRate').textContent = rate;
+    $('#sumTotal').textContent = money(total);
+    $('#btnBuy').disabled = !selectedPack || units < 1 || total <= 0;
+  }
+
+  $$('#packGrid .sms-pack').forEach(el => el.addEventListener('click', () => {
+    $$('#packGrid .sms-pack').forEach(x => x.classList.remove('is-on'));
+    el.classList.add('is-on');
+    selectedPack = {
+      pack: el.dataset.pack,
+      units: parseInt(el.dataset.units, 10) || 0,
+      price: el.dataset.price,
+      name: el.dataset.name
+    };
+    updateSummary();
+  }));
+  $('#bUnits').addEventListener('input', updateSummary);
+  updateSummary();
+
+  /* ── billing: purchase + STK polling ─────────────────────── */
+  let pollTimer = null;
+  $('#btnBuy').addEventListener('click', async () => {
+    if (!selectedPack) return;
+    const phone = $('#bPhone').value.trim();
+    if (!phone) return toast('Phone needed',
+      'Enter the M-Pesa number to receive the prompt.', 'err');
+
+    const btn = $('#btnBuy');
+    btn.disabled = true;
+    try {
+      const body = {phone: phone};
+      if (selectedPack.pack === 'custom') {
+        body.custom_units = parseInt($('#bUnits').value, 10) || 0;
+      } else {
+        body.package_id = parseInt(selectedPack.pack, 10);
+      }
+      const d = await api('/api/sms/purchase', {method:'POST', body: body});
+
+      // open the waiting modal
+      $('#payRing').className = 'sms-pay-ring';
+      $('#payRing').innerHTML = '';
+      $('#payTitle').textContent = 'Waiting for confirmation…';
+      // NOTE: #payPhone lives INSIDE #payMsg — write the message first (it
+      // replaces the old node) and never touch #payPhone afterwards.
+      $('#payMsg').innerHTML = 'An STK prompt has been sent to <b id="payPhone">' +
+        esc(d.phone) + '</b>.<br>Enter your M-Pesa PIN to complete the top-up.';
+      $('#paySub').textContent = 'Confirm the prompt on your phone';
+      $('#payUnits').textContent = fmt(d.units);
+      $('#payAmount').textContent = money(d.amount);
+      $('#payAfter').textContent = '—';
+      $('#payRef').textContent = 'ref: ' + d.reference;
+      openModal('payOverlay');
+
+      // poll with a deliberate first delay so the user can read the prompt
+      let attempts = 0;
+      const poll = async () => {
+        attempts++;
+        try {
+          const s = await api('/api/sms/purchase/status?reference=' +
+            encodeURIComponent(d.reference));
+          if (s.status === 'COMPLETED') {
+            $('#payRing').className = 'sms-pay-ring done';
+            $('#payRing').innerHTML = '<i class="ph ph-check-circle"></i>';
+            $('#payTitle').textContent = 'Payment received!';
+            $('#payMsg').innerHTML = '<b>' + fmt(s.units) + '</b> units have ' +
+              'been added to your wallet.';
+            $('#payAfter').textContent = fmt(s.balance);
+            $('#paySub').textContent = 'Top-up complete';
+            toast('Top-up complete', fmt(s.units) + ' units credited');
+            await refreshWallet();
+            loadLedger();
+            return;
+          }
+          if (s.status === 'FAILED') {
+            $('#payRing').className = 'sms-pay-ring fail';
+            $('#payRing').innerHTML = '<i class="ph ph-x-circle"></i>';
+            $('#payTitle').textContent = 'Payment failed';
+            $('#payMsg').textContent = 'The payment was cancelled or timed out. ' +
+              'No money was deducted — please try again.';
+            $('#paySub').textContent = 'Nothing was charged';
+            return;
+          }
+        } catch (e) { /* transient — keep polling */ }
+        if (attempts < 60) pollTimer = setTimeout(poll, 2500);
+        else {
+          $('#payTitle').textContent = 'Still pending…';
+          $('#payMsg').innerHTML = 'We have not received confirmation yet. ' +
+            'The wallet is credited automatically the moment M-Pesa confirms — ' +
+            'you can close this dialog safely.';
+        }
+      };
+      pollTimer = setTimeout(poll, 1500);
+    } catch (e) {
+      toast('Could not start payment', e.message, 'err');
+    } finally {
+      updateSummary();
+    }
+  });
+
+  /* ── billing: ledger ─────────────────────────────────────── */
+  let txPage = 1, txPages = 1;
+  const TX_BADGE = {CREDIT:'b-green', DEBIT:'b-blue', REFUND:'b-gray'};
+
+  async function loadLedger() {
+    const body = $('#txBody');
+    body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
+      '<i class="ph ph-spinner"></i>Loading ledger…</td></tr>';
+    try {
+      const d = await api('/api/sms/transactions?page=' + txPage + '&page_size=12' +
+        '&type=' + encodeURIComponent($('#txType').value) +
+        '&status=' + encodeURIComponent($('#txStatus').value) +
+        '&q=' + encodeURIComponent($('#txSearch').value.trim()));
+      txPages = d.pages || 1;
+      if (!d.rows.length) {
+        body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
+          '<i class="ph ph-receipt"></i>No transactions match this filter.</td></tr>';
+      } else {
+        body.innerHTML = d.rows.map(t => {
+          const badge = TX_BADGE[t.type] || 'b-gray';
+          const signed = (t.signed_units > 0 ? '+' : '') + fmt(t.signed_units);
+          return '<tr data-id="' + t.id + '">' +
+            '<td class="sms-td-sub">' + when(t.created_at) + '</td>' +
+            '<td><span class="sms-badge ' + badge + '">' + esc(t.type) + '</span>' +
+              '<div class="sms-td-sub">' + esc(t.status) + '</div></td>' +
+            '<td><div class="sms-td-main">' + esc(t.description || '—') + '</div>' +
+              (t.initiated_by ? '<div class="sms-td-sub">' + esc(t.initiated_by) + '</div>' : '') +
+            '</td>' +
+            '<td class="num" style="color:' +
+              (t.signed_units > 0 ? 'var(--g2)' : 'var(--red)') + '">' + signed + '</td>' +
+            '<td class="num">' + (t.amount_paid ? money(t.amount_paid) : '—') + '</td>' +
+            '<td class="num">' + fmt(t.balance_after) + '</td>' +
+            '<td class="mono sms-td-sub">' + esc(t.payment_reference || '—') + '</td>' +
+            '<td>' + (t.type === 'CREDIT' && t.status === 'COMPLETED'
+              ? '<button class="sms-btn ghost xs" data-act="receipt">Receipt</button>' : '') +
+            '</td></tr>';
+        }).join('');
+      }
+      $('#txPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
+        ' · ' + fmt(d.total) + ' entries';
+      $('#txPrev').disabled = d.page <= 1;
+      $('#txNext').disabled = d.page >= d.pages;
+      if (d.balance != null) { wallet.balance = d.balance; renderWallet(); }
+    } catch (e) {
+      body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
+        esc(e.message) + '</td></tr>';
+    }
+  }
+
+  $('#txType').addEventListener('change', () => { txPage = 1; loadLedger(); });
+  $('#txStatus').addEventListener('change', () => { txPage = 1; loadLedger(); });
+  let txTimer = null;
+  $('#txSearch').addEventListener('input', () => {
+    clearTimeout(txTimer); txPage = 1; txTimer = setTimeout(loadLedger, 420);
+  });
+  $('#txPrev').addEventListener('click', () => { if (txPage > 1) { txPage--; loadLedger(); } });
+  $('#txNext').addEventListener('click', () => { if (txPage < txPages) { txPage++; loadLedger(); } });
+
+  $('#txBody').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act="receipt"]'); if (!btn) return;
+    const id = Number(btn.closest('tr').dataset.id);
+    try {
+      const r = await api('/api/sms/transactions/' + id + '/receipt');
+      $('#receiptPaper').innerHTML =
+        '<div class="sms-receipt-h">' +
+          '<span>Official receipt</span>' +
+          '<b>' + esc(r.school_name) + '</b>' +
+          '<span class="sms-receipt-no">' + esc(r.receipt_no) + '</span>' +
+        '</div>' +
+        '<div class="sms-receipt-row"><span>Date</span><b>' +
+          when(r.created_at) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Description</span><b>' +
+          esc(r.description || 'SMS units top-up') + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Units purchased</span><b>' +
+          fmt(r.units) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Amount paid</span><b>' +
+          money(r.amount_paid) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Method</span><b>' +
+          esc(r.payment_method) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Payment ref</span><b class="mono">' +
+          esc(r.payment_reference || '—') + '</b></div>' +
+        (r.provider_reference ? '<div class="sms-receipt-row"><span>Provider ref</span><b class="mono">' +
+          esc(r.provider_reference) + '</b></div>' : '') +
+        '<div class="sms-receipt-row"><span>Status</span><b>' +
+          esc(r.status) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Balance before</span><b>' +
+          fmt(r.balance_before) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Balance after</span><b>' +
+          fmt(r.balance_after) + '</b></div>' +
+        '<div class="sms-receipt-row"><span>Initiated by</span><b>' +
+          esc(r.initiated_by || 'System') + '</b></div>' +
+        '<div class="sms-receipt-foot">Generated by EDUNEXUS · ' +
+          when(new Date().toISOString()) + '</div>';
+      openModal('receiptOverlay');
+    } catch (err) { toast('Receipt unavailable', err.message, 'err'); }
+  });
+  $('#receiptPrint').addEventListener('click', () => window.print());
+
+  /* ── settings: sender ID ─────────────────────────────────── */
+  $('#senderSave').addEventListener('click', async () => {
+    const v = $('#senderInput').value.trim().toUpperCase();
+    try {
+      const w = await api('/api/sms/settings',
+        {method:'PATCH', body:{sender_id: v}});
+      Object.assign(wallet, w);
+      $('#senderName').textContent = w.effective_sender_id;
+      $('#senderStatusText').textContent =
+        w.sender_id_status === 'ACTIVE' ? 'Active'
+        : w.sender_id_status === 'PENDING_APPROVAL' ? 'Pending carrier approval'
+        : 'System Sender ID';
+      const badge = $('#senderBadge');
+      badge.textContent = w.sender_id_status;
+      badge.className = 'sms-badge ' +
+        (w.sender_id_status === 'ACTIVE' ? 'b-green' : 'b-blue');
+      $('#senderCard').classList.toggle('pending', w.sender_id_status !== 'ACTIVE');
+      $('#senderInput').value = '';
+      toast('Sender ID saved', w.sender_id_status === 'PENDING_APPROVAL'
+        ? 'Awaiting carrier approval.' : 'Applied.');
+    } catch (e) { toast('Could not save', e.message, 'err'); }
+  });
+
+  /* ── settings: opt-outs ──────────────────────────────────── */
+  async function loadOptouts() {
+    const box = $('#optoutList');
+    try {
+      const d = await api('/api/sms/opt-outs');
+      const rows = (d.rows || []).filter(r => r.is_active);
+      $('#optoutCount').textContent = rows.length;
+      if (!rows.length) {
+        box.innerHTML = '<div class="sms-empty"><i class="ph ph-shield-check"></i>' +
+          'No opted-out numbers — everyone can receive your messages.</div>';
+        return;
+      }
+      box.innerHTML = rows.slice(0, 60).map(r =>
+        '<div class="sms-optout" data-id="' + r.id + '">' +
+          '<div><div class="oo-phone">' + esc(r.phone_display) + '</div>' +
+          '<div class="oo-meta">' + (r.name ? esc(r.name) + ' · ' : '') +
+            (r.user_type ? esc(r.user_type) + ' · ' : '') +
+            (r.students && r.students.length
+              ? esc(r.students.join(', ')) + ' · ' : '') +
+            esc((r.reason_label || r.reason).replace(/_/g,' ')) + ' · ' +
+            when(r.opted_out_at) +
+            (r.scope === 'GLOBAL' ? ' · platform-wide' : '') + '</div></div>' +
+          '<button class="sms-btn ghost xs" data-act="restore">' +
+            '<i class="ph ph-arrows-clockwise"></i> Re-subscribe</button>' +
+        '</div>').join('') +
+        (rows.length > 60 ? '<div class="sms-card-s">Showing first 60 of ' +
+          rows.length + '.</div>' : '');
+    } catch (e) {
+      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
+    }
+  }
+
+  $('#optoutList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act="restore"]'); if (!btn) return;
+    const id = Number(btn.closest('.sms-optout').dataset.id);
+    const ok = await confirmBox('Re-subscribe this parent?',
+      'Only do this on a clear written request from the parent.',
+      '', 'Re-subscribe', false);
+    if (!ok) return;
+    try {
+      await api('/api/sms/opt-outs/' + id, {method:'DELETE'});
+      toast('Re-subscribed', 'They will receive messages again.');
+      loadOptouts(); refreshWallet();
+    } catch (err) { toast('Could not update', err.message, 'err'); }
+  });
+
+  $('#optoutAdd').addEventListener('click', async () => {
+    try {
+      await api('/api/sms/opt-outs',
+        {method:'POST', body:{phone: $('#optoutInput').value}});
+      $('#optoutInput').value = '';
+      toast('Number suppressed', 'They will be skipped at zero cost.');
+      loadOptouts(); refreshWallet();
+    } catch (e) { toast('Could not add', e.message, 'err'); }
+  });
+
+  /* ── settings: templates ─────────────────────────────────── */
+  let editingTpl = null;
+
+  function renderTemplates(rows) {
+    const box = $('#tplList');
+    if (!rows.length) {
+      box.innerHTML = '<div class="sms-empty"><i class="ph ph-copy"></i>' +
+        'No templates yet — create your first one.</div>';
+      return;
+    }
+    box.innerHTML = rows.map(t =>
+      '<div class="sms-tpl" data-id="' + t.id + '">' +
+        '<div class="sms-tpl-top">' +
+          '<div class="sms-tpl-title">' + esc(t.title) +
+            '<span class="sms-badge b-gray">' +
+              esc(t.category.replace(/_/g,' ')) + '</span>' +
+            (t.is_system ? '<span class="sms-badge b-blue">built-in</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="sms-tpl-body">' + esc(t.body) + '</div>' +
+        '<div class="sms-tpl-actions">' +
+          '<button class="sms-btn sm xs" data-act="use">Use in compose</button>' +
+          (t.is_system ? '' :
+            '<button class="sms-btn ghost xs" data-act="edit">Edit</button>' +
+            '<button class="sms-btn danger xs" data-act="delete">Delete</button>') +
+        '</div>' +
+      '</div>').join('');
+  }
+
+  async function loadTemplates() {
+    try {
+      const d = await api('/api/sms/templates');
+      renderTemplates(d.rows || []);
+      // refresh the compose picker too
+      const sel = $('#cTemplate');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">— Blank message —</option>' +
+        (d.rows || []).map(t =>
+          '<option value="' + t.id + '">' + esc(t.title) + '</option>').join('');
+      sel.value = current;
+    } catch (e) { /* silent — compose still works */ }
+  }
+
+  $('#tplNew').addEventListener('click', () => {
+    editingTpl = null;
+    $('#tplTitle').value = ''; $('#tplBody').value = '';
+    $('#tplCategory').value = 'GENERAL';
+    $('#tplForm').style.display = '';
+    $('#tplTitle').focus();
+  });
+  $('#tplCancel').addEventListener('click', () => {
+    $('#tplForm').style.display = 'none'; editingTpl = null;
+  });
+  $('#tplSave').addEventListener('click', async () => {
+    const title = $('#tplTitle').value.trim();
+    const body = $('#tplBody').value.trim();
+    if (!title || !body) return toast('Missing fields',
+      'Title and message body are both required.', 'err');
+    try {
+      if (editingTpl) {
+        await api('/api/sms/templates/' + editingTpl,
+          {method:'PUT', body:{title, body, category: $('#tplCategory').value}});
+        toast('Template updated');
+      } else {
+        await api('/api/sms/templates',
+          {method:'POST', body:{title, body, category: $('#tplCategory').value}});
+        toast('Template created');
+      }
+      $('#tplForm').style.display = 'none'; editingTpl = null;
+      loadTemplates();
+    } catch (e) { toast('Could not save', e.message, 'err'); }
+  });
+
+  $('#tplList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const el = btn.closest('.sms-tpl');
+    const id = Number(el.dataset.id);
+    const rows = $$('#tplList .sms-tpl');
+    const idx = rows.indexOf(el);
+    if (btn.dataset.act === 'use') {
+      const d = await api('/api/sms/templates').catch(() => null);
+      const t = d && (d.rows || []).find(x => x.id === id);
+      if (!t) return;
+      $('#cBody').value = t.body;
+      $('#cCategory').value = t.category;
+      $('#cTemplate').value = String(t.id);
+      showTab('compose');
+      $('#cBody').dispatchEvent(new Event('input'));
+      toast('Template loaded', t.title);
+      return;
+    }
+    if (btn.dataset.act === 'edit') {
+      const d = await api('/api/sms/templates').catch(() => null);
+      const t = d && (d.rows || []).find(x => x.id === id);
+      if (!t) return;
+      editingTpl = id;
+      $('#tplTitle').value = t.title;
+      $('#tplBody').value = t.body;
+      $('#tplCategory').value = t.category;
+      $('#tplForm').style.display = '';
+      $('#tplTitle').focus();
+      return;
+    }
+    if (btn.dataset.act === 'delete') {
+      const ok = await confirmBox('Delete this template?',
+        'Built-in templates cannot be deleted, but yours can.', '',
+        'Delete', true);
+      if (!ok) return;
+      try {
+        await api('/api/sms/templates/' + id, {method:'DELETE'});
+        toast('Template deleted'); loadTemplates();
+      } catch (err) { toast('Could not delete', err.message, 'err'); }
+    }
+  });
+
+  $('#cTemplate').addEventListener('change', async () => {
+    const id = $('#cTemplate').value;
+    if (!id) return;
+    const d = await api('/api/sms/templates').catch(() => null);
+    const t = d && (d.rows || []).find(x => String(x.id) === id);
+    if (!t) return;
+    $('#cBody').value = t.body;
+    $('#cCategory').value = t.category;
+    $('#cBody').dispatchEvent(new Event('input'));
+  });
+
+  /* ── settings: fee balances import ───────────────────────── */
+  $('#feeSave').addEventListener('click', async () => {
+    const raw = $('#feeInput').value.trim();
+    if (!raw) return toast('Nothing to import', 'Paste some rows first.', 'err');
+    const rows = [];
+    raw.split(/\r?\n/).forEach(line => {
+      const m = line.match(/^\s*([^,;\t]+)\s*[,;\t]\s*(-?[\d.,]+)\s*$/);
+      if (m) rows.push({admission_no: m[1].trim(),
+        balance: m[2].replace(/,/g, '')});
+    });
+    if (!rows.length) return toast('No valid rows',
+      'Use the format: admission number, balance', 'err');
+    const btn = $('#feeSave');
+    btn.disabled = true;
+    try {
+      const d = await api('/api/sms/fees', {method:'POST', body:{rows: rows}});
+      $('#feeResult').style.display = '';
+      $('#feeResult').innerHTML = '<i class="ph ph-check-circle"></i> ' +
+        fmt(d.created) + ' created · ' + fmt(d.updated) + ' updated · ' +
+        fmt(d.skipped) + ' skipped';
+      toast('Balances imported', fmt(d.updated + d.created) + ' students updated');
+      $('#feeInput').value = '';
+    } catch (e) {
+      toast('Import failed', e.message, 'err');
+    } finally { btn.disabled = false; }
+  });
+
+  /* ── compose: template picker + phone sender ─────────────── */
+  (function fillTemplatePicker() {
+    const sel = $('#cTemplate');
+    TEMPLATES.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id; o.textContent = t.title;
+      sel.appendChild(o);
+    });
+  })();
+
+  /* ── boot ────────────────────────────────────────────────── */
+  renderWallet();
+  renderEnc(analyze($('#cBody').value));
+  const initialTab = (new URLSearchParams(location.search).get('tab')) || 'inbox';
+  showTab(initialTab, false);
+
+  // switching away cancels the campaign poll — a sub-nav click reloads the
+  // page anyway, so only the in-page header/hero shortcuts need this
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => {
+    clearTimeout(campTimer);
+  }));
+  </script>
+{% endblock %}

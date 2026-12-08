@@ -36,6 +36,39 @@ def _send_progress(upload_id, data):
             pass
 
 
+# ── SMS dispatch worker ────────────────────────────────────────────────────
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=15)
+def dispatch_sms_campaign(self, campaign_id, school_id):
+    """Ship one SMS campaign in chunks (queued -> sent -> delivered).
+
+    The engine's claim protocol (FOR UPDATE SKIP LOCKED) makes this task
+    re-entrant: a retry or a racing self-heal nudge can never double-send
+    or double-bill a recipient.
+    """
+    from .sms.engine import dispatch_campaign
+
+    try:
+        return dispatch_campaign(campaign_id, school_id)
+    except Exception as exc:
+        logger.exception(
+            "dispatch_sms_campaign crashed campaign=%s school=%s",
+            campaign_id, school_id,
+        )
+        # Broker-visible failure → engine.enqueue_dispatch already fell back
+        # to an inline run when .delay() itself failed; here the task DID
+        # start, so retry with backoff before marking the campaign FAILED.
+        try:
+            raise self.retry(exc=exc)
+        except self.MaxRetriesExceededError:
+            from .models import SmsCampaign
+
+            SmsCampaign.all_objects.filter(pk=campaign_id).update(
+                status="FAILED",
+            )
+            return {"status": "failed", "error": str(exc)}
+
+
 def _send_complete(upload_id, data):
     """Push completion to db-backed cache (cross-process safe) and WebSocket."""
     csv_cache.set(f"csv_result_{upload_id}", data, timeout=600)

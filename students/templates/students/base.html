@@ -258,6 +258,10 @@
                     <i class="ph ph-printer"></i>
                     <span class="nav-label">Printouts</span>
                 </a>
+                <a class="ps-nav-link {% if request.resolver_match.url_name == 'communications' %}active{% endif %}" href="{% url 'communications' %}">
+                    <i class="ph ph-chats-circle"></i>
+                    <span class="nav-label">Message</span>
+                </a>
 
             {% else %}
                 {# ── TEACHER SIDEBAR ── #}
