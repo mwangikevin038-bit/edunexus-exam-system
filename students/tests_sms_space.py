@@ -207,8 +207,8 @@ class MessagePortalTests(SmsSpaceBase):
 
     def test_header_and_six_tabs_render(self):
         html = self.html()
-        self.assertIn('<h1 class="sms-h1">Message</h1>', html)
-        self.assertIn("Edunexus messaging", html)
+        # heading is screen-reader only now — the green sub-nav names the page
+        self.assertIn('<h1 class="sr-only">Message</h1>', html)
 
         # The six tabs are the shared green top sub-nav used by every page.
         self.assertIn('<nav class="sub-nav-bar dm-subnav">', html)
@@ -257,11 +257,25 @@ class MessagePortalTests(SmsSpaceBase):
                 self.assertNotIn(f'?tab={legacy}"', html)
                 self.assertNotIn(f'id="tab-{legacy}"', html)
 
+    def test_repeated_hero_is_removed(self):
+        """The green sub-nav already names the section and every tab, so the
+        old hero (eyebrow + 'Message' + blurb + Compose/Top up shortcuts) was
+        pure repetition and must not come back."""
+        html = self.html()
+        self.assertNotIn('<header class="sms-head">', html)
+        self.assertNotIn('class="sms-h1"', html)
+        self.assertNotIn("Edunexus messaging", html)
+        self.assertNotIn("One portal for every SMS", html)
+        self.assertNotIn('id="headBalance"', html)
+        self.assertNotIn('data-goto="compose"', html)
+        # ...but the page keeps an accessible heading
+        self.assertIn('<h1 class="sr-only">Message</h1>', html)
+
     def test_unknown_tab_query_still_renders_the_portal(self):
         for bogus in ("overview", "campaigns", "billing", "", "DROP TABLE"):
             with self.subTest(tab=bogus):
                 html = self.html(self.client.get(COMM_URL, {"tab": bogus}))
-                self.assertIn('<h1 class="sms-h1">Message</h1>', html)
+                self.assertIn('<h1 class="sr-only">Message</h1>', html)
                 # no match in the bar → View Inbox is highlighted, never a
                 # blank page
                 self.assertIn(

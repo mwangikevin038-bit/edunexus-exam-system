@@ -32,31 +32,6 @@
 
 /* ── page frame ─────────────────────────────────────────────── */
 .sms-page{ max-width:1340px; margin:0 auto; padding:6px 4px 60px }
-.sms-head{
-  display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
-  gap:16px; margin:10px 0 18px;
-}
-.sms-eyebrow{
-  display:inline-flex; align-items:center; gap:7px;
-  font-size:10.5px; font-weight:800; letter-spacing:.16em; text-transform:uppercase;
-  color:var(--g2); background:var(--ok-t); border:1px solid var(--ok-t2);
-  padding:5px 11px; border-radius:999px;
-}
-.sms-h1{ margin:8px 0 4px; font-size:clamp(24px,3.4vw,34px); font-weight:850;
-  letter-spacing:-.02em; color:var(--ink) }
-.sms-sub{ margin:0; color:var(--txt2); font-size:13.5px; max-width:620px }
-.sms-head-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap }
-
-.sms-bal-chip{
-  display:flex; align-items:center; gap:10px; background:var(--card);
-  border:1px solid var(--line); border-radius:14px; padding:9px 15px; box-shadow:var(--sh);
-}
-.sms-bal-chip .num{ font-weight:850; font-size:17px; color:var(--ink);
-  font-variant-numeric:tabular-nums }
-.sms-bal-chip .lbl{ font-size:9.5px; letter-spacing:.12em; text-transform:uppercase;
-  color:var(--txt3); font-weight:800; display:block }
-.sms-bal-chip.low{ border-color:#f0c4c0; background:var(--red-t) }
-.sms-bal-chip.low .num{ color:var(--red) }
 
 /* ── buttons ────────────────────────────────────────────────── */
 .sms-btn{
@@ -598,9 +573,6 @@
 }
 @media (max-width:760px){
   .sms-page{ padding:4px 2px 52px }
-  .sms-head{ flex-direction:column; align-items:stretch }
-  .sms-head-actions{ width:100% }
-  .sms-bal-chip{ flex:1 }
   .sms-hero{ padding:20px 18px; border-radius:18px }
   .sms-hero-right{ align-items:stretch; width:100% }
   .sms-threshold{ min-width:0 }
@@ -619,7 +591,6 @@
   .sms-pack .pk-units{ font-size:26px }
   .sms-overlay{ padding:10px }
   .sms-modal{ padding:18px 15px; border-radius:18px }
-  .sms-h1{ font-size:23px }
   .sms-enc{ font-size:11.5px }
 }
 
@@ -667,25 +638,9 @@
 </style>
 <div class="sms-page">
 
-  <!-- ═══ page head ═══ -->
-  <header class="sms-head">
-    <div>
-      <span class="sms-eyebrow"><i class="ph ph-chats-circle"></i> Edunexus messaging</span>
-      <h1 class="sms-h1">Message</h1>
-      <p class="sms-sub">One portal for every SMS — inbox notices, composing to parents or teachers, delivery tracking, bundles and STOP compliance.</p>
-    </div>
-    <div class="sms-head-actions">
-      <div class="sms-bal-chip" id="headBalChip">
-        <i class="ph ph-wallet" style="font-size:20px;color:var(--g2)"></i>
-        <div>
-          <span class="lbl">SMS units</span>
-          <span class="num" id="headBalance">—</span>
-        </div>
-      </div>
-      <button class="sms-btn ghost" data-goto="compose"><i class="ph ph-paper-plane-tilt"></i> Compose</button>
-      <button class="sms-btn" data-goto="buy"><i class="ph ph-hand-coins"></i> Top up</button>
-    </div>
-  </header>
+  {# The green sub-nav above is the page's visible heading — keep one for
+     screen readers only, since the old repeated hero is gone. #}
+  <h1 class="sr-only">Message</h1>
 
   <!-- ═══════════ VIEW INBOX ═══════════ -->
   <section class="sms-panel is-active" id="tab-inbox">
@@ -1587,14 +1542,19 @@
     });
   });
 
-  /* ── wallet rendering (shared by header + hero + KPIs) ───── */
+  /* ── wallet rendering (wallet card + KPIs) ───────────────── */
   function renderWallet() {
     const bal = Number(wallet.balance || 0);
     const thr = Number(wallet.low_balance_threshold || 0);
     const low = !!wallet.is_low;
 
-    $('#headBalance').textContent = fmt(bal);
-    $('#headBalChip').classList.toggle('low', low);
+    // the page hero that used to hold the balance chip is gone — guard so
+    // the rest of the wallet UI still paints on every tab
+    const headBal = $('#headBalance');
+    if (headBal) headBal.textContent = fmt(bal);
+    const headChip = $('#headBalChip');
+    if (headChip) headChip.classList.toggle('low', low);
+
     $('#heroBalance').textContent = fmt(bal);
     $('#heroLowFlag').style.display = low ? 'inline' : 'none';
     $('#thresholdInput').value = thr;
