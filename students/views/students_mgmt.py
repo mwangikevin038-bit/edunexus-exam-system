@@ -3980,8 +3980,16 @@ def api_analysis_data(request):
     if not exam_id:
         return JsonResponse({'error': 'exam_id required'}, status=400)
 
+    # "Combined" is the virtual stream the dropdown appends when a grade has
+    # two or more streams — it means "every stream together", never a literal
+    # stream value. Filtering on it matched no summary rows, so the summary
+    # cards kept showing grade-wide means while the tables underneath came
+    # back completely empty with "Students who sat 0".
+    stream_label = stream_filter
+    stream_filter = '' if stream_filter.lower() == 'combined' else stream_filter
+
     # Check Redis cache — this endpoint runs 200-500+ DB queries, caching is critical
-    analysis_cache_key = _analysis_cache_key(school.pk, exam_id, class_name_filter or '', stream_filter or '')
+    analysis_cache_key = _analysis_cache_key(school.pk, exam_id, class_name_filter or '', stream_label or '')
     try:
         cached_data = cache.get(analysis_cache_key)
     except Exception:
@@ -4034,6 +4042,10 @@ def api_analysis_data(request):
     all_students = Student.all_objects.filter(school=school, is_active=True, status='Active')
     if class_name_filter:
         all_students = all_students.filter(class_name=class_name_filter)
+    # A stream pick scopes the roll too: "Students who sat 98 of 106" has to
+    # read against the selected stream's 52, never the whole grade's 106.
+    if stream_filter:
+        all_students = all_students.filter(stream=stream_filter)
 
     # This analysis is for a FIXED exam, so its cohort is historical: read the
     # snapshot columns and keep 🎓 graduates (is_active flips off at graduation,
@@ -4049,6 +4061,18 @@ def api_analysis_data(request):
     summaries = summaries_all
     if stream_filter:
         summaries = summaries_all.filter(stream=stream_filter)
+
+    # No recorded results at all → say so plainly instead of rendering an
+    # all-zero report with empty tables and "Students who sat 0". HTTP 200 so
+    # the page can show the message; the PDF builder reads data['error'].
+    if not summaries.exists():
+        _scope_label = class_name_filter or 'this class'
+        if stream_label and stream_label.strip().lower() != 'combined':
+            _scope_label = f'{_scope_label} ({stream_label})'
+        return JsonResponse({
+            'error': f'No recorded results for {_scope_label} in {exam.name} '
+                     f'({exam.term} {exam.year}).',
+        })
 
     # Teachers: detect section/sub_section from actual student data (their view is scoped)
     # Admins: already set from exam object above — no override needed
@@ -4075,14 +4099,25 @@ def api_analysis_data(request):
     total_students = all_students.count()
     student_ids = summaries.values_list('student_id', flat=True).distinct()
 
-    # streams for chart = ALL streams in the grade; streams for breakdown = filtered
-    streams_all = list(
-        summaries_all.values_list('stream', flat=True).distinct().order_by('stream')
-    )
+    # Every table, chart and KPI below is scoped to the selected stream (or
+    # to all of them when the virtual "Combined" option is picked).
     streams = list(
         summaries.values_list('stream', flat=True).distinct().order_by('stream')
     )
     grade_name = summaries_all.values_list('class_name', flat=True).first() or exam.name
+
+    # Section key used by every aggregate grade below — the same resolution
+    # the dashboard overview cards use, so this report can never disagree
+    # with them about a headline Performance Level.
+    from .constants import LOWER_PRIMARY_GRADE_CHOICES, PRIMARY_GRADE_CHOICES, JSS_GRADE_CHOICES
+    if grade_name in LOWER_PRIMARY_GRADE_CHOICES:
+        grade_section_key = 'LOWER_PRIMARY'
+    elif grade_name in PRIMARY_GRADE_CHOICES:
+        grade_section_key = 'PRIMARY'
+    elif grade_name in JSS_GRADE_CHOICES:
+        grade_section_key = 'JSS'
+    else:
+        grade_section_key = section
 
     student_ids_all = summaries_all.values_list('student_id', flat=True).distinct()
 
@@ -4106,9 +4141,29 @@ def api_analysis_data(request):
     ).exclude(is_absent=True).select_related('subject', 'student')
 
     # Students who actually sat = distinct students with at least one
-    # non-absent mark in scope (stream-scoped when a stream filter is set,
-    # and can never exceed the active roster).
-    students_who_sat = filtered_marks.values('student_id').distinct().count()
+    # non-absent mark in scope, intersected with the active roll so the KPI
+    # can never exceed it. Absent = the rest of the roll, so
+    # enrolled = sat + absent exactly as the dashboard cards reconcile it.
+    sat_id_set = set(filtered_marks.values_list('student_id', flat=True).distinct())
+    roster_ids = set(all_students.values_list('id', flat=True))
+    # Distribution entries and this KPI must describe the SAME learners, so
+    # everything below bands only sat_id_set — the fully-absent learners are
+    # dropped instead of being banded at 0 into BE2.
+    sat_id_set = sat_id_set & roster_ids
+    students_who_sat = len(sat_id_set)
+    students_absent = max(total_students - students_who_sat, 0)
+
+    # Per-student mark totals, folded once. The breakdown loops below used to
+    # issue one query per learner, i.e. 100+ extra queries per table.
+    student_totals = defaultdict(
+        lambda: {'total_score': 0, 'total_points': 0, 'subject_count': 0, 'student_id': None}
+    )
+    for _mark in all_marks:
+        _st = student_totals[_mark.student_id]
+        _st['total_score'] += _mark.score
+        _st['total_points'] += _mark.points or 0
+        _st['subject_count'] += 1
+        _st['student_id'] = _mark.student_id
 
     PLV_LABELS = {
         'EE1': 'Exceeding Expectations', 'EE2': 'Exceeding Expectations',
@@ -4122,25 +4177,29 @@ def api_analysis_data(request):
     }
 
     # ── Subject performance ──────────────────────────────────────────────
+    from .dashboard import _mean_grade_for
+
     subject_perf = {}
     for mark in filtered_marks:
         if mark.subject_id and mark.subject:
             subj_name = mark.subject.name
             if subj_name not in subject_perf:
-                subject_perf[subj_name] = {'total_points': 0, 'count': 0, 'scores': [], 'code': mark.subject.code or ''}
+                subject_perf[subj_name] = {'total_points': 0, 'total_score': 0, 'count': 0, 'scores': [], 'code': mark.subject.code or ''}
             subject_perf[subj_name]['total_points'] += mark.points or 0
+            subject_perf[subj_name]['total_score'] += mark.score or 0
             subject_perf[subj_name]['count'] += 1
 
     subject_rows = []
     for subj_name, data in sorted(subject_perf.items()):
         if data['count'] > 0:
             mean_pts = data['total_points'] / data['count']
-            plv = '-'
-            if grade_descriptors:
-                for ld in grade_descriptors:
-                    if ld.get('points') == round(mean_pts):
-                        plv = ld.get('level', '-')
-                        break
+            mean_mks = data['total_score'] / data['count']
+            # Grade of the subject's MEAN MARKS — the same aggregate rule the
+            # grade, stream and gender rows use, so SUBJECT STATISTICS and
+            # CLASS GRADE SUMMARY can never disagree about a subject.
+            plv = _mean_grade_for(mean_mks, grade_section_key, school)
+            if plv in ('-', '', None, 'NO CONFIG'):
+                plv = '-'
             from .constants import SUBJECT_SHORT_MAP, PRIMARY_SUBJECT_SHORT_MAP
             raw_code = data.get('code', '')
             short_map = SUBJECT_SHORT_MAP if section != 'PRIMARY' else PRIMARY_SUBJECT_SHORT_MAP
@@ -4148,14 +4207,19 @@ def api_analysis_data(request):
             subject_rows.append({
                 'name': subj_name,
                 'code': short_name,
+                'mean_marks': round(mean_mks, 1),
                 'points': round(mean_pts, 4),
-                'change': 0.0,
+                'change': None,
                 'performance_level': plv,
                 'performance_level_label': PLV_LABELS.get(plv, plv),
             })
     subject_rows.sort(key=lambda x: x['points'], reverse=True)
 
     # ── Previous exam for change calculation ─────────────────────────────
+    # Walk BACKWARDS from this exam to the nearest earlier assessment that
+    # really has results for this class. The old code simply took the entry
+    # before it in sort order, which happily landed on a data-less
+    # "END OF TERM ASSESSMENT" and left every change column reading 0.
     TERM_ORDER = {'Term 1': 1, 'Term 2': 2, 'Term 3': 3}
     def _exam_sort_key(name):
         nl = (name or '').lower()
@@ -4166,63 +4230,102 @@ def api_analysis_data(request):
         if 'end' in nl or 'final' in nl:
             return 3
         return 4
-    all_exams = Exam.all_objects.filter(school=school, is_deleted=False)
+
     exam_list = []
-    for ex in all_exams:
-        to = TERM_ORDER.get(ex.term, 0)
-        eo = _exam_sort_key(ex.name)
-        exam_list.append((ex.year, to, eo, ex))
+    _seen_exam_keys = set()
+    for ex in Exam.all_objects.filter(school=school, is_deleted=False):
+        # Class/section checks FIRST: a school routinely keeps several rows
+        # for one assessment (one per grade band), and marking the key as
+        # seen before validating threw away every usable sibling.
+        if class_name_filter and not exam_covers_class(ex, class_name_filter):
+            continue
+        if section and ex.school_section and ex.school_section != section:
+            continue
+        _key = (ex.name, ex.term, ex.year)
+        if _key in _seen_exam_keys:
+            continue
+        _seen_exam_keys.add(_key)
+        exam_list.append((ex.year or 0, TERM_ORDER.get(ex.term, 0), _exam_sort_key(ex.name), ex))
     exam_list.sort(key=lambda x: (x[0], x[1], x[2]))
+
+    def _prior_summaries(cand):
+        qs = ExamSummary.all_objects.filter(
+            enrolled_or_graduated_q(),
+            school=school, exam_name=cand.name, term=cand.term, year=cand.year,
+        )
+        if section:
+            qs = qs.filter(school_section=section)
+        if class_name_filter:
+            qs = qs.filter(class_name=class_name_filter)
+        if sub_section:
+            qs = qs.filter(Q(sub_section=sub_section) | Q(sub_section__isnull=True) | Q(sub_section=''))
+        return qs
+
     prev_exam = None
-    for i, (yr, tn, en, ex) in enumerate(exam_list):
-        if ex.id == exam.id and i > 0:
-            prev_exam = exam_list[i-1][3]
+    for i, (_yr, _tn, _eo, ex) in enumerate(exam_list):
+        if ex.id != exam.id:
+            continue
+        for _cand in reversed(exam_list[:i]):
+            cand = _cand[3]
+            cand_summaries = _prior_summaries(cand)
+            cand_ids = list(cand_summaries.values_list('student_id', flat=True).distinct())
+            if not cand_ids:
+                continue
+            cand_marks = Mark.all_objects.filter(
+                enrolled_or_graduated_q(),
+                student__school=school, student_id__in=cand_ids,
+                term=cand.term, year=cand.year, exam_type=cand.name,
+            ).exclude(is_absent=True)
+            if not cand_marks.exists():
+                continue
+            prev_exam = cand
             break
-    prev_mean_marks = 0
-    prev_mean_points = 0
+        break
+
+    prev_mean_marks = None
+    prev_mean_points = None
     prev_subject_perf = {}
     if prev_exam:
-        prev_summaries = ExamSummary.all_objects.filter(
-            enrolled_or_graduated_q(),
-            school=school, exam_name=prev_exam.name, term=prev_exam.term, year=prev_exam.year,
-        )
-        if class_name_filter:
-            prev_summaries = prev_summaries.filter(class_name=class_name_filter)
-        prev_student_ids = prev_summaries.values_list('student_id', flat=True).distinct()
+        prev_summaries = _prior_summaries(prev_exam)
+        if streams:
+            prev_summaries = prev_summaries.filter(stream__in=streams)
+        prev_student_ids = list(prev_summaries.values_list('student_id', flat=True).distinct())
         prev_all_marks = Mark.all_objects.filter(
             enrolled_or_graduated_q(),
             student__school=school, student_id__in=prev_student_ids,
             term=prev_exam.term, year=prev_exam.year, exam_type=prev_exam.name,
-        ).exclude(is_absent=True)
+        ).exclude(is_absent=True).select_related('subject', 'student')
         prev_total_pts = 0
         prev_total_mks = 0
         prev_total_count = 0
-        for s in streams_all:
-            s_ids = prev_summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
-            s_marks = prev_all_marks.filter(student_id__in=s_ids)
-            prev_total_pts += sum((m.points or 0) for m in s_marks)
-            prev_total_mks += sum(m.score for m in s_marks)
-            prev_total_count += s_marks.count()
+        for m in prev_all_marks:
+            prev_total_pts += m.points or 0
+            prev_total_mks += m.score
+            prev_total_count += 1
+            if m.subject_id and m.subject:
+                sn = m.subject.name
+                if sn not in prev_subject_perf:
+                    prev_subject_perf[sn] = {'total_points': 0, 'count': 0}
+                prev_subject_perf[sn]['total_points'] += m.points or 0
+                prev_subject_perf[sn]['count'] += 1
         if prev_total_count:
             prev_mean_marks = round(prev_total_mks / prev_total_count, 1)
             prev_mean_points = round(prev_total_pts / prev_total_count, 4)
-        for mark in prev_all_marks:
-            if mark.subject_id and mark.subject:
-                sn = mark.subject.name
-                if sn not in prev_subject_perf:
-                    prev_subject_perf[sn] = {'total_points': 0, 'count': 0}
-                prev_subject_perf[sn]['total_points'] += mark.points or 0
-                prev_subject_perf[sn]['count'] += 1
+
+    prev_exam_label = (
+        f'{prev_exam.name} \u2013 {prev_exam.term} {prev_exam.year}' if prev_exam else ''
+    )
 
     for row in subject_rows:
+        row['change'] = None
         pd = prev_subject_perf.get(row['name'])
         if pd and pd['count'] > 0:
-            row['change'] = round(row['points'] - pd['total_points'] / pd['count'], 4)
+            row['change'] = round(row['points'] - pd['total_points'] / pd['count'], 2)
 
-    # ── Stream stats (for chart — ALL streams) ────────────────────────────
+    # ── Stream stats (cards + charts) for every stream in scope ──────────
     stream_stats = {}
-    for s in streams_all:
-        s_ids = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
+    for s in streams:
+        s_ids = summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
         s_marks = all_marks.filter(student_id__in=s_ids)
         total_pts = sum((m.points or 0) for m in s_marks)
         total_marks_sum = sum(m.score for m in s_marks)
@@ -4230,7 +4333,8 @@ def api_analysis_data(request):
         stream_stats[s] = {
             'mean_points': round(total_pts / count, 4) if count else 0,
             'mean_marks': round(total_marks_sum / count, 1) if count else 0,
-            'entries': len(s_ids),
+            # Sitters only — an all-absent learner is not an entry.
+            'entries': len([sid for sid in s_ids if sid in sat_id_set]),
             '_total_pts': total_pts,
             '_total_marks': total_marks_sum,
             '_count': count,
@@ -4245,35 +4349,38 @@ def api_analysis_data(request):
             return 0, 0
         return round(t_mks / t_cnt, 1), round(t_pts / t_cnt, 4)
 
-    if stream_filter and stream_filter in stream_stats:
-        overall_mean_points = stream_stats[stream_filter]['mean_points']
-        overall_mean_marks = stream_stats[stream_filter]['mean_marks']
-    else:
-        overall_mean_marks, overall_mean_points = _weighted_means(stream_stats)
-    mm_change = round(overall_mean_marks - prev_mean_marks, 1) if prev_mean_marks else 0
-    mp_change = round(overall_mean_points - prev_mean_points, 4) if prev_mean_points else 0
+    overall_mean_marks, overall_mean_points = _weighted_means(stream_stats)
+    # No comparable earlier exam → the change columns read "—", never a
+    # misleading 0.0 that looks like "no movement at all".
+    mm_change = (
+        round(overall_mean_marks - prev_mean_marks, 1)
+        if prev_mean_marks is not None else None
+    )
+    mp_change = (
+        round(overall_mean_points - prev_mean_points, 2)
+        if prev_mean_points is not None else None
+    )
 
-    # True overall means (from ALL streams) for grade breakdown deviations —
-    # weighted by mark entries so a bigger stream can't be out-voted.
-    grade_overall_mean_marks, grade_overall_mean_points = _weighted_means(stream_stats)
+    # Deviation baseline for the breakdown tables = the same weighted mean
+    # (weighted by mark entries so a bigger stream can't be out-voted).
+    grade_overall_mean_marks, grade_overall_mean_points = (
+        overall_mean_marks, overall_mean_points
+    )
 
     # ── Overall PLV ──────────────────────────────────────────────────────
+    # Grade of the MEAN — the exact methodology of the dashboard overview
+    # cards, so this headline can never disagree with them.
     overall_plv = '-'
-    if grading_scale_obj and grading_scale_obj.total_scale:
-        # overall_mean_marks is a 0-100 mean; total_scale is the aggregated
-        # 0-800 scale — scale up before banding (same ×8 as the row builders).
-        overall_plv_m = overall_mean_marks * 8
-        for ld in grading_scale_obj.total_scale:
-            if ld.get('min_marks', 0) <= overall_plv_m <= ld.get('max_marks', 0):
-                overall_plv = ld.get('level', '-')
-                break
+    if overall_mean_marks:
+        overall_plv = _mean_grade_for(overall_mean_marks, grade_section_key, school)
+        if overall_plv in ('-', '', None, 'NO CONFIG', '\u2014'):
+            overall_plv = '-'
 
     # ── Grade breakdown ──────────────────────────────────────────────────
     grade_breakdown = []
-    for s in streams_all:
-        s_ids = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
-        s_summaries = summaries_all.filter(stream=s)
-        row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': len(s_ids)}
+    for s in streams:
+        s_summaries = summaries.filter(stream=s)
+        row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': 0}
         for lvl in breakdown_levels:
             row[lvl] = 0
         row.update({
@@ -4284,51 +4391,47 @@ def api_analysis_data(request):
             'performance_level': '-',
         })
         for summ in s_summaries:
+            if summ.student_id not in sat_id_set:
+                # Did not sit (fully absent): kept out of the distribution so
+                # the level columns always sum to ENTRIES == students who sat.
+                continue
+            s_data = student_totals.get(summ.student_id) or {}
+            computed_plv = None
             raw_plv = summ.overall_plv
             if raw_plv and raw_plv != '-' and raw_plv in row:
-                row[raw_plv] += 1
-            else:
-                # Band from marks; students with no sat marks (all-absent)
-                # band at 0 so ENTRIES always equals the distribution sum.
-                s_marks = all_marks.filter(student_id=summ.student_id)
-                total_pts = sum((m.points or 0) for m in s_marks)
-                total_mks = sum(m.score for m in s_marks)
-                count = s_marks.count()
-                avg_pts = total_pts / count if count else 0
-                if grading_scale_obj and grading_scale_obj.total_scale:
-                    total_m = (total_mks / count) * 8 if count else 0
-                    for ld in grading_scale_obj.total_scale:
-                        if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                            computed_plv = ld.get('level', '-')
-                            if computed_plv in row:
-                                row[computed_plv] += 1
-                            break
-                elif grade_descriptors:
-                    for ld in grade_descriptors:
-                        if ld.get('points') == round(avg_pts):
-                            computed_plv = ld.get('level', '-')
-                            if computed_plv in row:
-                                row[computed_plv] += 1
-                            break
+                computed_plv = raw_plv
+            elif grading_scale_obj and grading_scale_obj.total_scale and s_data.get('subject_count'):
+                # Band the RAW mark total — the exact convention the
+                # broadsheet bands with (98/98 agreement); mean x 8 only
+                # reproduced it in 65 of 98 cases.
+                for ld in grading_scale_obj.total_scale:
+                    if ld.get('min_marks', 0) <= s_data['total_score'] <= ld.get('max_marks', 0):
+                        computed_plv = ld.get('level', '-')
+                        break
+            elif grade_descriptors and s_data.get('subject_count'):
+                avg_pts = s_data['total_points'] / s_data['subject_count']
+                for ld in grade_descriptors:
+                    if ld.get('points') == round(avg_pts):
+                        computed_plv = ld.get('level', '-')
+                        break
+            row['entries'] += 1
+            if computed_plv in row:
+                row[computed_plv] += 1
         row['mean_marks'] = stream_stats.get(s, {}).get('mean_marks', 0)
-        row['mm_dev'] = round(row['mean_marks'] - grade_overall_mean_marks, 4)
+        row['mm_dev'] = round(row['mean_marks'] - grade_overall_mean_marks, 1)
         row['mean_points'] = stream_stats.get(s, {}).get('mean_points', 0)
-        row['mp_dev'] = round(row['mean_points'] - grade_overall_mean_points, 4)
-        if grading_scale_obj and grading_scale_obj.total_scale:
-            total_m = row['mean_marks'] * 8
-            for ld in grading_scale_obj.total_scale:
-                if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                    row['performance_level'] = ld.get('level', '-')
-                    break
-        else:
+        row['mp_dev'] = round(row['mean_points'] - grade_overall_mean_points, 2)
+        row['performance_level'] = _mean_grade_for(
+            row['mean_marks'], grade_section_key, school
+        )
+        if row['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
             best_lvl = '-'
             best_count = 0
             for lvl in breakdown_levels:
                 if row.get(lvl, 0) > best_count:
                     best_count = row[lvl]
                     best_lvl = lvl
-            if best_count > 0:
-                row['performance_level'] = best_lvl
+            row['performance_level'] = best_lvl if best_count > 0 else '-'
         ct_for_stream = resolve_class_teacher(school, grade_name, s)
         if ct_for_stream and ct_for_stream.user:
             row['teacher'] = ct_for_stream.user.get_full_name() or ct_for_stream.user.username
@@ -4368,10 +4471,16 @@ def api_analysis_data(request):
         if data['count'] == 0:
             continue
         subj_rows = []
-        for s in streams_all:
-            s_ids_list = summaries_all.filter(stream=s).values_list('student_id', flat=True).distinct()
+        _sw_mks = 0
+        _sw_pts = 0
+        _sw_n = 0
+        for s in streams:
+            s_ids_list = summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             subj_marks = all_marks.filter(student_id__in=s_ids_list, subject__name=subj_name)
-            marked_ids = list(subj_marks.values_list('student_id', flat=True).distinct())
+            marked_ids = [
+                sid for sid in set(subj_marks.values_list('student_id', flat=True))
+                if sid in sat_id_set
+            ]
             row = {'form': f"{grade_name} {s}", 'X': 0, 'Y': 0, 'entries': len(marked_ids)}
             for lvl in breakdown_levels:
                 row[lvl] = 0
@@ -4379,6 +4488,8 @@ def api_analysis_data(request):
             total_mks = 0
             count = 0
             for m in subj_marks:
+                if m.student_id not in sat_id_set:
+                    continue
                 total_pts += m.points or 0
                 total_mks += m.score
                 count += 1
@@ -4399,35 +4510,29 @@ def api_analysis_data(request):
                     row[plv_key] += 1
                 elif 'X' in row:
                     row['X'] += 1
+            _sw_mks += total_mks
+            _sw_pts += total_pts
+            _sw_n += count
             mean_pts = total_pts / count if count else 0
             row['mean_marks'] = round(total_mks / count, 1) if count else 0
             row['mean_points'] = round(mean_pts, 4)
-            row['performance_level'] = '-'
-            if grading_scale_obj and grading_scale_obj.total_scale:
-                total_m = row['mean_marks'] * 8
-                for ld in grading_scale_obj.total_scale:
-                    if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                        row['performance_level'] = ld.get('level', '-')
-                        break
-            elif grade_descriptors:
-                for ld in grade_descriptors:
-                    if ld.get('points') == round(mean_pts):
-                        row['performance_level'] = ld.get('level', '-')
-                        break
+            # Grade of the row's mean marks — the same rule as every other
+            # aggregate row, never mean x 8 against the 0-800 total scale.
+            row['performance_level'] = _mean_grade_for(
+                row['mean_marks'], grade_section_key, school
+            )
+            if row['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
+                row['performance_level'] = '-'
             subj_rows.append(row)
 
-        # compute subject-wide mean for deviations + total row — weighted by
-        # each stream's entries so empty streams can't drag the mean
-        _sw_entries = sum(r['entries'] for r in subj_rows)
-        subj_mean_marks = round(
-            sum(r['mean_marks'] * r['entries'] for r in subj_rows) / _sw_entries, 1
-        ) if _sw_entries and subj_rows else 0
-        subj_mean_points = round(
-            sum(r['mean_points'] * r['entries'] for r in subj_rows) / _sw_entries, 4
-        ) if _sw_entries and subj_rows else 0
+        # Subject-wide mean straight from the raw mark totals — weighting the
+        # already-rounded stream means drifted a tenth away from SUBJECT
+        # STATISTICS for the same subject.
+        subj_mean_marks = round(_sw_mks / _sw_n, 1) if _sw_n else 0
+        subj_mean_points = round(_sw_pts / _sw_n, 4) if _sw_n else 0
         for r in subj_rows:
-            r['mm_dev'] = round(r['mean_marks'] - subj_mean_marks, 4)
-            r['mp_dev'] = round(r['mean_points'] - subj_mean_points, 4)
+            r['mm_dev'] = round(r['mean_marks'] - subj_mean_marks, 1)
+            r['mp_dev'] = round(r['mean_points'] - subj_mean_points, 2)
 
         subj_total = {
             'form': grade_name, 'X': 0, 'Y': 0,
@@ -4440,29 +4545,32 @@ def api_analysis_data(request):
         }
         for lvl in breakdown_levels:
             subj_total[lvl] = sum(r.get(lvl, 0) for r in subj_rows)
-        if grading_scale_obj and grading_scale_obj.total_scale:
-            subj_total_m = subj_mean_marks * 8
-            for ld in grading_scale_obj.total_scale:
-                if ld.get('min_marks', 0) <= subj_total_m <= ld.get('max_marks', 0):
-                    subj_total['performance_level'] = ld.get('level', '-')
-                    break
+        subj_total['performance_level'] = _mean_grade_for(
+            subj_mean_marks, grade_section_key, school
+        )
+        if subj_total['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
+            subj_total['performance_level'] = '-'
 
         # per-subject gender performance analysis
         subj_gender_rows = []
         for gender_label, gender_val in [('Girls', 'Female'), ('Boys', 'Male')]:
-            g_student_ids = list(
-                summaries_all.filter(student__gender=gender_val)
-                .values_list('student_id', flat=True).distinct()
-            )
+            g_student_ids = [
+                sid for sid in set(
+                    summaries.filter(student__gender=gender_val)
+                    .values_list('student_id', flat=True)
+                )
+                if sid in sat_id_set
+            ]
             g_subj_marks = all_marks.filter(student_id__in=g_student_ids, subject__name=subj_name)
-            g_marked_ids = list(g_subj_marks.values_list('student_id', flat=True).distinct())
-            g_row = {'gender': gender_label, 'X': 0, 'Y': 0, 'entries': len(g_marked_ids)}
+            g_row = {'gender': gender_label, 'X': 0, 'Y': 0, 'entries': len(g_student_ids)}
             for lvl in breakdown_levels:
                 g_row[lvl] = 0
             g_total_pts = 0
             g_total_mks = 0
             g_count = 0
             for m in g_subj_marks:
+                if m.student_id not in sat_id_set:
+                    continue
                 g_total_pts += m.points or 0
                 g_total_mks += m.score
                 g_count += 1
@@ -4484,21 +4592,14 @@ def api_analysis_data(request):
                     g_row['X'] += 1
             g_mean_pts = g_total_pts / g_count if g_count else 0
             g_row['mean_marks'] = round(g_total_mks / g_count, 1) if g_count else 0
-            g_row['mm_dev'] = round(g_row['mean_marks'] - subj_mean_marks, 4)
+            g_row['mm_dev'] = round(g_row['mean_marks'] - subj_mean_marks, 1)
             g_row['mean_points'] = round(g_mean_pts, 4)
-            g_row['mp_dev'] = round(g_mean_pts - subj_mean_points, 4)
-            g_row['performance_level'] = '-'
-            if grading_scale_obj and grading_scale_obj.total_scale:
-                total_m = g_row['mean_marks'] * 8
-                for ld in grading_scale_obj.total_scale:
-                    if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                        g_row['performance_level'] = ld.get('level', '-')
-                        break
-            elif grade_descriptors:
-                for ld in grade_descriptors:
-                    if ld.get('points') == round(g_mean_pts):
-                        g_row['performance_level'] = ld.get('level', '-')
-                        break
+            g_row['mp_dev'] = round(g_mean_pts - subj_mean_points, 2)
+            g_row['performance_level'] = _mean_grade_for(
+                g_row['mean_marks'], grade_section_key, school
+            )
+            if g_row['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
+                g_row['performance_level'] = '-'
             subj_gender_rows.append(g_row)
 
         subject_breakdowns[subj_name] = {
@@ -4522,73 +4623,58 @@ def api_analysis_data(request):
     total_girls = sum(g['girls'] for g in gender_streams.values())
     total_boys = sum(g['boys'] for g in gender_streams.values())
 
-    # ── Student totals (needed by gender perf + top students) ────────────
-    student_totals = defaultdict(lambda: {'total_score': 0, 'total_points': 0, 'subject_count': 0, 'student_id': None})
-    for mark in all_marks:
-        st = student_totals[mark.student_id]
-        st['total_score'] += mark.score
-        st['total_points'] += mark.points or 0
-        st['subject_count'] += 1
-        st['student_id'] = mark.student_id
+    # ── Student totals ────────────────────────────────────────────────────
+    # Already folded once from `all_marks` above (see student_totals).
 
     # ── Gender performance analysis ──────────────────────────────────────
     gender_perf_rows = []
     for gender_label, gender_val in [('Girls', 'Female'), ('Boys', 'Male')]:
-        g_ids = list(
-            summaries_all.filter(student__gender=gender_val)
-            .values_list('student_id', flat=True).distinct()
-        )
-        g_summaries = summaries_all.filter(student__gender=gender_val)
-        g_row = {'gender': gender_label, 'entries': len(g_ids), 'X': 0, 'Y': 0}
+        g_summaries = summaries.filter(student__gender=gender_val)
+        g_row = {'gender': gender_label, 'entries': 0, 'X': 0, 'Y': 0}
         for lvl in breakdown_levels:
             g_row[lvl] = 0
         g_total_pts = 0
         g_total_mks = 0
         g_total_subjects = 0
         for summ in g_summaries:
+            if summ.student_id not in sat_id_set:
+                # Did not sit — kept out of the distribution so ENTRIES
+                # always equals the sum of the level columns.
+                continue
+            g_row['entries'] += 1
+            s_data = student_totals.get(summ.student_id) or {}
+            computed_plv = None
             raw_plv = summ.overall_plv
             if raw_plv and raw_plv != '-' and raw_plv in g_row:
-                g_row[raw_plv] += 1
-            else:
-                # Band from marks; students with no sat marks (all-absent)
-                # band at 0 so ENTRIES always equals the distribution sum.
-                s_marks = all_marks.filter(student_id=summ.student_id)
-                total_pts = sum((m.points or 0) for m in s_marks)
-                total_mks = sum(m.score for m in s_marks)
-                cnt = s_marks.count()
-                avg_pts = total_pts / cnt if cnt else 0
-                if grading_scale_obj and grading_scale_obj.total_scale:
-                    total_m = (total_mks / cnt) * 8 if cnt else 0
-                    for ld in grading_scale_obj.total_scale:
-                        if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                            computed_plv = ld.get('level', '-')
-                            if computed_plv in g_row:
-                                g_row[computed_plv] += 1
-                            break
-                elif grade_descriptors:
-                    for ld in grade_descriptors:
-                        if ld.get('points') == round(avg_pts):
-                            computed_plv = ld.get('level', '-')
-                            if computed_plv in g_row:
-                                g_row[computed_plv] += 1
-                            break
-            # accumulate mean marks / points
-            s_data = student_totals.get(summ.student_id)
-            if s_data and s_data['subject_count']:
+                computed_plv = raw_plv
+            elif grading_scale_obj and grading_scale_obj.total_scale and s_data.get('subject_count'):
+                # Band the RAW mark total (the broadsheet convention), never
+                # mean x 8 against the aggregated 0-800 scale.
+                for ld in grading_scale_obj.total_scale:
+                    if ld.get('min_marks', 0) <= s_data['total_score'] <= ld.get('max_marks', 0):
+                        computed_plv = ld.get('level', '-')
+                        break
+            elif grade_descriptors and s_data.get('subject_count'):
+                avg_pts = s_data['total_points'] / s_data['subject_count']
+                for ld in grade_descriptors:
+                    if ld.get('points') == round(avg_pts):
+                        computed_plv = ld.get('level', '-')
+                        break
+            if computed_plv in g_row:
+                g_row[computed_plv] += 1
+            if s_data.get('subject_count'):
                 g_total_pts += s_data['total_points']
                 g_total_mks += s_data['total_score']
                 g_total_subjects += s_data['subject_count']
         g_row['mean_marks'] = round(g_total_mks / g_total_subjects, 1) if g_total_subjects else 0
         g_row['mean_points'] = round(g_total_pts / g_total_subjects, 4) if g_total_subjects else 0
-        g_row['mm_dev'] = round(g_row['mean_marks'] - grade_overall_mean_marks, 4)
-        g_row['mp_dev'] = round(g_row['mean_points'] - grade_overall_mean_points, 4)
-        g_row['performance_level'] = '-'
-        if grading_scale_obj and grading_scale_obj.total_scale:
-            total_m = g_row['mean_marks'] * 8
-            for ld in grading_scale_obj.total_scale:
-                if ld.get('min_marks', 0) <= total_m <= ld.get('max_marks', 0):
-                    g_row['performance_level'] = ld.get('level', '-')
-                    break
+        g_row['mm_dev'] = round(g_row['mean_marks'] - grade_overall_mean_marks, 1)
+        g_row['mp_dev'] = round(g_row['mean_points'] - grade_overall_mean_points, 2)
+        g_row['performance_level'] = _mean_grade_for(
+            g_row['mean_marks'], grade_section_key, school
+        )
+        if g_row['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
+            g_row['performance_level'] = '-'
         gender_perf_rows.append(g_row)
 
     # ── Per-subject gender breakdown ─────────────────────────────────────
@@ -4609,14 +4695,16 @@ def api_analysis_data(request):
         subject_gender[subj_name] = sg
 
     # ── Top students ─────────────────────────────────────────────────────
+    # Scoped to the report's cohort (class + stream), so a stream pick can
+    # never surface another stream's learners.
     student_summaries_map = {}
-    for summ in summaries_all:
+    for summ in summaries:
         student_summaries_map[summ.student_id] = summ
 
     ranked_students = []
     for sid, data in student_totals.items():
         summ = student_summaries_map.get(sid)
-        if not summ or data['subject_count'] == 0:
+        if not summ or data['subject_count'] == 0 or sid not in sat_id_set:
             continue
         mean_marks = data['total_score'] / data['subject_count']
         mean_points = data['total_points'] / data['subject_count']
@@ -4630,21 +4718,26 @@ def api_analysis_data(request):
             student_name = student_obj.name or student_obj.admission_no or f'Student {sid}'
         plv = '-'
         if grading_scale_obj and grading_scale_obj.total_scale:
-            # mean_marks is 0-100; band against the aggregated total_scale.
-            ranked_m = mean_marks * 8
+            # Band the learner's RAW total — exactly what the broadsheet and
+            # ExamSummary.overall_plv do (98/98 agreement); mean x 8 only
+            # reproduced it in 65 of 98 cases.
             for ld in grading_scale_obj.total_scale:
-                if ld.get('min_marks', 0) <= ranked_m <= ld.get('max_marks', 0):
+                if ld.get('min_marks', 0) <= data['total_score'] <= ld.get('max_marks', 0):
                     plv = ld.get('level', '-')
                     break
-        mm_dev = round(mean_marks - grade_overall_mean_marks, 4)
-        mp_dev = round(mean_points - grade_overall_mean_points, 4)
+        if plv == '-':
+            plv = _mean_grade_for(mean_marks, grade_section_key, school)
+            if plv in ('-', '', None, 'NO CONFIG', '\u2014'):
+                plv = '-'
+        mm_dev = round(mean_marks - grade_overall_mean_marks, 1)
+        mp_dev = round(mean_points - grade_overall_mean_points, 2)
         ranked_students.append({
             'admission_no': student_obj.admission_no or '',
             'name': student_name,
-            'stream': student_obj.stream or '',
+            'stream': (summ.stream or student_obj.stream or ''),
             'gender': student_obj.gender or 'Not Specified',
             'mean_marks': round(mean_marks, 1),
-            'mean_points': round(mean_points, 4),
+            'mean_points': round(mean_points, 2),
             'total_marks': data['total_score'],
             'mm_dev': mm_dev,
             'mp_dev': mp_dev,
@@ -4700,30 +4793,43 @@ def api_analysis_data(request):
     top_girls = girls_ranked[:3]
 
     # ── Performance over time ────────────────────────────────────────────
-    pot_exams = Exam.all_objects.filter(school=school, is_deleted=False).order_by('year', 'term', 'name')
-    seen_pot_names = set()
+    # Chronological (year → term → exam type), never alphabetical: the old
+    # order_by('year', 'term', 'name') put "END OF TERM" before "Opener"
+    # inside the same term and plotted the whole series backwards.
+    pot_exams = Exam.all_objects.filter(school=school, is_deleted=False)
+    seen_pot_keys = set()
     pot_unique_exams = []
     for pe in pot_exams:
         key = (pe.name, pe.term, pe.year)
-        if key in seen_pot_names:
+        if key in seen_pot_keys:
             continue
         pe_summaries = ExamSummary.all_objects.filter(
             school=school, exam_name=pe.name, term=pe.term, year=pe.year,
         )
         if class_name_filter:
             pe_summaries = pe_summaries.filter(class_name=class_name_filter)
+        if section:
+            pe_summaries = pe_summaries.filter(school_section=section)
         if pe_summaries.exists():
-            seen_pot_names.add(key)
+            seen_pot_keys.add(key)
             pot_unique_exams.append(pe)
+    pot_unique_exams.sort(
+        key=lambda e: (
+            e.year or 0, TERM_ORDER.get(e.term, 0), _exam_sort_key(e.name), e.name or ''
+        )
+    )
 
     pot_labels = []
-    pot_streams_data = {s: [] for s in streams_all}
+    pot_streams_data = {s: [] for s in streams}
+    pot_overall_data = []
     for pot_exam in pot_unique_exams:
         pot_summaries = ExamSummary.all_objects.filter(
             school=school, exam_name=pot_exam.name, term=pot_exam.term, year=pot_exam.year,
         )
         if class_name_filter:
             pot_summaries = pot_summaries.filter(class_name=class_name_filter)
+        if section:
+            pot_summaries = pot_summaries.filter(school_section=section)
         if not pot_summaries.exists():
             continue
         pot_labels.append(f"{grade_name} {pot_exam.term}, {pot_exam.name}, {pot_exam.year}")
@@ -4731,13 +4837,20 @@ def api_analysis_data(request):
             student__school=school,
             student_id__in=pot_summaries.values_list('student_id', flat=True).distinct(),
             term=pot_exam.term, year=pot_exam.year, exam_type=pot_exam.name,
-        )
-        for s in streams_all:
+        ).exclude(is_absent=True)
+        _pot_pts = 0
+        _pot_cnt = 0
+        for s in streams:
             s_ids = pot_summaries.filter(stream=s).values_list('student_id', flat=True).distinct()
             s_marks = pot_all_marks.filter(student_id__in=s_ids)
             total_pts = sum((m.points or 0) for m in s_marks)
-            count = s_marks.count() if s_marks.count() > 0 else 1
-            pot_streams_data[s].append(round(total_pts / count, 4))
+            count = s_marks.count()
+            # null (not 0) for a stream that sat no papers that term, so the
+            # line breaks instead of diving to the axis floor.
+            pot_streams_data[s].append(round(total_pts / count, 4) if count else None)
+            _pot_pts += total_pts
+            _pot_cnt += count
+        pot_overall_data.append(round(_pot_pts / _pot_cnt, 4) if _pot_cnt else None)
 
     # ── Exam groups for dropdown ─────────────────────────────────────────
     all_exams_for_school = Exam.all_objects.filter(school=school, year=exam.year, is_deleted=False).order_by('-year', 'term', 'name')
@@ -4810,33 +4923,64 @@ def api_analysis_data(request):
         if not bd:
             continue
         s_rows = bd.get('rows', [])
+        _tot = bd.get('total', {}) or {}
         row_data = {
             'name': subj_name,
-            'entries': sum(r.get('entries', 0) for r in s_rows),
-            'mean_marks': round(
-                sum(r.get('mean_marks', 0) * r.get('entries', 0) for r in s_rows)
-                / sum(r.get('entries', 0) for r in s_rows), 1
-            ) if s_rows and sum(r.get('entries', 0) for r in s_rows) else 0,
+            'entries': _tot.get('entries', sum(r.get('entries', 0) for r in s_rows)),
+            'mean_marks': _tot.get('mean_marks', 0),
             'mm_dev': 0,
-            'mean_points': round(
-                sum(r.get('mean_points', 0) * r.get('entries', 0) for r in s_rows)
-                / sum(r.get('entries', 0) for r in s_rows), 4
-            ) if s_rows and sum(r.get('entries', 0) for r in s_rows) else 0,
+            'mean_points': _tot.get('mean_points', 0),
             'mp_dev': 0,
             'performance_level': '-',
             'teacher': subject_teachers.get(subj_name, '-'),
         }
         for lvl in breakdown_levels:
             row_data[lvl] = sum(r.get(lvl, 0) for r in s_rows)
-        row_data['mm_dev'] = round(row_data['mean_marks'] - overall_mean_marks, 4)
-        row_data['mp_dev'] = round(row_data['mean_points'] - overall_mean_points, 4)
-        if grade_descriptors:
-            for ld in grade_descriptors:
-                if ld.get('points') == round(row_data['mean_points']):
-                    row_data['performance_level'] = ld.get('level', '-')
-                    break
+        row_data['mm_dev'] = round(row_data['mean_marks'] - overall_mean_marks, 1)
+        row_data['mp_dev'] = round(row_data['mean_points'] - overall_mean_points, 2)
+        # Same aggregate rule as SUBJECT STATISTICS, so the two subject tables
+        # can never print a different Performance Level for one subject.
+        row_data['performance_level'] = _mean_grade_for(
+            row_data['mean_marks'], grade_section_key, school
+        )
+        if row_data['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
+            row_data['performance_level'] = '-'
         class_grade_summary_rows.append(row_data)
     class_grade_summary_rows.sort(key=lambda x: x['mean_points'], reverse=True)
+
+    # ── Presentation rounding ────────────────────────────────────────────
+    # Broad-sheet convention: marks and mark deviations to 1 dp, points,
+    # point deviations and changes to 2 dp. Rounded once, here, so no two
+    # tables can print the same figure differently.
+    _rows_1 = (('mean_marks', 1), ('mm_dev', 1))
+    _rows_2 = (('mean_points', 2), ('mp_dev', 2), ('points', 2))
+
+    def _round_rows(rows, fields):
+        for _r in rows or []:
+            for _f, _dp in fields:
+                if isinstance(_r.get(_f), (int, float)):
+                    _r[_f] = round(_r[_f], _dp)
+
+    _all_fields = _rows_1 + _rows_2
+    _round_rows(subject_rows, _all_fields)
+    _round_rows(grade_breakdown, _all_fields)
+    _round_rows([total_row], _all_fields)
+    _round_rows(gender_perf_rows, _all_fields)
+    _round_rows(class_grade_summary_rows, _all_fields)
+    _round_rows(ranked_students, _all_fields)
+    for _bd in subject_breakdowns.values():
+        _round_rows(_bd.get('rows'), _all_fields)
+        _round_rows([_bd.get('total')], _all_fields)
+        _round_rows(_bd.get('gender_rows'), _all_fields)
+    for _ss in stream_stats.values():
+        if isinstance(_ss.get('mean_marks'), (int, float)):
+            _ss['mean_marks'] = round(_ss['mean_marks'], 1)
+        if isinstance(_ss.get('mean_points'), (int, float)):
+            _ss['mean_points'] = round(_ss['mean_points'], 2)
+    overall_mean_marks = round(overall_mean_marks, 1)
+    overall_mean_points = round(overall_mean_points, 2)
+    grade_overall_mean_marks = round(grade_overall_mean_marks, 1)
+    grade_overall_mean_points = round(grade_overall_mean_points, 2)
 
     data = {
         'school': {
@@ -4854,10 +4998,12 @@ def api_analysis_data(request):
             'year': exam.year,
         },
         'grade_name': grade_name,
-        'stream_filter': stream_filter or '',
+        # Banner label — keeps the virtual "Combined" pick visible.
+        'stream_filter': stream_label or '',
         'streams': streams,
-        'streams_all': streams_all,
+        'streams_all': streams,
         'students_who_sat': students_who_sat,
+        'students_absent': students_absent,
         'total_students': total_students,
         'subject_rows': subject_rows,
         'stream_stats': stream_stats,
@@ -4865,6 +5011,7 @@ def api_analysis_data(request):
         'overall_mean_marks': overall_mean_marks,
         'mm_change': mm_change,
         'mp_change': mp_change,
+        'prev_exam_label': prev_exam_label,
         'overall_plv': overall_plv,
         'overall_plv_label': PLV_LABELS.get(overall_plv, overall_plv),
         'grade_breakdown': grade_breakdown,
@@ -4888,6 +5035,7 @@ def api_analysis_data(request):
         'breakdown_levels': breakdown_levels,
         'pot_labels': pot_labels,
         'pot_streams_data': pot_streams_data,
+        'pot_overall_data': pot_overall_data,
         'plv_labels': PLV_LABELS,
         'exam_groups': exam_groups,
         'available_grades': available_grades,

@@ -88,12 +88,15 @@
   .ar-summary-mean-label{font-size:13px;color:#64748b;font-weight:600;margin-bottom:2px}
   .ar-summary-mean-value{font-size:36px;font-weight:900;color:#2E7D32;line-height:1.1}
   .ar-summary-mean-change{font-size:13px;font-weight:700;margin-top:2px}
-  .ar-summary-mean-change.up{color:#f97316}
-  .ar-summary-mean-change.down{color:#f97316}
+  .ar-summary-mean-change.up{color:#2E7D32}
+  .ar-summary-mean-change.down{color:#ea4335}
   .ar-summary-mean-change.neutral{color:#94a3b8}
-  .ar-summary-plv{border-left:2px solid #e2e8f0;padding-left:16px;margin-left:8px}
+  .ar-summary-plv{border-left:2px solid #e2e7eb;padding-left:16px;margin-left:8px}
   .ar-summary-plv-label{font-size:13px;color:#64748b;font-weight:600;margin-bottom:2px}
   .ar-summary-plv-value{font-size:22px;font-weight:800;color:#0f172a;line-height:1.2}
+  .ar-summary-plv-sub{font-size:11px;color:#64748b;font-weight:600;margin-top:3px;max-width:150px}
+  .ar-summary-vs{font-size:11px;color:#94a3b8;font-weight:600;letter-spacing:0.01em}
+  .ar-summary-students-of{font-size:22px;font-weight:700;color:#94a3b8}
   .ar-summary-chart{display:flex;flex-direction:column;align-items:center}
   .ar-summary-chart canvas{width:100%!important;max-height:220px}
   .ar-summary-right{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
@@ -104,8 +107,9 @@
 
   /* Section headings */
   .ar-section-title{font-size:16px;font-weight:800;color:#0f172a;margin:28px 0 14px;padding-bottom:6px;border-bottom:2px solid #e2e8f0;font-family:'Inter','Plus Jakarta Sans',sans-serif}
-  .ar-subject-banner{background:#e5e7eb;padding:10px 16px;font-size:14px;font-weight:800;color:#111827;letter-spacing:0.3px;margin:0 32px 16px;border-radius:4px}
+  .ar-subject-banner{background:#c8e6c9;border-left:4px solid #4CAF50;padding:10px 16px;font-size:14px;font-weight:800;color:#1b5e20;letter-spacing:0.3px;margin:0 32px 16px;border-radius:0 4px 4px 0}
   .ar-subject-section+.ar-subject-section{margin-top:28px;padding-top:4px;border-top:2px solid #d1d5db}
+  .ar-table-title{font-weight:800;font-size:14px;color:#1b5e20;padding:10px 16px 0;letter-spacing:0.02em}
 
   /* Tables */
   .ar-table-wrap{overflow-x:auto;padding:0 32px;margin-bottom:16px}
@@ -120,7 +124,7 @@
 
   /* Subject Statistics — target exact */
   .statistics-table-wrapper{margin:0 32px 16px}
-  .statistics-table-wrapper .subject-statistics-title-bar{background:#e5e7eb;padding:10px 16px;font-size:14px;font-weight:800;color:#111827;letter-spacing:0.3px;margin-bottom:10px}
+  .statistics-table-wrapper .subject-statistics-title-bar{background:#e8f5e9;border-left:4px solid #4CAF50;padding:10px 16px;font-size:14px;font-weight:800;color:#1b5e20;letter-spacing:0.3px;margin-bottom:10px}
   .statistics-table-wrapper .target-data-table{width:100%;border-collapse:collapse;font-size:13px;border:2px solid #111827}
   .statistics-table-wrapper .target-data-table th{background:transparent;padding:10px 14px;font-weight:700;color:#374151;border-bottom:1px solid #d1d5db;font-size:13px}
   .statistics-table-wrapper .target-data-table td{padding:5px 14px;border-bottom:1px solid #e5e7eb;color:#111827;white-space:nowrap;font-weight:600}
@@ -156,17 +160,36 @@
   .ar-gender-male{background:#dbeafe;color:#1d4ed8}
   .ar-gender-female{background:#fce7f3;color:#be185d}
 
-  /* Rank badge */
-  .ar-rank-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:800;color:#fff}
-  .ar-rank-1{background:#f59e0b}
-  .ar-rank-2{background:#94a3b8}
-  .ar-rank-3{background:#cd7f32}
+  /* Rank badge — pot palette (teal / blue / rose) */
+  .ar-rank-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;font-size:11px;font-weight:800;color:#fff}
+  .ar-rank-1{background:#0d9488}
+  .ar-rank-2{background:#2563eb}
+  .ar-rank-3{background:#e11d48}
+
+  /* Trend cells — green up / red down / slate flat (never orange) */
+  .ar-trend{display:inline-flex;align-items:center;gap:3px;font-weight:700;white-space:nowrap}
+  .ar-trend svg{flex-shrink:0}
+  .ar-trend-up{color:#2E7D32}
+  .ar-trend-down{color:#ea4335}
+  .ar-trend-flat,.ar-trend-none{color:#94a3b8}
+
+  /* Performance-level badges */
+  .ar-plv{display:inline-block;min-width:38px;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:800;letter-spacing:0.03em;text-align:center;line-height:1.4}
+  .ar-plv-none{background:#f1f5f9;color:#94a3b8}
+  .ar-plv-ee1,.ar-plv-ee2,.ar-plv-ee{background:#e8f5e9;color:#1b5e20}
+  .ar-plv-me1,.ar-plv-me2,.ar-plv-me{background:#dbeafe;color:#1d4ed8}
+  .ar-plv-ae1,.ar-plv-ae2,.ar-plv-ae{background:#ffedd5;color:#9a3412}
+  .ar-plv-be1,.ar-plv-be2,.ar-plv-be{background:#fee2e2;color:#b91c1c}
+
+  /* PLV legend under the CLASS GRADE SUMMARY title bar */
+  .ar-plv-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:0 0 10px}
+  .ar-plv-legend-title{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-right:2px}
 
   /* Charts */
   .ar-charts-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 32px;margin-bottom:20px}
   .ar-chart-box{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px;min-height:320px}
   .ar-chart-box canvas{width:100%!important;max-height:300px}
-  .ar-chart-title{background:#e5e7eb;padding:10px 16px;font-size:14px;font-weight:800;color:#111827;letter-spacing:0.3px;margin:-16px -16px 16px -16px;text-align:left}
+  .ar-chart-title{background:#e8f5e9;border-left:4px solid #4CAF50;padding:10px 16px;font-size:14px;font-weight:800;color:#1b5e20;letter-spacing:0.3px;margin:-16px -16px 16px -16px;text-align:left}
 
   /* Performance over time */
   .ar-pot-card{margin:0 32px 32px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05);overflow:hidden}
@@ -316,8 +339,15 @@
     .ar-summary-students-label{font-size:9pt!important;color:#475569!important;font-weight:700!important;margin-bottom:4px!important;text-transform:uppercase!important;letter-spacing:0.05em!important}
     .ar-summary-students-value{font-size:36pt!important;font-weight:900!important;color:#0f172a!important;line-height:1!important}
     .ar-summary-students-sub{font-size:9pt!important;color:#94a3b8!important;font-weight:500!important;margin-top:4px!important}
+    .ar-summary-students-of{font-size:14pt!important;color:#94a3b8!important;font-weight:700!important}
+    .ar-summary-plv-sub{font-size:8pt!important;color:#475569!important;font-weight:700!important;margin-top:2px!important}
+    .ar-summary-vs{font-size:8pt!important;color:#64748b!important;font-weight:600!important;margin-top:4px!important}
+    .ar-trend{gap:2px!important}
+    .ar-trend-up{color:#2E7D32!important}
+    .ar-trend-down{color:#ea4335!important}
+    .ar-trend-flat,.ar-trend-none{color:#64748b!important}
     .ar-section-title{font-size:11pt!important;font-weight:900!important;margin:8px 24px 4px!important;padding-bottom:3px!important;border-bottom:1.5px solid #e2e8f0!important}
-    .ar-subject-banner{margin:0 24px 4px!important;padding:4px 14px!important;font-size:11pt!important;background:#e5e7eb!important;border-radius:0!important;font-weight:900!important}
+    .ar-subject-banner{margin:0 24px 4px!important;padding:4px 14px!important;font-size:11pt!important;background:#c8e6c9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;border-radius:0!important;font-weight:900!important}
     .ar-subject-section{page-break-inside:auto!important}
     .ar-subject-section+.ar-subject-section{margin-top:16px!important;padding-top:4px!important;border-top:1.5px solid #d1d5db!important}
     .ar-subject-section .ar-subject-banner{page-break-after:avoid!important}
@@ -334,7 +364,22 @@
     .statistics-table-wrapper .target-data-table th{background:#e2e6ea!important;color:#000!important;font-size:11pt!important;font-weight:900!important;padding:2px 3px!important;border:1px solid #000!important;text-transform:uppercase!important;white-space:nowrap!important}
     .statistics-table-wrapper .target-data-table td{padding:2px 3px!important;border:1px solid #000!important;color:#000!important;font-size:11pt!important;white-space:nowrap!important}
     .statistics-table-wrapper .target-data-table tr{page-break-inside:avoid!important;break-inside:avoid!important}
-    .statistics-table-wrapper .subject-statistics-title-bar{background:#e5e7eb!important;color:#000!important;font-size:11pt!important;font-weight:900!important;padding:4px 14px!important;border-radius:0!important}
+    .statistics-table-wrapper .target-data-table thead{display:table-header-group!important}
+    .statistics-table-wrapper .target-data-table tfoot{display:table-footer-group!important}
+    .ar-plv{min-width:34px!important;padding:1px 5px!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+    .ar-plv-ee1,.ar-plv-ee2,.ar-plv-ee{background:#e8f5e9!important;color:#1b5e20!important}
+    .ar-plv-me1,.ar-plv-me2,.ar-plv-me{background:#dbeafe!important;color:#1d4ed8!important}
+    .ar-plv-ae1,.ar-plv-ae2,.ar-plv-ae{background:#ffedd5!important;color:#9a3412!important}
+    .ar-plv-be1,.ar-plv-be2,.ar-plv-be{background:#fee2e2!important;color:#b91c1c!important}
+    .ar-plv-none{background:#f1f5f9!important;color:#64748b!important}
+    .ar-rank-badge{min-width:20px!important;height:18px!important;padding:0 4px!important;font-size:9pt!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+    .ar-rank-1{background:#0d9488!important}
+    .ar-rank-2{background:#2563eb!important}
+    .ar-rank-3{background:#e11d48!important}
+    .ar-gender-badge{padding:0 4px!important;font-size:9pt!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+    .ar-plv-legend{padding:0 0 6px!important;page-break-after:avoid!important}
+    .ar-table-title{color:#1b5e20!important;font-size:11pt!important;padding:6px 16px 0!important}
+    .statistics-table-wrapper .subject-statistics-title-bar{background:#e8f5e9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;font-size:11pt!important;font-weight:900!important;padding:4px 14px!important;border-radius:0!important}
 
     .statistics-table-wrapper.cgs{page-break-inside:auto!important}
     .statistics-table-wrapper.cgs .target-data-table{page-break-inside:auto!important}
@@ -357,7 +402,7 @@
     .ar-charts-row{padding:0 24px!important;margin-bottom:8px!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
     .ar-chart-box{border:1px solid #e5e7eb!important;border-radius:0!important}
     .ar-chart-box canvas{width:100%!important;height:220px!important}
-    .ar-chart-title{background:#e2e6ea!important;color:#000!important;font-size:10pt!important;font-weight:900!important;padding:6px 14px!important;margin:0!important;border-radius:0!important;letter-spacing:0.03em!important}
+    .ar-chart-title{background:#e8f5e9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;font-size:10pt!important;font-weight:900!important;padding:6px 14px!important;margin:0!important;border-radius:0!important;letter-spacing:0.03em!important}
     .ar-pot-card{margin:0 24px 20px!important;border-radius:0!important;border:1px solid #000!important;background:#fff!important}
     .ar-pot-title-bar{background:#e2e6ea!important;color:#000!important;padding:6px 14px!important;font-size:11pt!important;border-radius:0!important}
     .ar-pot-body{padding:12px 16px 8px!important}
@@ -426,8 +471,15 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 .ar-summary-students-label{font-size:9pt!important;color:#475569!important;font-weight:700!important;margin-bottom:4px!important;text-transform:uppercase!important;letter-spacing:0.05em!important}
 .ar-summary-students-value{font-size:36pt!important;font-weight:900!important;color:#0f172a!important;line-height:1!important}
 .ar-summary-students-sub{font-size:9pt!important;color:#94a3b8!important;font-weight:500!important;margin-top:4px!important}
+.ar-summary-students-of{font-size:14pt!important;color:#94a3b8!important;font-weight:700!important}
+.ar-summary-plv-sub{font-size:8pt!important;color:#475569!important;font-weight:700!important;margin-top:2px!important}
+.ar-summary-vs{font-size:8pt!important;color:#64748b!important;font-weight:600!important;margin-top:4px!important}
+.ar-trend{gap:2px!important}
+.ar-trend-up{color:#2E7D32!important}
+.ar-trend-down{color:#ea4335!important}
+.ar-trend-flat,.ar-trend-none{color:#64748b!important}
 .ar-section-title{font-size:11pt!important;font-weight:900!important;margin:8px 24px 4px!important;padding-bottom:3px!important;border-bottom:1.5px solid #e2e8f0!important}
-.ar-subject-banner{margin:0 24px 4px!important;padding:4px 14px!important;font-size:11pt!important;background:#e5e7eb!important;border-radius:0!important;font-weight:900!important}
+.ar-subject-banner{margin:0 24px 4px!important;padding:4px 14px!important;font-size:11pt!important;background:#c8e6c9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;border-radius:0!important;font-weight:900!important}
 .ar-subject-section{page-break-inside:auto!important}
 .ar-subject-section+.ar-subject-section{margin-top:16px!important;padding-top:4px!important;border-top:1.5px solid #d1d5db!important}
 .ar-subject-section .ar-subject-banner{page-break-after:avoid!important}
@@ -442,7 +494,22 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 .statistics-table-wrapper .target-data-table th{background:#e2e6ea!important;color:#000!important;font-size:11pt!important;font-weight:900!important;padding:2px 3px!important;border:1px solid #000!important;text-transform:uppercase!important;white-space:nowrap!important}
 .statistics-table-wrapper .target-data-table td{padding:2px 3px!important;border:1px solid #000!important;color:#000!important;font-size:11pt!important;white-space:nowrap!important}
 .statistics-table-wrapper .target-data-table tr{page-break-inside:avoid!important;break-inside:avoid!important}
-.statistics-table-wrapper .subject-statistics-title-bar{background:#e5e7eb!important;color:#000!important;font-size:11pt!important;font-weight:900!important;padding:4px 14px!important;border-radius:0!important}
+.statistics-table-wrapper .target-data-table thead{display:table-header-group!important}
+.statistics-table-wrapper .target-data-table tfoot{display:table-footer-group!important}
+.ar-plv{min-width:34px!important;padding:1px 5px!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+.ar-plv-ee1,.ar-plv-ee2,.ar-plv-ee{background:#e8f5e9!important;color:#1b5e20!important}
+.ar-plv-me1,.ar-plv-me2,.ar-plv-me{background:#dbeafe!important;color:#1d4ed8!important}
+.ar-plv-ae1,.ar-plv-ae2,.ar-plv-ae{background:#ffedd5!important;color:#9a3412!important}
+.ar-plv-be1,.ar-plv-be2,.ar-plv-be{background:#fee2e2!important;color:#b91c1c!important}
+.ar-plv-none{background:#f1f5f9!important;color:#64748b!important}
+.ar-rank-badge{min-width:20px!important;height:18px!important;padding:0 4px!important;font-size:9pt!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+.ar-rank-1{background:#0d9488!important}
+.ar-rank-2{background:#2563eb!important}
+.ar-rank-3{background:#e11d48!important}
+.ar-gender-badge{padding:0 4px!important;font-size:9pt!important;border:0.5pt solid rgba(15,23,42,0.15)!important}
+.ar-plv-legend{padding:0 0 6px!important;page-break-after:avoid!important}
+.ar-table-title{color:#1b5e20!important;font-size:11pt!important;padding:6px 16px 0!important}
+.statistics-table-wrapper .subject-statistics-title-bar{background:#e8f5e9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;font-size:11pt!important;font-weight:900!important;padding:4px 14px!important;border-radius:0!important}
 .statistics-table-wrapper.cgs{page-break-inside:auto!important}
 .statistics-table-wrapper.cgs .target-data-table{page-break-inside:auto!important}
 .statistics-table-wrapper.cgs .target-data-table tr{page-break-inside:auto!important}
@@ -461,7 +528,7 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 .ar-charts-row{padding:0 24px!important;margin-bottom:8px!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
 .ar-chart-box{border:1px solid #e5e7eb!important;border-radius:0!important}
 .ar-chart-box canvas{width:100%!important;height:220px!important}
-.ar-chart-title{background:#e2e6ea!important;color:#000!important;font-size:10pt!important;font-weight:900!important;padding:6px 14px!important;margin:0!important;border-radius:0!important;letter-spacing:0.03em!important}
+.ar-chart-title{background:#e8f5e9!important;color:#1b5e20!important;border-left:4px solid #4CAF50!important;font-size:10pt!important;font-weight:900!important;padding:6px 14px!important;margin:0!important;border-radius:0!important;letter-spacing:0.03em!important}
 .ar-pot-card{margin:0 24px 20px!important;border-radius:0!important;border:1px solid #000!important;background:#fff!important}
 .ar-pot-title-bar{background:#e2e6ea!important;color:#000!important;padding:6px 14px!important;font-size:11pt!important;border-radius:0!important}
 .ar-pot-body{padding:12px 16px 8px!important}
@@ -723,35 +790,110 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 
   function esc(s){return s?s.toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''}
 
-  var _svgUp='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle"><path d="M12 4L7 9H10V16H17V13H14V9H17L12 4Z" fill="#2CA02C"/></svg>';
-  var _svgDown='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle"><path d="M12 20L17 15H14V8H7V11H10V15H7L12 20Z" fill="#FF9800"/></svg>';
-  var _svgRight='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle"><path d="M4 12L9 7V10H16V14H9V17L4 12Z" fill="#94a3b8"/></svg>';
-  function trendIcon(val){
-    var v=parseFloat(val);
-    if(v>0) return '<span style="font-weight:700">'+_svgUp+' +'+v.toFixed(4)+'</span>';
-    if(v<0) return '<span style="font-weight:700">'+_svgDown+' '+v.toFixed(4)+'</span>';
-    return '<span>'+_svgRight+' 0</span>';
+  /* ── Formatting helpers ─────────────────────────────────────────────── */
+  function fixed(v, dp){
+    var n = parseFloat(v);
+    if (v === null || v === undefined || v === '' || isNaN(n)) return null;
+    return n.toFixed(dp === undefined ? 2 : dp);
+  }
+  function signed(v, dp){
+    var s = fixed(v, dp);
+    if (s === null) return '\u2014';
+    return (parseFloat(s) > 0 ? '+' : '') + s;
   }
 
-  function plvBadge(plv,labels){
-    var full=labels[plv]||plv||'-';
-    var short=full;
-    if(/exceeding/i.test(full))short='EE';
-    else if(/meeting/i.test(full))short='ME';
-    else if(/approaching/i.test(full))short='AE';
-    else if(/below/i.test(full))short='BE';
-    return '<span title="'+esc(full)+'">'+esc(short)+'</span>';
+  var _svgUp='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-2px"><path d="M12 4L7 9H10V16H17V13H14V9H17L12 4Z" fill="#2E7D32"/></svg>';
+  var _svgDown='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-2px"><path d="M12 20L17 15H14V8H7V11H10V15H7L12 20Z" fill="#ea4335"/></svg>';
+  var _svgRight='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:-2px"><path d="M4 12L9 7V10H16V14H9V17L4 12Z" fill="#94a3b8"/></svg>';
+
+  /* null / undefined / NaN all render as an em dash — a missing baseline must
+     never be drawn as "+0.00", which reads like "no movement". */
+  function trendIcon(val, dp){
+    var v = parseFloat(val);
+    if (val === null || val === undefined || val === '' || isNaN(v)) {
+      return '<span class="ar-trend ar-trend-none" title="No comparable previous exam">&#8212;</span>';
+    }
+    var d = (dp === undefined || dp === null) ? 2 : dp;
+    var txt = (v > 0 ? '+' : '') + v.toFixed(d);
+    if (v > 0) return '<span class="ar-trend ar-trend-up">'+_svgUp+' '+txt+'</span>';
+    if (v < 0) return '<span class="ar-trend ar-trend-down">'+_svgDown+' '+txt+'</span>';
+    return '<span class="ar-trend ar-trend-flat">'+_svgRight+' 0</span>';
+  }
+
+  /* Shows the real level code (AE2, not "AE") with the full wording as the
+     tooltip — collapsing AE1/AE2 to two letters hid which band a row hit. */
+  function plvBadge(plv, labels){
+    var code = plv || '-';
+    if (code === '-' || code === '\u2014') {
+      return '<span class="ar-plv ar-plv-none" title="Not graded">&#8212;</span>';
+    }
+    var full = (labels && labels[code]) || code;
+    var cls = String(code).toLowerCase().replace(/[^a-z0-9]/g, '');
+    return '<span class="ar-plv ar-plv-'+cls+'" title="'+esc(full)+'">'+esc(code)+'</span>';
+  }
+
+  function plvLegend(levels, labels){
+    var h = '<div class="ar-plv-legend">';
+    h += '<span class="ar-plv-legend-title">Performance levels</span>';
+    for (var i = 0; i < levels.length; i++) {
+      h += plvBadge(levels[i], labels);
+    }
+    h += '</div>';
+    return h;
   }
 
   function rankBadge(r){
-    var cls=r<=3?'ar-rank-'+r:'';
-    return cls?'<span class="ar-rank-badge '+cls+'">'+r+'</span>':r;
+    var cls = r <= 3 ? ' ar-rank-'+r : '';
+    return '<span class="ar-rank-badge'+cls+'">'+r+'</span>';
   }
 
   function genderBadge(g){
-    if(g==='Male') return '<span class="ar-gender-badge ar-gender-male">M</span>';
-    if(g==='Female') return '<span class="ar-gender-badge ar-gender-female">F</span>';
+    if (g === 'Male') return '<span class="ar-gender-badge ar-gender-male" title="Male">M</span>';
+    if (g === 'Female') return '<span class="ar-gender-badge ar-gender-female" title="Female">F</span>';
     return '<span style="color:#94a3b8">-</span>';
+  }
+
+  /* Shared builder for the three "Top Students" tables — identical columns,
+     only the rank keys and the cohort total differ. */
+  function topStudentsTable(title, rows, opts){
+    if(!rows||!rows.length) return '';
+    opts=opts||{};
+    var strmKey=opts.strmKey||'strm_rank', strmTotKey=opts.strmTotKey||'strm_total';
+    var ovKey=opts.ovKey||'overall_rank', ovTot=opts.ovTot||0;
+    var rankSuffix=opts.rankSuffix||'';
+    var h='<div class="statistics-table-wrapper cgs" style="margin:0 32px 16px">';
+    h+='<div class="ar-table-title">'+esc(title)+'</div>';
+    h+='<table class="target-data-table"><thead><tr>';
+    h+='<th class="cell-center">Admno</th><th>Name</th><th>Stream</th>';
+    h+='<th class="cell-center">Strm<br>Rank</th><th class="cell-center">Ovrl<br>Rank</th>';
+    h+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
+    h+='<th class="cell-center">Total<br>Marks</th>';
+    h+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
+    h+='<th class="cell-center">Performance<br>Level</th><th class="cell-center">Gender</th>';
+    h+='</tr></thead><tbody>';
+    for(var i=0;i<rows.length;i++){
+      var st=rows[i];
+      h+='<tr>';
+      h+='<td class="cell-center">'+esc(st.admission_no)+'</td>';
+      h+='<td>'+esc(st.name)+'</td>';
+      h+='<td>'+esc(st.stream)+'</td>';
+      h+='<td class="cell-center">'+(st[strmKey]||0)+' / '+(st[strmTotKey]||0)+(rankSuffix?'<br>'+rankSuffix:'')+'</td>';
+      h+='<td class="cell-center">'+rankBadge(st[ovKey]||0)+' / '+ovTot+(rankSuffix?'<br>'+rankSuffix:'')+'</td>';
+      h+='<td class="cell-center">'+(fixed(st.mean_marks,1)||'0.0')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(st.mm_dev,1)+'</td>';
+      h+='<td class="cell-center">'+(st.total_marks||0)+'</td>';
+      h+='<td class="cell-center">'+(fixed(st.mean_points,2)||'0.00')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(st.mp_dev,2)+'</td>';
+      h+='<td class="cell-center">'+plvBadge(st.performance_level,opts.labels)+'</td>';
+      h+='<td class="cell-center">'+genderBadge(st.gender)+'</td>';
+      h+='</tr>';
+    }
+    h+='</tbody></table></div>';
+    return h;
+  }
+
+  function emptyRow(cols, msg){
+    return '<tr><td class="cell-center" colspan="'+cols+'" style="color:#94a3b8;font-style:italic">'+esc(msg||'No recorded results')+'</td></tr>';
   }
 
   function streamLabel(gradeName,stream){return gradeName+' '+stream}
@@ -772,14 +914,22 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
   }
 
   function breakdownTable(rows,totalRow,levels,labels,showTeacher,subjectTeachers){
+    // Form + level columns + Entries + Mean Marks + MM Dev + Mean Points + MP Dev + PLV
+    var cols=levels.length+7;
     var h='<div class="statistics-table-wrapper cgs"><table class="target-data-table"><thead><tr>';
     h+='<th class="col-name">Form</th>';
     for(var i=0;i<levels.length;i++) h+='<th class="cell-center">'+esc(levels[i])+'</th>';
-    h+='<th class="cell-center">X</th><th class="cell-center">Y</th><th class="cell-center">Entries</th>';
+    h+='<th class="cell-center">Entries</th>';
     h+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
     h+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
     h+='<th class="cell-center">Perf<br>Level</th>';
     h+='</tr></thead><tbody>';
+
+    if(!rows||!rows.length){
+      h+=emptyRow(cols);
+      h+='</tbody></table></div>';
+      return h;
+    }
 
     var bestIdx=-1,bestMean=-Infinity;
     for(var r=0;r<rows.length;r++){
@@ -788,16 +938,14 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 
     for(var r=0;r<rows.length;r++){
       var row=rows[r];
-      var rowCls=r===bestIdx?' style="background:#dcfce7;font-weight:700"':'';
+      var rowCls=r===bestIdx?' style="background:#e8f5e9;font-weight:700"':'';
       h+='<tr'+rowCls+'><td class="col-name">'+esc(shortName(row.form))+'</td>';
       for(var i=0;i<levels.length;i++) h+='<td class="cell-center">'+(row[levels[i]]||0)+'</td>';
-      h+='<td class="cell-center">'+(row.X||0)+'</td>';
-      h+='<td class="cell-center">'+(row.Y||0)+'</td>';
       h+='<td class="cell-center">'+(row.entries||0)+'</td>';
-      h+='<td class="cell-center">'+(row.mean_marks||0)+'</td>';
-      h+='<td class="cell-center">'+(row.mm_dev||0)+'</td>';
-      h+='<td class="cell-center">'+(row.mean_points||0)+'</td>';
-      h+='<td class="cell-center">'+(row.mp_dev||0)+'</td>';
+      h+='<td class="cell-center">'+(fixed(row.mean_marks,1)||'0.0')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(row.mm_dev,1)+'</td>';
+      h+='<td class="cell-center">'+(fixed(row.mean_points,2)||'0.00')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(row.mp_dev,2)+'</td>';
       h+='<td class="cell-center">'+plvBadge(row.performance_level,labels)+'</td>';
       h+='</tr>';
     }
@@ -805,13 +953,11 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     if(totalRow){
       h+='<tr class="total-row"><td class="col-name">'+esc(shortName(totalRow.form||'Total'))+'</td>';
       for(var i=0;i<levels.length;i++) h+='<td class="cell-center">'+(totalRow[levels[i]]||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.X||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.Y||0)+'</td>';
       h+='<td class="cell-center">'+(totalRow.entries||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.mean_marks||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.mm_dev||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.mean_points||0)+'</td>';
-      h+='<td class="cell-center">'+(totalRow.mp_dev||0)+'</td>';
+      h+='<td class="cell-center">'+(fixed(totalRow.mean_marks,1)||'0.0')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(totalRow.mm_dev,1)+'</td>';
+      h+='<td class="cell-center">'+(fixed(totalRow.mean_points,2)||'0.00')+'</td>';
+      h+='<td class="cell-center">'+trendIcon(totalRow.mp_dev,2)+'</td>';
       h+='<td class="cell-center">'+plvBadge(totalRow.performance_level,labels)+'</td>';
       h+='</tr>';
     }
@@ -851,27 +997,31 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     html+='<div class="ar-exam-banner" style="background:'+accentColor+'!important">'+esc(d.grade_name)+bannerStream+' &ndash; '+esc(d.exam.name)+' &ndash; ('+esc(d.exam.year)+' '+esc(d.exam.term)+') &ndash; REPORT</div>';
 
     // ── Summary row: means | chart | students ───────────────────────
+    var prevLabel=d.prev_exam_label||'';
+    var vsTxt=prevLabel?('vs '+esc(prevLabel)):'No comparable previous exam';
     html+='<div class="ar-summary-row">';
     // Left: Mean Points + Mean Marks + Performance Level all inline
     html+='<div class="ar-summary-left">';
     html+='<div class="ar-summary-means-row">';
     html+='<div class="ar-summary-mean"><div class="ar-summary-mean-label">Mean Points</div>';
-    html+='<div class="ar-summary-mean-value">'+Number(d.overall_mean_points).toFixed(4)+'</div>';
-    html+='<div class="ar-summary-mean-change '+(d.mp_change>0?'up':d.mp_change<0?'down':'neutral')+'">'+trendIcon(Number(d.mp_change).toFixed(4))+'</div></div>';
+    html+='<div class="ar-summary-mean-value">'+(fixed(d.overall_mean_points,2)||'0.00')+'</div>';
+    html+='<div class="ar-summary-mean-change">'+trendIcon(d.mp_change,2)+'</div></div>';
     html+='<div class="ar-summary-mean"><div class="ar-summary-mean-label">Mean Marks</div>';
-    html+='<div class="ar-summary-mean-value">'+Number(d.overall_mean_marks).toFixed(1)+'%</div>';
-    html+='<div class="ar-summary-mean-change '+(d.mm_change>0?'up':d.mm_change<0?'down':'neutral')+'">'+trendIcon(Number(d.mm_change).toFixed(1))+'</div></div>';
+    html+='<div class="ar-summary-mean-value">'+(fixed(d.overall_mean_marks,1)||'0.0')+'%</div>';
+    html+='<div class="ar-summary-mean-change">'+trendIcon(d.mm_change,1)+'</div></div>';
     html+='<div class="ar-summary-plv"><div class="ar-summary-plv-label">Performance Level</div>';
-    html+='<div class="ar-summary-plv-value">'+plvBadge(d.overall_plv,labels)+'</div></div>';
+    html+='<div class="ar-summary-plv-value">'+plvBadge(d.overall_plv,labels)+'</div>';
+    html+='<div class="ar-summary-plv-sub">'+esc(d.overall_plv_label||'')+'</div></div>';
     html+='</div>';
+    html+='<div class="ar-summary-vs">'+vsTxt+'</div>';
     html+='</div>';
     // Center: chart
     html+='<div class="ar-summary-chart"><canvas id="arSummaryChart"></canvas></div>';
-    // Right: Students who sat
+    // Right: Students who sat (of the roll, with the absent count spelled out)
     html+='<div class="ar-summary-right">';
     html+='<div class="ar-summary-students-label">Students who sat</div>';
-    html+='<div class="ar-summary-students-value">'+d.students_who_sat+'</div>';
-    html+='<div class="ar-summary-students-sub">for the exam</div>';
+    html+='<div class="ar-summary-students-value">'+(d.students_who_sat||0)+'<span class="ar-summary-students-of"> of '+(d.total_students||0)+'</span></div>';
+    html+='<div class="ar-summary-students-sub">on the roll &middot; '+(d.students_absent||0)+' absent</div>';
     html+='</div>';
     html+='</div>';
 
@@ -880,25 +1030,21 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     html+='<div class="subject-statistics-title-bar">SUBJECT STATISTICS</div>';
     html+='<table class="target-data-table"><thead><tr>';
     html+='<th class="col-name">Name</th>';
+    html+='<th class="cell-center">Mean<br>Marks</th>';
     html+='<th class="col-points">Points</th>';
     html+='<th class="col-change">Change</th>';
-    html+='<th class="col-trend cell-center">Trend</th>';
     html+='<th class="col-performance">Performance level</th>';
     html+='</tr></thead><tbody>';
+    if(!d.subject_rows||!d.subject_rows.length){
+      html+=emptyRow(5,'No subjects recorded for this exam');
+    }
     for(var i=0;i<d.subject_rows.length;i++){
       var sr=d.subject_rows[i];
-      var chg=sr.change||0;
-      var chgVal=(chg>0?'+':'')+chg.toFixed(4);
-      var svgUp='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 4L7 9H10V16H17V13H14V9H17L12 4Z" fill="#2CA02C"/></svg>';
-      var svgDown='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 20L17 15H14V8H7V11H10V15H7L12 20Z" fill="#FF9800"/></svg>';
-      var svgRight='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 12L9 7V10H16V14H9V17L4 12Z" fill="#94a3b8"/></svg>';
-      var trendArrow=chg>0?svgUp:(chg<0?svgDown:svgRight);
-      var trendCls=chg>0?'trend-positive':(chg<0?'trend-negative':'trend-zero');
       html+='<tr>';
       html+='<td class="col-name">'+esc(sr.name)+'</td>';
-      html+='<td class="col-points">'+sr.points+'</td>';
-      html+='<td class="col-change">'+chgVal+'</td>';
-      html+='<td class="col-trend cell-center '+trendCls+'">'+trendArrow+'</td>';
+      html+='<td class="cell-center">'+(fixed(sr.mean_marks,1)||'0.0')+'</td>';
+      html+='<td class="col-points">'+(fixed(sr.points,2)||'0.00')+'</td>';
+      html+='<td class="col-change">'+trendIcon(sr.change,2)+'</td>';
       html+='<td class="col-performance">'+plvBadge(sr.performance_level,labels)+'</td>';
       html+='</tr>';
     }
@@ -907,39 +1053,41 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     // ── Class Grade Summary ─────────────────────────────────────────
     html+='<div class="statistics-table-wrapper cgs">';
     html+='<div class="subject-statistics-title-bar">CLASS GRADE SUMMARY</div>';
+    html+=plvLegend(d.breakdown_levels,labels);
     html+='<table class="target-data-table"><thead><tr>';
     html+='<th class="col-name">Subject</th>';
     for(var li=0;li<d.breakdown_levels.length;li++) html+='<th class="cell-center">'+esc(d.breakdown_levels[li])+'</th>';
-    html+='<th class="cell-center">X</th><th class="cell-center">Y</th><th class="cell-center">Entries</th>';
+    html+='<th class="cell-center">Entries</th>';
     html+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
     html+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
     html+='<th class="cell-center">Perf<br>Level</th>';
     html+='</tr></thead><tbody>';
     // Total row first
     var tr=d.total_row||{};
-    html+='<tr style="font-weight:700">';
+    html+='<tr style="font-weight:700;background:#e8f5e9">';
     html+='<td class="col-name">'+esc(tr.form||d.grade_name)+'</td>';
     for(var li=0;li<d.breakdown_levels.length;li++) html+='<td class="cell-center">'+(tr[d.breakdown_levels[li]]||0)+'</td>';
-    html+='<td class="cell-center">'+(tr.X||0)+'</td><td class="cell-center">'+(tr.Y||0)+'</td>';
     html+='<td class="cell-center">'+(tr.entries||0)+'</td>';
-    html+='<td class="cell-center">'+(tr.mean_marks||0)+'</td>';
-    html+='<td class="col-trend">'+trendIcon(tr.mm_dev||0)+'</td>';
-    html+='<td class="cell-center">'+(tr.mean_points||0)+'</td>';
-    html+='<td class="col-trend">'+trendIcon(tr.mp_dev||0)+'</td>';
+    html+='<td class="cell-center">'+(fixed(tr.mean_marks,1)||'0.0')+'</td>';
+    html+='<td class="cell-center">'+trendIcon(tr.mm_dev,1)+'</td>';
+    html+='<td class="cell-center">'+(fixed(tr.mean_points,2)||'0.00')+'</td>';
+    html+='<td class="cell-center">'+trendIcon(tr.mp_dev,2)+'</td>';
     html+='<td class="cell-center">'+plvBadge(tr.performance_level,labels)+'</td>';
     html+='</tr>';
     // Per-subject rows
+    if(!d.class_grade_summary_rows||!d.class_grade_summary_rows.length){
+      html+=emptyRow(d.breakdown_levels.length+7,'No subject results recorded');
+    }
     for(var ri=0;ri<d.class_grade_summary_rows.length;ri++){
       var sr=d.class_grade_summary_rows[ri];
       html+='<tr>';
       html+='<td class="col-name">'+esc(shortName(sr.name))+'</td>';
       for(var li=0;li<d.breakdown_levels.length;li++) html+='<td class="cell-center">'+(sr[d.breakdown_levels[li]]||0)+'</td>';
-      html+='<td class="cell-center">'+(sr.X||0)+'</td><td class="cell-center">'+(sr.Y||0)+'</td>';
       html+='<td class="cell-center">'+(sr.entries||0)+'</td>';
-      html+='<td class="cell-center">'+(sr.mean_marks||0)+'</td>';
-      html+='<td class="col-trend">'+trendIcon(sr.mm_dev||0)+'</td>';
-      html+='<td class="cell-center">'+(sr.mean_points||0)+'</td>';
-      html+='<td class="col-trend">'+trendIcon(sr.mp_dev||0)+'</td>';
+      html+='<td class="cell-center">'+(fixed(sr.mean_marks,1)||'0.0')+'</td>';
+      html+='<td class="cell-center">'+trendIcon(sr.mm_dev,1)+'</td>';
+      html+='<td class="cell-center">'+(fixed(sr.mean_points,2)||'0.00')+'</td>';
+      html+='<td class="cell-center">'+trendIcon(sr.mp_dev,2)+'</td>';
       html+='<td class="cell-center">'+plvBadge(sr.performance_level,labels)+'</td>';
       html+='</tr>';
     }
@@ -963,10 +1111,11 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     if(d.gender_perf_rows && d.gender_perf_rows.length){
       html+='<div class="statistics-table-wrapper" style="margin:0 32px 16px"><div class="subject-statistics-title-bar">Gender Performance Analysis</div></div>';
       var gpRows=d.gender_perf_rows;
+      var gcols=levels.length+7;
       var h2='<div class="statistics-table-wrapper cgs"><table class="target-data-table"><thead><tr>';
       h2+='<th class="col-name">Gender</th>';
       for(var i=0;i<levels.length;i++) h2+='<th class="cell-center">'+esc(levels[i])+'</th>';
-      h2+='<th class="cell-center">X</th><th class="cell-center">Y</th><th class="cell-center">Entries</th>';
+      h2+='<th class="cell-center">Entries</th>';
       h2+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
       h2+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
       h2+='<th class="cell-center">Performance<br>Level</th>';
@@ -975,13 +1124,11 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
         var gr=gpRows[gi];
         h2+='<tr><td class="col-name">'+esc(gr.gender)+'</td>';
         for(var i=0;i<levels.length;i++) h2+='<td class="cell-center">'+(gr[levels[i]]||0)+'</td>';
-        h2+='<td class="cell-center">'+(gr.X||0)+'</td>';
-        h2+='<td class="cell-center">'+(gr.Y||0)+'</td>';
         h2+='<td class="cell-center">'+(gr.entries||0)+'</td>';
-        h2+='<td class="cell-center">'+(gr.mean_marks||0)+'</td>';
-        h2+='<td class="col-trend">'+trendIcon(gr.mm_dev||0)+'</td>';
-        h2+='<td class="cell-center">'+(gr.mean_points||0)+'</td>';
-        h2+='<td class="col-trend">'+trendIcon(gr.mp_dev||0)+'</td>';
+        h2+='<td class="cell-center">'+(fixed(gr.mean_marks,1)||'0.0')+'</td>';
+        h2+='<td class="cell-center">'+trendIcon(gr.mm_dev,1)+'</td>';
+        h2+='<td class="cell-center">'+(fixed(gr.mean_points,2)||'0.00')+'</td>';
+        h2+='<td class="cell-center">'+trendIcon(gr.mp_dev,2)+'</td>';
         h2+='<td class="cell-center">'+plvBadge(gr.performance_level,labels)+'</td>';
         h2+='</tr>';
       }
@@ -991,107 +1138,25 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
 
     // Top Students – Overall
     if(d.top_students&&d.top_students.length){
-      var tov=d.total_overall||0;
-      html+='<div class="statistics-table-wrapper cgs" style="margin:0 32px 16px">';
-      html+='<div style="font-weight:800;font-size:14px;color:#111827;padding:10px 16px 0">Top Students – Overall</div>';
-      html+='<table class="target-data-table"><thead><tr>';
-      html+='<th class="cell-center">Admno</th><th>Name</th><th>Stream</th>';
-      html+='<th class="cell-center">Strm<br>Rank</th><th class="cell-center">Ovrl<br>Rank</th>';
-      html+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
-      html+='<th class="cell-center">Total<br>Marks</th>';
-      html+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
-      html+='<th class="cell-center">Performance<br>Level</th><th class="cell-center">Gender</th>';
-      html+='</tr></thead><tbody>';
-      for(var i=0;i<d.top_students.length;i++){
-        var st=d.top_students[i];
-        var mmDev=(st.mm_dev!=null)?st.mm_dev:0;
-        var mpDev=(st.mp_dev!=null)?st.mp_dev:0;
-        html+='<tr>';
-        html+='<td class="cell-center">'+esc(st.admission_no)+'</td>';
-        html+='<td>'+esc(st.name)+'</td>';
-        html+='<td>'+esc(st.stream)+'</td>';
-        html+='<td class="cell-center">'+(st.strm_rank||0)+' / '+(st.strm_total||0)+'</td>';
-        html+='<td class="cell-center">'+(st.overall_rank||0)+' / '+tov+'</td>';
-        html+='<td class="cell-center">'+st.mean_marks+'</td>';
-        html+='<td class="cell-center">'+mmDev+'</td>';
-        html+='<td class="cell-center">'+st.total_marks+'</td>';
-        html+='<td class="cell-center">'+st.mean_points+'</td>';
-        html+='<td class="cell-center">'+mpDev+'</td>';
-        html+='<td class="cell-center">'+plvBadge(st.performance_level,labels)+'</td>';
-        html+='<td class="cell-center">'+esc(st.gender)+'</td>';
-        html+='</tr>';
-      }
-      html+='</tbody></table></div>';
+      html+=topStudentsTable('Top Students – Overall',d.top_students,{
+        labels:labels, ovTot:d.total_overall||0
+      });
     }
 
     // Top Boys – Overall
     if(d.top_boys&&d.top_boys.length){
-      var tbg=d.total_boys_in_grade||0;
-      html+='<div class="statistics-table-wrapper cgs" style="margin:0 32px 16px">';
-      html+='<div style="font-weight:800;font-size:14px;color:#111827;padding:10px 16px 0">Top Boys – Overall</div>';
-      html+='<table class="target-data-table"><thead><tr>';
-      html+='<th class="cell-center">Admno</th><th>Name</th><th>Stream</th>';
-      html+='<th class="cell-center">Strm<br>Rank</th><th class="cell-center">Ovrl<br>Rank</th>';
-      html+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
-      html+='<th class="cell-center">Total<br>Marks</th>';
-      html+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
-      html+='<th class="cell-center">Performance<br>Level</th><th class="cell-center">Gender</th>';
-      html+='</tr></thead><tbody>';
-      for(var i=0;i<d.top_boys.length;i++){
-        var st=d.top_boys[i];
-        var mmDev=(st.mm_dev!=null)?st.mm_dev:0;
-        var mpDev=(st.mp_dev!=null)?st.mp_dev:0;
-        html+='<tr>';
-        html+='<td class="cell-center">'+esc(st.admission_no)+'</td>';
-        html+='<td>'+esc(st.name)+'</td>';
-        html+='<td>'+esc(st.stream)+'</td>';
-        html+='<td class="cell-center">'+(st.boys_strm_rank||0)+' / '+(st.boys_strm_total||0)+'<br>boys</td>';
-        html+='<td class="cell-center">'+(st.overall_boys_rank||0)+' / '+tbg+'<br>boys</td>';
-        html+='<td class="cell-center">'+st.mean_marks+'</td>';
-        html+='<td class="cell-center">'+mmDev+'</td>';
-        html+='<td class="cell-center">'+st.total_marks+'</td>';
-        html+='<td class="cell-center">'+st.mean_points+'</td>';
-        html+='<td class="cell-center">'+mpDev+'</td>';
-        html+='<td class="cell-center">'+plvBadge(st.performance_level,labels)+'</td>';
-        html+='<td class="cell-center">'+esc(st.gender)+'</td>';
-        html+='</tr>';
-      }
-      html+='</tbody></table></div>';
+      html+=topStudentsTable('Top Boys – Overall',d.top_boys,{
+        labels:labels, strmKey:'boys_strm_rank', strmTotKey:'boys_strm_total',
+        ovKey:'overall_boys_rank', ovTot:d.total_boys_in_grade||0, rankSuffix:'boys'
+      });
     }
 
     // Top Girls – Overall
     if(d.top_girls&&d.top_girls.length){
-      var tgg=d.total_girls_count||d.total_girls||0;
-      html+='<div class="statistics-table-wrapper cgs" style="margin:0 32px 16px">';
-      html+='<div style="font-weight:800;font-size:14px;color:#111827;padding:10px 16px 0">Top Girls – Overall</div>';
-      html+='<table class="target-data-table"><thead><tr>';
-      html+='<th class="cell-center">Admno</th><th>Name</th><th>Stream</th>';
-      html+='<th class="cell-center">Strm<br>Rank</th><th class="cell-center">Ovrl<br>Rank</th>';
-      html+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
-      html+='<th class="cell-center">Total<br>Marks</th>';
-      html+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
-      html+='<th class="cell-center">Performance<br>Level</th><th class="cell-center">Gender</th>';
-      html+='</tr></thead><tbody>';
-      for(var i=0;i<d.top_girls.length;i++){
-        var st=d.top_girls[i];
-        var mmDev=(st.mm_dev!=null)?st.mm_dev:0;
-        var mpDev=(st.mp_dev!=null)?st.mp_dev:0;
-        html+='<tr>';
-        html+='<td class="cell-center">'+esc(st.admission_no)+'</td>';
-        html+='<td>'+esc(st.name)+'</td>';
-        html+='<td>'+esc(st.stream)+'</td>';
-        html+='<td class="cell-center">'+(st.girls_strm_rank||0)+' / '+(st.girls_strm_total||0)+'<br>girls</td>';
-        html+='<td class="cell-center">'+(st.overall_girls_rank||0)+' / '+tgg+'<br>girls</td>';
-        html+='<td class="cell-center">'+st.mean_marks+'</td>';
-        html+='<td class="cell-center">'+mmDev+'</td>';
-        html+='<td class="cell-center">'+st.total_marks+'</td>';
-        html+='<td class="cell-center">'+st.mean_points+'</td>';
-        html+='<td class="cell-center">'+mpDev+'</td>';
-        html+='<td class="cell-center">'+plvBadge(st.performance_level,labels)+'</td>';
-        html+='<td class="cell-center">'+esc(st.gender)+'</td>';
-        html+='</tr>';
-      }
-      html+='</tbody></table></div>';
+      html+=topStudentsTable('Top Girls – Overall',d.top_girls,{
+        labels:labels, strmKey:'girls_strm_rank', strmTotKey:'girls_strm_total',
+        ovKey:'overall_girls_rank', ovTot:d.total_girls_count||d.total_girls||0, rankSuffix:'girls'
+      });
     }
 
     html+='</div>'; // close ar-subject-section (OVERALL)
@@ -1113,10 +1178,11 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
       var sgr=bd.gender_rows||[];
       if(sgr.length){
         html+='<div style="margin:0 32px 16px"><div class="subject-statistics-title-bar">Gender Performance Analysis</div></div>';
+        var gcols=levels.length+7;
         var h3='<div class="statistics-table-wrapper cgs"><table class="target-data-table"><thead><tr>';
         h3+='<th class="col-name">Gender</th>';
         for(var li=0;li<levels.length;li++) h3+='<th class="cell-center">'+esc(levels[li])+'</th>';
-        h3+='<th class="cell-center">X</th><th class="cell-center">Y</th><th class="cell-center">Entries</th>';
+        h3+='<th class="cell-center">Entries</th>';
         h3+='<th class="cell-center">Mean<br>Marks</th><th class="cell-center">MM<br>Dev</th>';
         h3+='<th class="cell-center">Mean<br>Points</th><th class="cell-center">MP<br>Dev</th>';
         h3+='<th class="cell-center">Performance<br>Level</th>';
@@ -1125,13 +1191,11 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
           var gr=sgr[gi];
           h3+='<tr><td class="col-name">'+esc(gr.gender)+'</td>';
           for(var li=0;li<levels.length;li++) h3+='<td class="cell-center">'+(gr[levels[li]]||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.X||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.Y||0)+'</td>';
           h3+='<td class="cell-center">'+(gr.entries||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.mean_marks||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.mm_dev||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.mean_points||0)+'</td>';
-          h3+='<td class="cell-center">'+(gr.mp_dev||0)+'</td>';
+          h3+='<td class="cell-center">'+(fixed(gr.mean_marks,1)||'0.0')+'</td>';
+          h3+='<td class="cell-center">'+trendIcon(gr.mm_dev,1)+'</td>';
+          h3+='<td class="cell-center">'+(fixed(gr.mean_points,2)||'0.00')+'</td>';
+          h3+='<td class="cell-center">'+trendIcon(gr.mp_dev,2)+'</td>';
           h3+='<td class="cell-center">'+plvBadge(gr.performance_level,labels)+'</td>';
           h3+='</tr>';
         }
@@ -1144,7 +1208,7 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     // ── Performance Over Time ───────────────────────────────────────
     if(d.pot_labels&&d.pot_labels.length){
       html+='<div class="ar-pot-card">';
-      html+='<div class="ar-pot-title-bar"><span class="ar-pot-title-icon">&#128200;</span>Performance Over Time</div>';
+      html+='<div class="ar-pot-title-bar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 17L9 11L13 15L21 7" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7H21V13" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Performance Over Time</div>';
       html+='<div class="ar-pot-body"><canvas id="arPOTChart"></canvas></div>';
       html+='</div>';
     }
@@ -1158,269 +1222,321 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     try{injectChartPayloads(d,reportDiv)}catch(e){}
   }
 
-  function renderCharts(d){
-    var labels=d.plv_labels||{};
-    var gradeName=d.grade_name;
-    var accentColor=getAccentColor(d.grade_name);
+  /* ── Charts ───────────────────────────────────────────────────────────
+     buildChartPayload(d)  → plain, JSON-safe blob for the four canvases.
+     paintCharts(p)        → fully self-contained (reads only `p`), so the
+                             print popup can re-run it from source after the
+                             report DOM has been cloned.
+     renderCharts(d)       → paintCharts(buildChartPayload(d)).            */
+  function buildChartPayload(d){
+    d = d || {};
+    var gradeName = d.grade_name || '';
+    var accentColor = getAccentColor(gradeName);
+    var potColors = ['#0d9488','#2563eb','#e11d48','#d97706','#7c3aed','#0891b2','#c026d3'];
+    var streams = (d.streams && d.streams.length) ? d.streams : [];
+    var streamStats = d.stream_stats || {};
 
-    // Summary chart: Performance of streams (matching target exactly)
-    var scCtx=document.getElementById('arSummaryChart');
-    if(scCtx){
-      var scStreams=d.streams_all&&d.streams_all.length?d.streams_all:d.streams;
-      var scLabels=scStreams.map(function(s){return gradeName+' '+s});
-      var scData=scStreams.map(function(s){return d.stream_stats[s]?d.stream_stats[s].mean_marks:0});
-      var scGrad=scCtx.getContext('2d').createLinearGradient(0,0,0,150);
-      scGrad.addColorStop(0,accentColor+'40');
-      scGrad.addColorStop(0.6,accentColor+'15');
-      scGrad.addColorStop(1,accentColor+'03');
-      new Chart(scCtx.getContext('2d'),{
-        type:'line',
-        data:{labels:scLabels,datasets:[{
-          label:'Performance of '+gradeName+' streams',
-          data:scData,
-          borderColor:accentColor,
-          backgroundColor:scGrad,
-          fill:true,
-          tension:0.4,
-          pointBackgroundColor:'#ffffff',
-          pointBorderColor:accentColor,
-          pointBorderWidth:3,
-          pointRadius:8,
-          pointHoverRadius:11,
-          pointHoverBorderWidth:4,
-          borderWidth:4
+    // Summary — mean marks per stream, drawn as 0-100 horizontal bars.
+    var summary = {labels:[], data:[], colors:[]};
+    streams.forEach(function(s, i){
+      summary.labels.push(gradeName + ' ' + s);
+      var st = streamStats[s];
+      summary.data.push(st && typeof st.mean_marks === 'number' ? st.mean_marks : 0);
+      summary.colors.push(potColors[i % potColors.length]);
+    });
+
+    // Subject means — one colour, sorted by mean marks (never by points,
+    // so the bars always match the Mean Marks column in SUBJECT STATISTICS).
+    var srows = (d.subject_rows || []).slice().sort(function(a, b){
+      return (b.mean_marks || 0) - (a.mean_marks || 0);
+    });
+    var subjectMeans = {labels:[], data:[]};
+    srows.forEach(function(r){
+      subjectMeans.labels.push(r.code || r.name || '');
+      subjectMeans.data.push(typeof r.mean_marks === 'number' ? r.mean_marks : 0);
+    });
+
+    // Overall PLV distribution — fixed palette per level code (the primary
+    // section uses bare EE/ME/AE/BE, the JSS section EE1…BE2).
+    var tr = d.total_row || {};
+    var lvls = d.breakdown_levels || [];
+    var plvColors = {
+      EE1:'#2E7D32', EE2:'#2E7D32', ME1:'#2563eb', ME2:'#2563eb',
+      AE1:'#d97706', AE2:'#d97706', BE1:'#ea4335', BE2:'#ea4335',
+      EE:'#2E7D32', ME:'#2563eb', AE:'#d97706', BE:'#ea4335'
+    };
+    var overallPlv = {labels:[], data:[], colors:[]};
+    lvls.forEach(function(lv){
+      overallPlv.labels.push(lv);
+      overallPlv.data.push(tr[lv] || 0);
+      overallPlv.colors.push(plvColors[lv] || '#64748b');
+    });
+
+    // Performance over time — the server already ordered it chronologically
+    // and emits null for exams a stream did not sit.
+    var pot = {labels:(d.pot_labels || []).slice(), tickLines:[], datasets:[]};
+    pot.labels.forEach(function(lab){
+      var parts = String(lab).split(',').map(function(x){ return x.trim(); });
+      // "Grade 7 Term 3, Opener Exam, 2026" → ["Opener Exam", "Term 3 2026"]
+      var examPart = parts.length >= 2 ? parts[1] : (parts[0] || '');
+      var termPart = '';
+      if (parts.length >= 3) {
+        var t = (parts[0] || '').replace(gradeName, '').trim();
+        termPart = (t ? t + ' ' : '') + parts[2];
+      }
+      pot.tickLines.push(termPart ? [examPart, termPart] : [examPart]);
+    });
+    if (streams.length > 1 && d.pot_overall_data) {
+      pot.datasets.push({
+        label:gradeName, data:d.pot_overall_data.slice(),
+        color:'#0f172a', width:3, fill:false, fillColor:'#0f172a'
+      });
+    }
+    streams.forEach(function(s, i){
+      var arr = (d.pot_streams_data && d.pot_streams_data[s]) || [];
+      var c = potColors[i % potColors.length];
+      pot.datasets.push({
+        label:gradeName + ' ' + s, data:arr.slice(),
+        color:c, width:2.5, fill:true, fillColor:c + '1f'
+      });
+    });
+
+    return {
+      gradeName:gradeName, accentColor:accentColor,
+      summary:summary, subjectMeans:subjectMeans,
+      overallPlv:overallPlv, pot:pot
+    };
+  }
+
+  function paintCharts(p){
+    if (typeof Chart === 'undefined' || !p) return;
+
+    /* Value-label plugin: writes each bar's number at its tip. Registered
+       once per window; individual charts opt in through
+       options.plugins.arValueLabels (unknown option keys are harmless). */
+    if (!Chart.__arValueLabels) {
+      Chart.register({
+        id:'arValueLabels',
+        afterDatasetsDraw:function(chart, args, opts){
+          if (!opts || !opts.enabled) return;
+          var ctx = chart.ctx;
+          ctx.save();
+          ctx.font = opts.font || '700 11px "Times New Roman", Times, serif';
+          ctx.fillStyle = opts.color || '#374151';
+          for (var di = 0; di < chart.data.datasets.length; di++) {
+            if (typeof chart.isDatasetVisible === 'function' && !chart.isDatasetVisible(di)) continue;
+            var meta = chart.getDatasetMeta(di);
+            if (!meta || meta.hidden || !meta.data) continue;
+            for (var i = 0; i < meta.data.length; i++) {
+              var v = chart.data.datasets[di].data[i];
+              if (v === null || v === undefined || v === '' || isNaN(v)) continue;
+              var el = meta.data[i];
+              if (!el) continue;
+              var txt = (opts.dp === undefined || opts.dp === null) ? String(v) : Number(v).toFixed(opts.dp);
+              if (opts.suffix) txt += opts.suffix;
+              if (opts.mode === 'h') {
+                ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+                ctx.fillText(txt, el.x + 6, el.y);
+              } else {
+                ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                ctx.fillText(txt, el.x, el.y - 5);
+              }
+            }
+          }
+          ctx.restore();
+        }
+      });
+      Chart.__arValueLabels = true;
+    }
+
+    /* ── 1. Summary: stream mean marks (horizontal, 0-100) ─────────── */
+    var sc = document.getElementById('arSummaryChart');
+    if (sc && p.summary && p.summary.labels.length) {
+      new Chart(sc.getContext('2d'), {
+        type:'bar',
+        data:{labels:p.summary.labels, datasets:[{
+          label:'Mean marks', data:p.summary.data,
+          backgroundColor:p.summary.colors, hoverBackgroundColor:p.summary.colors,
+          borderRadius:6, borderSkipped:false, barPercentage:0.7, categoryPercentage:0.8
         }]},
         options:{
-          responsive:true,
-          maintainAspectRatio:false,
-          layout:{padding:{top:14,bottom:6,left:6,right:6}},
+          indexAxis:'y',
+          responsive:true, maintainAspectRatio:false,
+          layout:{padding:{top:4, right:48, bottom:2, left:2}},
           plugins:{
-            legend:{
-              display:true,
-              position:'top',
-              align:'center',
-              labels:{
-                usePointStyle:true,
-                pointStyle:'circle',
-                boxWidth:8,
-                boxHeight:8,
-                padding:18,
-                font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},
-                color:'#374151',
-                generateLabels:function(chart){
-                  return[{text:'Performance of '+gradeName+' streams',fillStyle:accentColor,strokeStyle:accentColor,lineWidth:0,pointStyle:'circle',hidden:false,datasetIndex:0,index:0}];
-                }
-              }
-            },
-            tooltip:{
-              enabled:true,
-              backgroundColor:'rgba(15,23,42,0.92)',
-              titleColor:'#f8fafc',
-              bodyColor:'#e2e8f0',
+            legend:{display:false},
+            arValueLabels:{enabled:true, mode:'h', dp:1, suffix:'%', color:'#374151',
+              font:'700 11px "Times New Roman", Times, serif'},
+            tooltip:{enabled:true, backgroundColor:'rgba(15,23,42,0.92)', titleColor:'#f8fafc',
+              bodyColor:'#e2e8f0', titleFont:{size:12,weight:'700',family:'Times New Roman, Times, serif'},
+              bodyFont:{size:11,weight:'500',family:'Times New Roman, Times, serif'},
+              borderColor:p.accentColor || '#475569', borderWidth:1, padding:10, cornerRadius:6,
+              displayColors:false,
+              callbacks:{label:function(c){ return ' Mean marks: ' + Number(c.parsed.x).toFixed(1) + '%'; }}}
+          },
+          scales:{
+            x:{beginAtZero:true, max:100, grid:{color:'#f1f5f9', drawTicks:false},
+              border:{display:false},
+              ticks:{color:'#94a3b8', font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},
+                callback:function(v){ return v + '%'; }}},
+            y:{grid:{display:false}, border:{display:false},
+              ticks:{color:'#374151', font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},
+                padding:4}}
+          }
+        }
+      });
+    }
+
+    /* ── 2. Class subject means (single colour + value labels) ─────── */
+    var sm = document.getElementById('arSubjectMeansChart');
+    if (sm && p.subjectMeans && p.subjectMeans.labels.length) {
+      new Chart(sm.getContext('2d'), {
+        type:'bar',
+        data:{labels:p.subjectMeans.labels, datasets:[{
+          label:'Mean marks', data:p.subjectMeans.data,
+          backgroundColor:'#2E7D32', hoverBackgroundColor:'#1b5e20',
+          borderRadius:5, borderSkipped:false, barPercentage:0.62, categoryPercentage:0.86
+        }]},
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          layout:{padding:{top:12, right:6, bottom:2, left:2}},
+          plugins:{
+            legend:{display:false},
+            arValueLabels:{enabled:true, mode:'v', dp:1, color:'#1b5e20',
+              font:'700 10px "Times New Roman", Times, serif'},
+            tooltip:{enabled:true, backgroundColor:'rgba(15,23,42,0.92)', titleColor:'#f8fafc',
+              bodyColor:'#e2e8f0', titleFont:{size:12,weight:'700',family:'Times New Roman, Times, serif'},
+              bodyFont:{size:11,weight:'500',family:'Times New Roman, Times, serif'},
+              borderColor:p.accentColor || '#475569', borderWidth:1, padding:10, cornerRadius:6,
+              displayColors:false,
+              callbacks:{label:function(c){ return ' Mean marks: ' + Number(c.parsed.y).toFixed(1) + '%'; }}}
+          },
+          scales:{
+            x:{grid:{display:false}, border:{color:'#e2e8f0', width:1},
+              ticks:{color:'#475569', font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},
+                maxRotation:0, minRotation:0, autoSkip:false, padding:2}},
+            y:{beginAtZero:true, grace:'8%', grid:{color:'#f1f5f9', drawTicks:false},
+              border:{display:false},
+              ticks:{color:'#94a3b8', font:{size:10,weight:'500',family:'Times New Roman, Times, serif'},
+                callback:function(v){ return v + '%'; }},
+              title:{display:true, text:'Mean marks', font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},
+                color:'#475569'}}
+          }
+        }
+      });
+    }
+
+    /* ── 3. Overall class statistics (PLV distribution) ────────────── */
+    var oc = document.getElementById('arOverallChart');
+    if (oc && p.overallPlv && p.overallPlv.labels.length) {
+      new Chart(oc.getContext('2d'), {
+        type:'bar',
+        data:{labels:p.overallPlv.labels, datasets:[{
+          label:'Students', data:p.overallPlv.data,
+          backgroundColor:p.overallPlv.colors, hoverBackgroundColor:p.overallPlv.colors,
+          borderRadius:5, borderSkipped:false, barPercentage:0.66, categoryPercentage:0.82
+        }]},
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          layout:{padding:{top:12, right:6, bottom:2, left:2}},
+          plugins:{
+            legend:{display:false},
+            arValueLabels:{enabled:true, mode:'v', dp:0, color:'#374151',
+              font:'700 11px "Times New Roman", Times, serif'},
+            tooltip:{enabled:true, backgroundColor:'rgba(15,23,42,0.92)', titleColor:'#f8fafc',
+              bodyColor:'#e2e8f0', titleFont:{size:12,weight:'700',family:'Times New Roman, Times, serif'},
+              bodyFont:{size:11,weight:'500',family:'Times New Roman, Times, serif'},
+              borderColor:p.accentColor || '#475569', borderWidth:1, padding:10, cornerRadius:6,
+              displayColors:false,
+              callbacks:{label:function(c){ return ' ' + c.parsed.y + ' student' + (c.parsed.y === 1 ? '' : 's'); }}}
+          },
+          scales:{
+            x:{grid:{display:false}, border:{color:'#e2e8f0', width:1},
+              ticks:{color:'#475569', font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},
+                maxRotation:0, minRotation:0, autoSkip:false, padding:2}},
+            y:{beginAtZero:true, grace:'10%', grid:{color:'#f1f5f9', drawTicks:false},
+              border:{display:false}, precision:0,
+              ticks:{color:'#94a3b8', font:{size:10,weight:'500',family:'Times New Roman, Times, serif'}},
+              title:{display:true, text:'Number of students', font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},
+                color:'#475569'}}
+          }
+        }
+      });
+    }
+
+    /* ── 4. Performance over time ──────────────────────────────────── */
+    var potEl = document.getElementById('arPOTChart');
+    if (potEl && p.pot && p.pot.labels.length && p.pot.datasets.length) {
+      var isMobile = window.innerWidth <= 1023;
+      var potDatasets = p.pot.datasets.map(function(ds){
+        return {
+          label:ds.label, data:ds.data,
+          borderColor:ds.color, backgroundColor:ds.fill ? ds.fillColor : ds.color,
+          borderWidth:ds.width, tension:0.35,
+          pointRadius:4, pointHoverRadius:7, pointHitRadius:14,
+          pointBackgroundColor:'#ffffff', pointBorderColor:ds.color, pointBorderWidth:2,
+          fill:!!ds.fill, spanGaps:false
+        };
+      });
+      new Chart(potEl.getContext('2d'), {
+        type:'line',
+        data:{labels:p.pot.labels, datasets:potDatasets},
+        options:{
+          responsive:true, maintainAspectRatio:false,
+          layout:{padding:{left:isMobile ? 4 : 10, right:isMobile ? 4 : 10,
+            bottom:isMobile ? 8 : 14, top:8}},
+          plugins:{
+            legend:{position:isMobile ? 'bottom' : 'right',
+              labels:{usePointStyle:true, pointStyle:'circle',
+                boxWidth:isMobile ? 8 : 10, boxHeight:isMobile ? 8 : 10,
+                padding:isMobile ? 10 : 16,
+                font:{size:isMobile ? 10 : 11, weight:'700', family:'Times New Roman, Times, serif'},
+                color:'#1e293b'}},
+            tooltip:{mode:'index', intersect:false, backgroundColor:'rgba(15,23,42,0.94)',
+              titleColor:'#f8fafc', bodyColor:'#e2e8f0',
               titleFont:{size:12,weight:'700',family:'Times New Roman, Times, serif'},
               bodyFont:{size:11,weight:'500',family:'Times New Roman, Times, serif'},
-              borderColor:accentColor,
-              borderWidth:1,
-              padding:10,
-              cornerRadius:6,
-              displayColors:true,
-              usePointStyle:true,
-              boxWidth:6,
-              boxHeight:6,
-              boxPadding:4,
+              borderColor:'#475569', borderWidth:1, padding:12, cornerRadius:8,
+              displayColors:true, boxWidth:8, boxHeight:8, boxPadding:4,
               callbacks:{
-                title:function(items){return items[0].label},
-                label:function(ctx){
-                  return ' Stream Mean: '+ctx.parsed.y.toFixed(1)+'%';
-                }
-              }
+                label:function(c){
+                  var v = c.parsed.y;
+                  return ' ' + c.dataset.label + ': ' + (v === null || v === undefined ? '\u2014' : Number(v).toFixed(2));
+                }}
             }
           },
           scales:{
-            x:{
-              offset:true,
-              grid:{display:false},
-              border:{color:'#e2e8f0',width:1},
-              ticks:{
-                color:'#64748b',
-                font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},
-                maxRotation:40,
-                minRotation:40,
-                padding:6
-              }
-            },
-            y:{
-              beginAtZero:false,
-              grace:'15%',
-              grid:{color:'#f1f5f9',drawTicks:false,lineWidth:0.8},
+            x:{offset:true,
+              ticks:{color:'#475569', font:{size:isMobile ? 9 : 11, weight:'600', family:'Times New Roman, Times, serif'},
+                maxRotation:isMobile ? 40 : 0, minRotation:0, autoSkip:!isMobile, padding:4,
+                callback:function(value, index){
+                  var lines = (p.pot.tickLines && p.pot.tickLines[index]);
+                  if (lines && lines.length) return lines;
+                  return this.getLabelForValue(value);
+                }},
+              grid:{color:'#e5e7eb', drawTicks:false, lineWidth:1},
+              border:{display:false}},
+            y:{beginAtZero:true, grace:'10%',
+              ticks:{color:'#64748b', font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},
+                padding:6, callback:function(v){ return Number(v).toFixed(1); }},
+              grid:{color:'#e5e7eb', drawTicks:false, lineWidth:1},
               border:{display:false},
-              ticks:{
-                color:'#94a3b8',
-                font:{size:10,weight:'500',family:'Times New Roman, Times, serif'},
-                padding:6,
-                callback:function(v){return v.toFixed(0)+'%'}
-              }
-            }
-          }
-        }
-      });
-    }
-
-    // Subject Means Chart (vertical bar, sorted desc, all light blue)
-    var smCtx=document.getElementById('arSubjectMeansChart');
-    if(smCtx){
-      var sorted=d.subject_rows.slice().sort(function(a,b){return b.points-a.points});
-      var smLabels=sorted.map(function(r){return r.code||r.name});
-      var smData=sorted.map(function(r){return r.points});
-      var barColors=['#0d9488','#0891b2','#2563eb','#7c3aed','#c026d3','#e11d48','#ea580c','#d97706','#2E7D32'];
-      var smGrad=smCtx.getContext('2d').createLinearGradient(0,0,0,250);
-      smGrad.addColorStop(0,'#0d9488');
-      smGrad.addColorStop(1,'#0d948855');
-      new Chart(smCtx.getContext('2d'),{
-        type:'bar',
-        data:{labels:smLabels,datasets:[{
-          label:'Mean Points',data:smData,
-          backgroundColor:barColors,borderRadius:6,borderSkipped:false,barPercentage:0.65,categoryPercentage:0.85
-        }]},
-        options:{
-          responsive:true,maintainAspectRatio:false,
-          layout:{padding:{top:8,bottom:4,left:2,right:2}},
-          plugins:{legend:{display:false},
-            tooltip:{
-              backgroundColor:'rgba(15,23,42,0.92)',titleColor:'#f8fafc',bodyColor:'#e2e8f0',
-              titleFont:{size:11,weight:'700'},bodyFont:{size:11,weight:'500'},
-              borderColor:accentColor,borderWidth:1,padding:8,cornerRadius:6,
-              callbacks:{label:function(ctx){return ' Points: '+ctx.parsed.y.toFixed(4)}}
-            }
+              title:{display:true, text:'Mean points', font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},
+                color:'#475569'}}
           },
-          scales:{
-            x:{ticks:{font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},color:'#64748b',maxRotation:45,minRotation:30},grid:{display:false},border:{color:'#e2e8f0',width:1}},
-            y:{beginAtZero:true,grid:{color:'#f1f5f9',lineWidth:0.8},border:{display:false},ticks:{font:{size:10,weight:'500',family:'Times New Roman, Times, serif'},color:'#94a3b8',padding:4},
-              title:{display:true,text:'Points',font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},color:'#475569'}
-            }
-          }
-        }
-      });
-    }
-
-    // Overall Class Statistics (vertical bar — PLV distribution from total row)
-    var ocCtx=document.getElementById('arOverallChart');
-    if(ocCtx){
-      var tr=d.total_row||{};
-      var ocLabels=d.breakdown_levels.slice();
-      var ocData=ocLabels.map(function(lv){return tr[lv]||0});
-      var plvColorMap={'EE':'#2E7D32','ME':'#2563eb','AE':'#d97706','BE':'#dc2626'};
-      var ocColors=ocLabels.map(function(lv){return plvColorMap[lv]||'#6366f1'});
-      var ocGrad=ocCtx.getContext('2d').createLinearGradient(0,0,0,220);
-      new Chart(ocCtx.getContext('2d'),{
-        type:'bar',
-        data:{labels:ocLabels,datasets:[{
-          label:'Number of Students',data:ocData,
-          backgroundColor:ocColors,borderRadius:6,borderSkipped:false,barPercentage:0.6,categoryPercentage:0.8
-        }]},
-        options:{
-          responsive:true,maintainAspectRatio:false,
-          layout:{padding:{top:8,bottom:4,left:2,right:2}},
-          plugins:{legend:{display:false},
-            tooltip:{
-              backgroundColor:'rgba(15,23,42,0.92)',titleColor:'#f8fafc',bodyColor:'#e2e8f0',
-              titleFont:{size:11,weight:'700'},bodyFont:{size:11,weight:'500'},
-              borderColor:'#475569',borderWidth:1,padding:8,cornerRadius:6,
-              callbacks:{label:function(ctx){return ' '+ctx.parsed.y+' students'}}
-            }
-          },
-          scales:{
-            x:{ticks:{font:{size:10,weight:'600',family:'Times New Roman, Times, serif'},color:'#64748b'},grid:{display:false},border:{color:'#e2e8f0',width:1}},
-            y:{beginAtZero:true,grid:{color:'#f1f5f9',lineWidth:0.8},border:{display:false},ticks:{font:{size:10,weight:'500',family:'Times New Roman, Times, serif'},color:'#94a3b8',padding:4,stepSize:5},
-              title:{display:true,text:'Number of Students',font:{size:11,weight:'700',family:'Times New Roman, Times, serif'},color:'#475569'}
-            }
-          }
-        }
-      });
-    }
-
-    // Performance Over Time chart
-    var potCtx=document.getElementById('arPOTChart');
-    if(potCtx&&d.pot_labels&&d.pot_labels.length){
-      var potColors=['#0d9488','#2563eb','#e11d48','#d97706','#7c3aed','#0891b2','#c026d3'];
-      var potFills=['rgba(13,148,136,0.08)','rgba(37,99,246,0.08)','rgba(225,29,72,0.08)','rgba(217,119,6,0.08)','rgba(124,58,237,0.08)','rgba(8,145,178,0.08)','rgba(192,38,211,0.08)'];
-      var potDatasets=[];
-      var allStreams=d.streams_all&&d.streams_all.length?d.streams_all:d.streams;
-      // Overall grade line (average of all streams)
-      if(d.pot_labels.length>1||allStreams.length>1){
-        var overallData=d.pot_labels.map(function(_,li){
-          var sum=0,cnt=0;
-          allStreams.forEach(function(s){
-            var arr=d.pot_streams_data[s]||[];
-            if(arr[li]!=null){sum+=arr[li];cnt++}
-          });
-          return cnt?+(sum/cnt).toFixed(4):null;
-        });
-        potDatasets.push({label:gradeName,data:overallData,fill:false,borderColor:'#0f172a',backgroundColor:'#0f172a',borderWidth:3,tension:0.4,pointRadius:6,pointBackgroundColor:'#ffffff',pointBorderColor:'#0f172a',pointBorderWidth:3,pointHoverRadius:9,pointHoverBackgroundColor:'#0f172a',pointHoverBorderColor:'#fff',pointHoverBorderWidth:3});
-      }
-      allStreams.forEach(function(s,i){
-        var ctx2=potCtx.getContext('2d');
-        var grad=ctx2.createLinearGradient(0,0,0,350);
-        grad.addColorStop(0,potFills[i%potFills.length]);
-        grad.addColorStop(1,'rgba(255,255,255,0)');
-        potDatasets.push({label:gradeName+' '+s,data:d.pot_streams_data[s]||[],fill:true,backgroundColor:grad,borderColor:potColors[i%potColors.length],borderWidth:2.5,tension:0.4,pointRadius:5,pointBackgroundColor:'#ffffff',pointBorderColor:potColors[i%potColors.length],pointBorderWidth:2.5,pointHoverRadius:8,pointHoverBackgroundColor:potColors[i%potColors.length],pointHoverBorderColor:'#fff',pointHoverBorderWidth:3});
-      });
-      var isMobile=window.innerWidth <= 1023;
-      new Chart(potCtx.getContext('2d'),{
-        type:'line',
-        data:{labels:d.pot_labels,datasets:potDatasets},
-        options:{
-          responsive:true,
-          maintainAspectRatio:false,
-          layout:{padding:{left:isMobile?4:12,right:isMobile?4:12,bottom:isMobile?8:16,top:8}},
-          plugins:{
-            legend:{position:isMobile?'bottom':'right',labels:{usePointStyle:true,pointStyle:'circle',boxWidth:isMobile?8:10,padding:isMobile?10:18,font:{size:isMobile?10:12,weight:'700',family:'Times New Roman, Times, serif'},color:'#1e293b'}},
-            tooltip:{mode:'index',intersect:false,backgroundColor:'rgba(15,23,42,0.95)',titleColor:'#f8fafc',bodyColor:'#e2e8f0',titleFont:{size:12,weight:'700',family:'Times New Roman, Times, serif'},bodyFont:{size:11,weight:'500',family:'Times New Roman, Times, serif'},borderColor:'#475569',borderWidth:1,padding:12,cornerRadius:8,displayColors:true,boxWidth:10,boxHeight:10,boxPadding:4}
-          },
-          scales:{
-            x:{offset:true,ticks:{font:{size:isMobile?8:11,weight:'600',family:'Times New Roman, Times, serif'},color:'#475569',maxRotation:isMobile?45:0,minRotation:isMobile?45:0,autoSkip:!isMobile,callback:function(value,index){var label=this.getLabelForValue(value);if(isMobile){if(label.length>18){var parts=label.split(',');if(parts.length>=2)return[parts[0].trim().substring(0,14),parts.slice(1).join(',').trim()];return label.substring(0,18)+'…'}return label}if(label.length>25){var mid=Math.ceil(label.length/2);var spaceBefore=mid;var spaceAfter=mid;for(var i=mid;i>=0;i--){if(label[i]===' '||label[i]===','){spaceBefore=i;break}}for(var i=mid;i<label.length;i++){if(label[i]===' '||label[i]===','){spaceAfter=i;break}}if(spaceAfter-spaceBefore<5){spaceAfter=mid+5}return[label.substring(0,spaceAfter+1).trim(),label.substring(spaceAfter+1).trim()]}return label}},grid:{color:'#d1d5db',drawOnChartArea:true,drawTicks:false,tickMarkLength:0,lineWidth:1},border:{display:false}},
-            y:{min:1,grace:'10%',ticks:{font:{size:isMobile?9:11,weight:'600',family:'Times New Roman, Times, serif'},color:'#64748b',stepSize:1,padding:8},grid:{color:'#d1d5db',drawOnChartArea:true,drawTicks:false,tickMarkLength:0,lineWidth:1},border:{display:false}}
-          },
-          interaction:{mode:'nearest',axis:'x',intersect:false}
+          interaction:{mode:'nearest', axis:'x', intersect:false}
         }
       });
     }
   }
 
+  function renderCharts(d){
+    try { paintCharts(buildChartPayload(d)); } catch(e) { console.warn('Charts skipped:', e); }
+  }
+
   function injectChartPayloads(d, container) {
-    var gradeName = d.grade_name;
-    var accentColor = getAccentColor(gradeName);
-    var scStreams = d.streams_all && d.streams_all.length ? d.streams_all : d.streams;
-    var scLabels = scStreams.map(function(s){return gradeName+' '+s});
-    var scData = scStreams.map(function(s){return d.stream_stats[s]?d.stream_stats[s].mean_marks:0});
-    var sorted = d.subject_rows.slice().sort(function(a,b){return b.points-a.points});
-    var smLabels = sorted.map(function(r){return r.code||r.name});
-    var smData = sorted.map(function(r){return r.points});
-    var tr = d.total_row || {};
-    var ocLabels = d.breakdown_levels.slice();
-    var ocData = ocLabels.map(function(lv){return tr[lv]||0});
-    var allStreams = d.streams_all && d.streams_all.length ? d.streams_all : d.streams;
-
-    var potDatasets = [];
-    if(d.pot_labels && d.pot_labels.length > 1 || allStreams.length > 1){
-      var overallData = d.pot_labels.map(function(_,li){
-        var sum=0,cnt=0;
-        allStreams.forEach(function(s){var arr=d.pot_streams_data[s]||[];if(arr[li]!=null){sum+=arr[li];cnt++}});
-        return cnt?+(sum/cnt).toFixed(4):null;
-      });
-      potDatasets.push({label:gradeName,data:overallData});
-    }
-    allStreams.forEach(function(s,i){
-      potDatasets.push({label:gradeName+' '+s,data:d.pot_streams_data[s]||[]});
-    });
-
-    var payload = {
-      gradeName: gradeName, accentColor: accentColor,
-      scLabels: scLabels, scData: scData,
-      smLabels: smLabels, smData: smData,
-      ocLabels: ocLabels, ocData: ocData,
-      potLabels: d.pot_labels || [], potDatasets: potDatasets
-    };
+    var payload;
+    try { payload = buildChartPayload(d); } catch(e) { return; }
 
     var payloadScript = document.createElement('script');
     payloadScript.type = 'application/json';
@@ -1428,19 +1544,14 @@ html,body,.app-content,.main-content{overflow:visible!important;margin:0!importa
     payloadScript.textContent = JSON.stringify(payload);
     container.appendChild(payloadScript);
 
+    /* The popup re-parses this HTML, so the painter travels as SOURCE and
+       rebuilds its charts from the payload above — no closure state. */
     var initScript = document.createElement('script');
     initScript.textContent = '(function(){' +
       'var p;try{p=JSON.parse(document.getElementById("ar-chart-payload").textContent)}catch(e){return}' +
       'if(typeof Chart==="undefined")return;' +
-      'var sc=document.getElementById("arSummaryChart");' +
-      'if(sc){var grad=sc.getContext("2d").createLinearGradient(0,0,0,150);grad.addColorStop(0,p.accentColor+"40");grad.addColorStop(0.6,p.accentColor+"15");grad.addColorStop(1,p.accentColor+"03");new Chart(sc.getContext("2d"),{type:"line",data:{labels:p.scLabels,datasets:[{label:"Performance of "+p.gradeName+" streams",data:p.scData,borderColor:p.accentColor,backgroundColor:grad,fill:true,tension:0.4,pointBackgroundColor:"#ffffff",pointBorderColor:p.accentColor,pointBorderWidth:3,pointRadius:8,pointHoverRadius:11,borderWidth:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:"top",labels:{usePointStyle:true,pointStyle:"circle",boxWidth:8,padding:18,font:{size:11,weight:"700",family:"Times New Roman, Times, serif"},color:"#374151"}}},scales:{x:{display:false},y:{display:false}}}})}' +
-      'var sm=document.getElementById("arSubjectMeansChart");' +
-      'if(sm){var bc=["#0d9488","#0891b2","#2563eb","#7c3aed","#c026d3","#e11d48","#ea580c","#d97706","#2E7D32"];new Chart(sm.getContext("2d"),{type:"bar",data:{labels:p.smLabels,datasets:[{label:"Mean Points",data:p.smData,backgroundColor:bc,borderRadius:6,borderSkipped:false,barPercentage:0.65}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10,weight:"600",family:"Times New Roman, Times, serif"},color:"#64748b",maxRotation:45,minRotation:30},grid:{display:false}},y:{beginAtZero:true,grid:{color:"#f1f5f9"},ticks:{font:{size:10,weight:"500",family:"Times New Roman, Times, serif"},color:"#94a3b8"},title:{display:true,text:"Points",font:{size:11,weight:"700",family:"Times New Roman, Times, serif"},color:"#475569"}}}}})}' +
-      'var oc=document.getElementById("arOverallChart");' +
-      'if(oc){var pcm={"EE":"#2E7D32","ME":"#2563eb","AE":"#d97706","BE":"#dc2626"};var ocC=p.ocLabels.map(function(lv){return pcm[lv]||"#6366f1"});new Chart(oc.getContext("2d"),{type:"bar",data:{labels:p.ocLabels,datasets:[{label:"Number of Students",data:p.ocData,backgroundColor:ocC,borderRadius:6,borderSkipped:false,barPercentage:0.6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:"#f1f5f9"},ticks:{font:{size:10,weight:"500",family:"Times New Roman, Times, serif"},color:"#94a3b8"},title:{display:true,text:"Number of Students",font:{size:11,weight:"700",family:"Times New Roman, Times, serif"},color:"#475569"}}}}})}' +
-      'var pot=document.getElementById("arPOTChart");' +
-      'if(pot&&p.potLabels.length&&p.potDatasets.length){var pc=["#0d9488","#2563eb","#e11d48","#d97706","#7c3aed","#0891b2","#c026d3"];var isM=window.innerWidth <= 1023;var pDS=p.potDatasets.map(function(ds,i){return{label:ds.label,data:ds.data,fill:i>0,borderColor:i===0?"#0f172a":pc[(i-1)%pc.length],backgroundColor:i===0?"#0f172a":pc[(i-1)%pc.length],borderWidth:i===0?3:2.5,tension:0.4,pointRadius:i===0?6:5,pointBackgroundColor:"#ffffff",pointBorderColor:i===0?"#0f172a":pc[(i-1)%pc.length],pointBorderWidth:i===0?3:2.5}});new Chart(pot.getContext("2d"),{type:"line",data:{labels:p.potLabels,datasets:pDS},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:isM?"bottom":"right",labels:{usePointStyle:true,pointStyle:"circle",boxWidth:isM?8:10,padding:isM?10:18,font:{size:isM?10:12,weight:"700",family:"Times New Roman, Times, serif"},color:"#1e293b"}}},scales:{x:{offset:true,ticks:{font:{size:isM?8:11,weight:"600",family:"Times New Roman, Times, serif"},color:"#475569",maxRotation:isM?45:0,minRotation:isM?45:0}},y:{min:1,grace:"10%",ticks:{font:{size:isM?9:11,weight:"600",family:"Times New Roman, Times, serif"},color:"#64748b",stepSize:1},grid:{color:"#d1d5db"},border:{display:false}}}}})}' +
-    '})();';
+      'try{(' + paintCharts.toString() + ')(p)}catch(e){}' +
+      '})();';
     container.appendChild(initScript);
   }
 
