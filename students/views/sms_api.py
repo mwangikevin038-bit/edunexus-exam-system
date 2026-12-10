@@ -286,6 +286,7 @@ def log_row(log):
         "phone_display": display_phone(log.phone_number),
         "recipient_name": log.recipient_name,
         "student_name": log.student.name if log.student_id else "",
+        "admission_no": log.student.admission_no if log.student_id else "",
         "parent_name": log.parent.name if log.parent_id else "",
         "teacher_name": (
             log.teacher.get_full_title() if log.teacher_id else ""

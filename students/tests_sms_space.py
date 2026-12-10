@@ -294,13 +294,34 @@ class MessagePortalTests(SmsSpaceBase):
                 self.assertIn(expected, titles)
 
         html = self.html()
-        self.assertGreaterEqual(html.count('class="sms-note-item'), 3)
+        # The inbox is a table now (target layout): one clickable row per
+        # notice plus a collapsed detail row that carries the full body.
+        self.assertGreaterEqual(html.count('class="sms-row"'), 3)
+        self.assertGreaterEqual(html.count('class="sms-detail"'), 3)
         for expected in SEEDED_NOTICES:
             with self.subTest(rendered=expected):
                 self.assertIn(expected, html)
         self.assertIn("Mainametrics Team", html)
-        # the full text lives in a collapsed <details>, never truncated away
-        self.assertIn("<details", html)
+        # the full text lives in the collapsed detail row, never truncated away
+        self.assertIn('data-detail="inbox-detail-', html)
+
+    def test_inbox_matches_the_target_table_layout(self):
+        """# | From | Type | Subject | Date, with pagination controls — the
+        layout the product owner specified for View Inbox."""
+        html = self.html()
+        for th in ('<th class="c-num">#</th>', '<th>From</th>', '<th>Type</th>',
+                   '<th>Subject</th>', '<th class="c-date">Date</th>'):
+            with self.subTest(header=th):
+                self.assertIn(th, html)
+        # row cells render sender, level badge, title and the target's date
+        # format ("Mon, Dec 7, 26" == "D, M j, y")
+        self.assertIn('class="c-from"', html)
+        self.assertIn('class="c-subject"', html)
+        self.assertIn('id="inboxPager"', html)
+        self.assertIn('id="inboxPrev"', html)
+        self.assertIn('id="inboxNext"', html)
+        # the screen-reader heading must stay a comment, never page text
+        self.assertNotIn('{#', html)
 
     def test_announcement_html_is_escaped(self):
         SmsAnnouncement.objects.create(
@@ -319,9 +340,14 @@ class MessagePortalTests(SmsSpaceBase):
 
     def test_panels_carry_the_expected_widgets(self):
         html = self.html()
-        # Track SMS Usage — campaign detail + bulk resend
-        self.assertIn('id="logCampBanner"', html)
-        self.assertIn('id="resendFailedBtn"', html)
+        # Track SMS Usage — credits hero, usage table, the eye-driven detail
+        # view and its bulk resend (replaced the old campaign cards)
+        self.assertIn('id="usageListView"', html)
+        self.assertIn('id="usageRows"', html)
+        self.assertIn('id="usageDetailView"', html)
+        self.assertIn('id="udResendFailed"', html)
+        self.assertIn('Remaining SMS Credits', html)
+        self.assertIn('View Message', html)
         # Buy SMS — wallet hero
         self.assertIn("SMS wallet", html)
         # Opt Outs — extracted into its own tab, no longer a Settings section

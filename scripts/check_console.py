@@ -26,6 +26,7 @@ PAGES = [
     ("exams", "/school-admin/exams/"),
     ("faculty", "/school-admin/faculty/"),
     ("comments", "/school-admin/comments/"),
+    ("communications", "/school-admin/communications/"),
     ("printouts", "/printouts/"),
     ("settings", "/school-admin/school-settings/"),
     ("results", "/results/"),

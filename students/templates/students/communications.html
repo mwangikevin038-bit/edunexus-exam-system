@@ -594,40 +594,108 @@
   .sms-enc{ font-size:11.5px }
 }
 
-/* ── inbox: developer notices ──────────────────────────────── */
-.sms-inbox{ display:flex; flex-direction:column; gap:13px }
-.sms-note-item{
-  display:flex; gap:14px; padding:17px 19px; background:var(--card);
-  border:1px solid var(--line); border-left:4px solid var(--g);
-  border-radius:16px; box-shadow:var(--sh);
+/* ── inbox: message table (matches the target layout) ───────── */
+.sms-inbox-card{ padding:0; overflow-x:auto; overflow-y:hidden }
+.sms-inbox-head{ padding:20px 22px 6px }
+.sms-inbox-title{ margin:0; font-size:1.15rem; font-weight:800; color:var(--ink); letter-spacing:-.01em }
+.sms-table{ width:100%; border-collapse:collapse; font-size:13.5px }
+.sms-table thead th{
+  text-align:left; font-size:11px; font-weight:800; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--txt3); background:var(--mute);
+  padding:11px 18px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
 }
-.sms-note-item.level-feature{ border-left-color:var(--blue) }
-.sms-note-item.level-maintenance{ border-left-color:var(--txt3) }
-.sms-note-item.level-alert{ border-left-color:var(--red) }
-.sms-note-ico{
-  flex:none; width:42px; height:42px; border-radius:13px; display:grid;
-  place-items:center; background:var(--ok-t); color:var(--g2); font-size:19px;
+.sms-table tbody td{
+  padding:14px 18px; border-bottom:1px solid var(--line2); color:var(--txt2);
+  vertical-align:middle;
 }
-.sms-note-item.level-feature .sms-note-ico{ background:var(--blue-t); color:var(--blue) }
-.sms-note-item.level-maintenance .sms-note-ico{ background:var(--mute); color:var(--mute-t) }
-.sms-note-item.level-alert .sms-note-ico{ background:var(--red-t); color:var(--red) }
-.sms-note-main{ min-width:0; flex:1 }
-.sms-note-top{
-  display:flex; align-items:center; gap:9px; flex-wrap:wrap;
-  font-size:11.5px; color:var(--txt3); font-weight:700;
+.sms-table tbody tr.sms-row{ cursor:pointer; transition:background .14s }
+.sms-table tbody tr.sms-row:hover{ background:var(--mute) }
+.sms-table tbody tr.sms-row.is-open{ background:var(--ok-t) }
+.sms-table tbody tr.sms-row:focus-visible{ outline:2px solid var(--g); outline-offset:-2px }
+.sms-row .c-num{ width:54px; color:var(--txt3); font-weight:700 }
+.sms-row .c-from{ font-weight:800; color:var(--ink); white-space:nowrap }
+.sms-row .c-subject{ color:var(--ink); font-weight:600 }
+.sms-row .c-date{ white-space:nowrap; color:var(--txt3); font-weight:650; font-variant-numeric:tabular-nums }
+.sms-row .c-caret{ width:36px; color:var(--txt3); text-align:right }
+.sms-row .c-caret i{ display:inline-block; transition:transform .16s ease }
+.sms-row.is-open .c-caret i{ transform:rotate(90deg) }
+.sms-detail{ display:none }
+.sms-detail.is-open{ display:table-row }
+.sms-detail > td{ background:#fafbfc; padding:0; border-bottom:1px solid var(--line2) }
+.sms-detail.is-open > td{ padding:2px 18px 18px }
+.sms-detail-meta{
+  display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin:12px 0 6px;
+  font-size:11.5px; font-weight:700; color:var(--txt3);
 }
-.sms-note-top b{ color:var(--ink); font-size:12.5px; font-weight:800 }
-.sms-note-when{ margin-left:auto; font-weight:650 }
-.sms-note-title{ margin:7px 0 4px; font-size:16px; font-weight:850;
-  color:var(--ink); letter-spacing:-.01em }
-.sms-note-sum{ margin:0; font-size:13px; color:var(--txt2); line-height:1.6 }
-.sms-note-det summary{
-  display:inline-flex; align-items:center; gap:6px; margin-top:10px; cursor:pointer;
-  list-style:none; font-size:12px; font-weight:800; color:var(--g2);
+.sms-detail-meta b{ color:var(--ink); font-size:12.5px; font-weight:800 }
+.sms-detail .sms-note-sum{ margin:0 0 4px; font-size:13px; color:var(--txt2); line-height:1.6 }
+.sms-tr-hidden{ display:none !important }
+.sms-pager{ display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:15px 18px }
+.sms-pager[hidden]{ display:none }
+.sms-pager-text{ font-size:12.5px; color:var(--txt3); font-weight:650; font-variant-numeric:tabular-nums }
+.sms-pager-btn{
+  width:36px; height:36px; border:1px solid var(--line); border-radius:10px;
+  background:var(--card); color:var(--txt2); cursor:pointer; display:flex;
+  align-items:center; justify-content:center; transition:border-color .15s,color .15s,background .15s;
 }
-.sms-note-det summary::-webkit-details-marker{ display:none }
-.sms-note-det summary i{ transition:.16s ease }
-.sms-note-det[open] summary i{ transform:rotate(90deg) }
+.sms-pager-btn:hover:not(:disabled){ border-color:var(--g); color:var(--g2); background:var(--ok-t) }
+.sms-pager-btn:disabled{ opacity:.4; cursor:not-allowed }
+
+/* ── Track SMS Usage: credits hero, usage table, detail ─────────────── */
+.sms-credits{ padding:20px 24px 22px }
+.sms-credits-lbl{ font-size:.98rem; font-weight:700; color:var(--ink); margin-bottom:4px }
+.sms-credits-num{ font-size:2.7rem; font-weight:800; color:var(--g2);
+  letter-spacing:-.02em; line-height:1.05 }
+.sms-table .c-n{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+.sms-table thead th.c-n{ text-align:right }
+.sms-table .c-view{ width:74px; text-align:center }
+.sms-table .c-adm{ white-space:nowrap; color:var(--txt2); font-weight:650 }
+.sms-table .c-delivery{ font-size:12.5px; color:var(--txt2); line-height:1.55;
+  max-width:360px; min-width:240px }
+.sms-eye{
+  width:34px; height:34px; border:1px solid var(--line); border-radius:9px;
+  background:var(--card); color:var(--txt2); cursor:pointer; display:inline-flex;
+  align-items:center; justify-content:center; font-size:16px;
+  transition:border-color .15s, color .15s, background .15s;
+}
+.sms-eye:hover{ border-color:var(--g); color:var(--g2); background:var(--ok-t) }
+.sms-btn.ink{ background:#1e293b; color:#fff; border:1.5px solid #1e293b }
+.sms-btn.ink:hover{ background:#0f172a; border-color:#0f172a }
+.sms-detail-head{ display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:20px 24px 2px; flex-wrap:wrap }
+/* wide tables scroll horizontally instead of being clipped on phones */
+#usageDetailView > .sms-card{ overflow-x:auto; overflow-y:hidden }
+.sms-detail-head-l{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  min-width:0 }
+.sms-detail-head-l .sms-inbox-title{ word-break:break-word }
+.sms-detail-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,330px);
+  gap:16px; padding:14px 24px 0 }
+.sms-fact{ width:100%; border-collapse:collapse; border:1px solid var(--line) }
+.sms-fact th, .sms-fact td{ padding:11px 14px; font-size:13px;
+  border-bottom:1px solid var(--line2); text-align:left }
+.sms-fact tr:last-child th, .sms-fact tr:last-child td{ border-bottom:0 }
+.sms-fact th{ background:var(--mute); color:var(--ink); font-weight:700 }
+.sms-fact td{ color:var(--txt2) }
+.sms-fact-r td{ text-align:right; font-weight:800; color:var(--ink);
+  font-variant-numeric:tabular-nums }
+.sms-detail-tools{ display:flex; align-items:flex-end; gap:16px;
+  padding:18px 24px 4px; flex-wrap:wrap }
+.sms-detail-filter{ display:flex; flex-direction:column; gap:6px }
+.sms-detail-filter span{ font-size:12.5px; font-weight:700; color:var(--txt2) }
+.sms-detail-tools .sms-btn{ margin-left:auto }
+.sms-msg-panel{ display:none }
+.sms-msg-panel.is-open{ display:table-row }
+.sms-msg-panel > td{ background:#f4f7fb; padding:0;
+  border-bottom:1px solid var(--line2) }
+.sms-msg-panel.is-open > td{ padding:16px 18px }
+.sms-msg-t{ font-size:13px; font-weight:800; color:var(--ink); margin-bottom:8px }
+.sms-msg-b{ font-size:13px; line-height:1.7; color:var(--txt2);
+  white-space:pre-wrap; word-break:break-word }
+@media (max-width:860px){
+  .sms-detail-grid{ grid-template-columns:1fr }
+  .sms-detail-tools .sms-btn{ margin-left:0; width:100% }
+  .sms-table .c-delivery{ min-width:180px }
+}
 .sms-note-body{
   margin-top:10px; padding:15px 17px; background:var(--mute);
   border:1px solid var(--line2); border-radius:13px; font-size:13px;
@@ -638,51 +706,130 @@
 </style>
 <div class="sms-page">
 
-  {# The green sub-nav above is the page's visible heading — keep one for
-     screen readers only, since the old repeated hero is gone. #}
+  {# Green sub-nav above is the visible heading; this h1 serves screen readers only. #}
   <h1 class="sr-only">Message</h1>
 
   <!-- ═══════════ VIEW INBOX ═══════════ -->
   <section class="sms-panel is-active" id="tab-inbox">
-    <div class="sms-card sms-mt0">
-      <div class="sms-card-h">
-        <div>
-          <h2 class="sms-card-t"><i class="ph ph-inbox"></i> View Inbox</h2>
-          <p class="sms-card-s">Notices from the Mainametrics team — what changed in the app and how to handle it.</p>
-        </div>
-        <span class="sms-badge b-green">{{ announcements|length }} notice{{ announcements|pluralize }}</span>
+    <div class="sms-card sms-mt0 sms-inbox-card">
+      <div class="sms-inbox-head">
+        <h2 class="sms-inbox-title">Messages</h2>
       </div>
 
-      <div class="sms-inbox">
-        {% for a in announcements %}
-        <article class="sms-note-item level-{{ a.level|lower }}">
-          <span class="sms-note-ico">
-            {% if a.level == 'FEATURE' %}<i class="ph ph-trend-up"></i>
-            {% elif a.level == 'MAINTENANCE' %}<i class="ph ph-sliders"></i>
-            {% elif a.level == 'ALERT' %}<i class="ph ph-warning-circle"></i>
-            {% else %}<i class="ph ph-arrows-clockwise"></i>{% endif %}
-          </span>
-          <div class="sms-note-main">
-            <div class="sms-note-top">
-              <b>{{ a.sender }}</b>
-              <span class="sms-badge {% if a.level == 'FEATURE' %}b-blue{% elif a.level == 'ALERT' %}b-red{% elif a.level == 'MAINTENANCE' %}b-gray{% else %}b-green{% endif %}">{{ a.level_label }}</span>
-              <span class="sms-note-when">{{ a.created_at|date:"d M Y · H:i" }}</span>
-            </div>
-            <h3 class="sms-note-title">{{ a.title }}</h3>
-            <p class="sms-note-sum">{{ a.summary }}</p>
-            <details class="sms-note-det"{% if forloop.first %} open{% endif %}>
-              <summary><i class="ph ph-caret-right"></i> Read the full notice</summary>
+      <table class="sms-table" id="inboxTable">
+        <thead>
+          <tr>
+            <th class="c-num">#</th>
+            <th>From</th>
+            <th>Type</th>
+            <th>Subject</th>
+            <th class="c-date">Date</th>
+            <th class="c-caret"><span class="sr-only">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in announcements %}
+          <tr class="sms-row" data-detail="inbox-detail-{{ forloop.counter }}"
+              tabindex="0" role="button" aria-expanded="false"
+              aria-controls="inbox-detail-{{ forloop.counter }}">
+            <td class="c-num">{{ forloop.counter }}</td>
+            <td class="c-from">{{ a.sender }}</td>
+            <td><span class="sms-badge {% if a.level == 'FEATURE' %}b-blue{% elif a.level == 'ALERT' %}b-red{% elif a.level == 'MAINTENANCE' %}b-gray{% else %}b-green{% endif %}">{{ a.level_label }}</span></td>
+            <td class="c-subject">{{ a.title }}</td>
+            <td class="c-date">{{ a.created_at|date:"D, M j, y" }}</td>
+            <td class="c-caret"><i class="ph ph-caret-right"></i></td>
+          </tr>
+          <tr class="sms-detail" id="inbox-detail-{{ forloop.counter }}">
+            <td colspan="6">
+              <div class="sms-detail-meta">
+                <b>{{ a.sender }}</b>
+                <span class="sms-badge {% if a.level == 'FEATURE' %}b-blue{% elif a.level == 'ALERT' %}b-red{% elif a.level == 'MAINTENANCE' %}b-gray{% else %}b-green{% endif %}">{{ a.level_label }}</span>
+                <span>{{ a.created_at|date:"d M Y · H:i" }}</span>
+              </div>
+              <p class="sms-note-sum">{{ a.summary }}</p>
               <div class="sms-note-body">{{ a.body|linebreaksbr }}</div>
-            </details>
-          </div>
-        </article>
-        {% empty %}
-        <div class="sms-empty"><i class="ph ph-inbox"></i>
-          No notices right now — you are all caught up.</div>
-        {% endfor %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="sms-empty"><i class="ph ph-inbox"></i>
+              No notices right now — you are all caught up.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="sms-pager" id="inboxPager" hidden>
+        <span class="sms-pager-text" id="inboxPagerText">0 of 0</span>
+        <button type="button" class="sms-pager-btn" id="inboxPrev" aria-label="Previous page">
+          <i class="ph ph-arrow-left"></i></button>
+        <button type="button" class="sms-pager-btn" id="inboxNext" aria-label="Next page">
+          <i class="ph ph-arrow-right"></i></button>
       </div>
     </div>
   </section>
+
+  <script>
+    /* Inbox: row click expands the full notice; rows paginate10 per page
+       with the target's "1 - 10 of N" label and prev/next controls. */
+    (function () {
+      var table = document.getElementById('inboxTable');
+      if (!table) return;
+      var rows = Array.prototype.slice.call(table.querySelectorAll('tr.sms-row'));
+      var PER = 10, page = 1;
+      var pages = Math.max(1, Math.ceil(rows.length / PER));
+      var pager = document.getElementById('inboxPager');
+      var label = document.getElementById('inboxPagerText');
+      var prev = document.getElementById('inboxPrev');
+      var next = document.getElementById('inboxNext');
+
+      function paint() {
+        var start = (page - 1) * PER, end = start + PER;
+        rows.forEach(function (row, i) {
+          var on = i >= start && i < end;
+          row.classList.toggle('sms-tr-hidden', !on);
+          if (!on) closeRow(row);
+        });
+        if (label) {
+          label.textContent = rows.length
+            ? (start + 1) + ' - ' + Math.min(end, rows.length) + ' of ' + rows.length
+            : '0 of 0';
+        }
+        if (pager) pager.hidden = rows.length <= PER;
+        if (prev) prev.disabled = page <= 1;
+        if (next) next.disabled = page >= pages;
+      }
+
+      function closeRow(row) {
+        row.classList.remove('is-open');
+        row.setAttribute('aria-expanded', 'false');
+        var det = document.getElementById(row.getAttribute('data-detail'));
+        if (det) det.classList.remove('is-open');
+      }
+
+      function toggleRow(row) {
+        var det = document.getElementById(row.getAttribute('data-detail'));
+        if (!det) return;
+        var open = !det.classList.contains('is-open');
+        det.classList.toggle('is-open', open);
+        row.classList.toggle('is-open', open);
+        row.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      table.addEventListener('click', function (e) {
+        var row = e.target.closest ? e.target.closest('tr.sms-row') : null;
+        if (row) toggleRow(row);
+      });
+      table.addEventListener('keydown', function (e) {
+        var row = e.target.closest ? e.target.closest('tr.sms-row') : null;
+        if (!row) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRow(row); }
+      });
+      if (prev) prev.addEventListener('click', function () { if (page > 1) { page--; paint(); } });
+      if (next) next.addEventListener('click', function () { if (page < pages) { page++; paint(); } });
+      paint();
+    })();
+  </script>
 
   <!-- ═══════════ COMPOSE ═══════════ -->
   <section class="sms-panel" id="tab-compose">
@@ -884,132 +1031,114 @@
 
   <!-- ═══════════ TRACK SMS USAGE ═══════════ -->
   <section class="sms-panel" id="tab-usage">
-    <div class="sms-kpis">
-      <div class="sms-kpi">
-        <div class="sms-kpi-top"><span class="k-lbl">Sent today</span>
-          <span class="k-ico"><i class="ph ph-paper-plane-tilt"></i></span></div>
-        <div class="k-num" id="kpiToday">0</div>
-        <div class="k-sub" id="kpiTodaySub">messages dispatched</div>
+
+    <!-- ═══════════ LIST VIEW ═══════════ -->
+    <div id="usageListView">
+      <div class="sms-card sms-mt0 sms-credits">
+        <div class="sms-credits-lbl">Remaining SMS Credits</div>
+        <div class="sms-credits-num"><span id="usageBalance">&mdash;</span> Texts</div>
       </div>
-      <div class="sms-kpi k-blue">
-        <div class="sms-kpi-top"><span class="k-lbl">Sent this month</span>
-          <span class="k-ico"><i class="ph ph-stack"></i></span></div>
-        <div class="k-num" id="kpiMonth">0</div>
-        <div class="k-sub" id="kpiMonthSub">this billing cycle</div>
-      </div>
-      <div class="sms-kpi k-deep">
-        <div class="sms-kpi-top"><span class="k-lbl">Delivery rate</span>
-          <span class="k-ico"><i class="ph ph-shield-check"></i></span></div>
-        <div class="k-num" id="kpiDelivery">—</div>
-        <div class="k-sub" id="kpiDeliverySub">last 30 days</div>
-      </div>
-      <div class="sms-kpi k-red">
-        <div class="sms-kpi-top"><span class="k-lbl">Opted out</span>
-          <span class="k-ico"><i class="ph ph-prohibit"></i></span></div>
-        <div class="k-num" id="kpiOptout">0</div>
-        <div class="k-sub">numbers on the STOP list</div>
+
+      <div class="sms-card sms-inbox-card">
+        <div class="sms-inbox-head">
+          <h2 class="sms-inbox-title">SMS Usage</h2>
+        </div>
+        <table class="sms-table" id="usageTable">
+          <thead>
+            <tr>
+              <th class="c-num">#</th>
+              <th>Title</th>
+              <th>Sender</th>
+              <th>Type</th>
+              <th class="c-n">Intended Recipients</th>
+              <th class="c-n">Delivered</th>
+              <th class="c-n">Failed</th>
+              <th class="c-n">SMS Credits</th>
+              <th class="c-date">Date</th>
+              <th class="c-view">View</th>
+            </tr>
+          </thead>
+          <tbody id="usageRows">
+            <tr><td colspan="10" class="sms-empty"><i class="ph ph-spinner"></i> Loading usage&hellip;</td></tr>
+          </tbody>
+        </table>
+        <div class="sms-pager" id="usagePager" hidden>
+          <span class="sms-pager-text" id="usagePagerText">0 of 0</span>
+          <button type="button" class="sms-pager-btn" id="usagePrev" aria-label="Previous page"><i class="ph ph-arrow-left"></i></button>
+          <button type="button" class="sms-pager-btn" id="usageNext" aria-label="Next page"><i class="ph ph-arrow-right"></i></button>
+        </div>
       </div>
     </div>
 
-    <div class="sms-grid2">
-      <div class="sms-card">
-        <div class="sms-card-h">
-          <div>
-            <h2 class="sms-card-t"><i class="ph ph-chart-line-up"></i> Usage — last 30 days</h2>
-            <p class="sms-card-s">Units consumed per category</p>
+    <!-- ═══════════ DETAIL VIEW (eye icon) ═══════════ -->
+    <div id="usageDetailView" hidden>
+      <div class="sms-card sms-mt0">
+        <div class="sms-detail-head">
+          <div class="sms-detail-head-l">
+            <h2 class="sms-inbox-title" id="udTitle">&mdash;</h2>
+            <span class="sms-badge b-green" id="udType">SMS Msg</span>
           </div>
-          <span class="sms-badge b-gray" id="usageTotal">0 units</span>
+          <button type="button" class="sms-btn ink sm" id="udBack"><i class="ph ph-arrow-left"></i> Back</button>
         </div>
-        <div class="sms-chart-box"><canvas id="usageChart"></canvas></div>
-      </div>
 
-      <div class="sms-card">
-        <div class="sms-card-h">
-          <div>
-            <h2 class="sms-card-t"><i class="ph ph-list-bullets"></i> Recent activity</h2>
-            <p class="sms-card-s">Latest delivery events</p>
-          </div>
-          <button class="sms-btn ghost xs" id="refreshActivity"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
+        <div class="sms-detail-grid">
+          <table class="sms-fact">
+            <tbody>
+              <tr><th>Subject</th><td id="udSubject">&mdash;</td></tr>
+              <tr><th>Sender</th><td id="udSender">&mdash;</td></tr>
+              <tr><th>Date</th><td id="udDate">&mdash;</td></tr>
+            </tbody>
+          </table>
+          <table class="sms-fact sms-fact-r">
+            <tbody>
+              <tr><th>Intended Recipients</th><td id="udIntended">0</td></tr>
+              <tr><th>Delivered</th><td id="udDelivered">0</td></tr>
+              <tr><th>Failed</th><td id="udFailed">0</td></tr>
+              <tr><th>SMS Credits</th><td id="udCredits">0</td></tr>
+            </tbody>
+          </table>
         </div>
-        <ul class="sms-activity" id="activityList">
-          <li><div class="sms-empty"><i class="ph ph-spinner"></i>Loading activity…</div></li>
-        </ul>
-      </div>
-    </div>
 
-    <div class="sms-card">
-      <div class="sms-card-h">
-        <div>
-          <h2 class="sms-card-t"><i class="ph ph-broadcast"></i> Campaigns &amp; delivery</h2>
-          <p class="sms-card-s">Live progress, per-recipient receipts (who sent it, when, delivered or not), refunds and resends.</p>
+        <div class="sms-detail-tools">
+          <label class="sms-detail-filter">
+            <span>Filter by Status</span>
+            <select class="sms-select" id="udStatus">
+              <option value="">All</option>
+              <option value="QUEUED">Queued</option>
+              <option value="SENT">Sent</option>
+              <option value="DELIVERED">Delivered</option>
+              <option value="FAILED">Failed</option>
+              <option value="UNDELIVERED">Undelivered</option>
+              <option value="SKIPPED_OPT_OUT">Skipped (STOP)</option>
+            </select>
+          </label>
+          <button type="button" class="sms-btn ink sm" id="udResendFailed">
+            <i class="ph ph-arrows-clockwise"></i> Resend failed messages</button>
         </div>
-        <div class="sms-seg-tabs" id="campSeg">
-          <button class="sms-seg-tab is-on" data-seg="campaigns"><i class="ph ph-broadcast"></i> Campaigns</button>
-          <button class="sms-seg-tab" data-seg="logs"><i class="ph ph-list-bullets"></i> Delivery log</button>
-        </div>
-      </div>
 
-      <div class="sms-toolbar" id="campToolbar">
-        <div class="sms-search">
-          <i class="ph ph-magnifying-glass"></i>
-          <input class="sms-input" id="campSearch" placeholder="Search campaigns by title…">
-        </div>
-        <select class="sms-select" id="campStatus" style="width:auto;min-width:170px">
-          <option value="">All statuses</option>
-          <option value="SCHEDULED">Scheduled</option>
-          <option value="PROCESSING">Processing</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
-          <option value="FAILED">Failed</option>
-        </select>
-        <button class="sms-btn ghost sm" id="campRefresh"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
-      </div>
+        <table class="sms-table" id="udTable">
+          <thead>
+            <tr>
+              <th class="c-num">#</th>
+              <th>Adm No</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th class="c-n">SMS Credits</th>
+              <th>Delivery Info</th>
+              <th class="c-date">Date</th>
+              <th>Message</th>
+              <th>Resend</th>
+            </tr>
+          </thead>
+          <tbody id="udRows">
+            <tr><td colspan="9" class="sms-empty"><i class="ph ph-spinner"></i> Loading recipients&hellip;</td></tr>
+          </tbody>
+        </table>
 
-      <div class="sms-toolbar" id="logToolbar" style="display:none">
-        <div class="sms-search">
-          <i class="ph ph-magnifying-glass"></i>
-          <input class="sms-input" id="logSearch" placeholder="Search phone, student or parent…">
-        </div>
-        <select class="sms-select" id="logStatus" style="width:auto;min-width:180px">
-          <option value="">All delivery states</option>
-          <option value="QUEUED">Queued</option>
-          <option value="SENT">Sent</option>
-          <option value="DELIVERED">Delivered</option>
-          <option value="FAILED">Failed</option>
-          <option value="UNDELIVERED">Undelivered</option>
-          <option value="SKIPPED_OPT_OUT">Skipped (STOP)</option>
-        </select>
-        <button class="sms-btn ghost sm" id="logRefresh"><i class="ph ph-arrows-clockwise"></i> Refresh</button>
-      </div>
-
-      <!-- campaigns list -->
-      <div id="campList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading campaigns…</div></div>
-      <div class="sms-pager" id="campPager" style="display:none">
-        <span class="sms-pager-info" id="campPagerInfo"></span>
-        <div class="sms-pager-btns">
-          <button class="sms-btn ghost xs" id="campPrev">‹ Prev</button>
-          <button class="sms-btn ghost xs" id="campNext">Next ›</button>
-        </div>
-      </div>
-
-      <!-- campaign detail banner (visible when a campaign's rows are filtered) -->
-      <div class="sms-note plain" id="logCampBanner" style="display:none">
-        <i class="ph ph-broadcast"></i>
-        <span>Showing every recipient of <b id="logCampTitle">this campaign</b> —
-          open a row to read the exact text that went out.</span>
-        <button class="sms-btn sm" id="resendFailedBtn" style="margin-left:auto;flex:none">
-          <i class="ph ph-arrows-clockwise"></i> Resend failed</button>
-      </div>
-
-      <!-- logs table -->
-      <div id="logList" style="display:none">
-        <div class="sms-empty"><i class="ph ph-spinner"></i>Loading delivery log…</div>
-      </div>
-      <div class="sms-pager" id="logPager" style="display:none">
-        <span class="sms-pager-info" id="logPagerInfo"></span>
-        <div class="sms-pager-btns">
-          <button class="sms-btn ghost xs" id="logPrev">‹ Prev</button>
-          <button class="sms-btn ghost xs" id="logNext">Next ›</button>
+        <div class="sms-pager" id="udPager" hidden>
+          <span class="sms-pager-text" id="udPagerText">0 of 0</span>
+          <button type="button" class="sms-pager-btn" id="udPrev" aria-label="Previous page"><i class="ph ph-arrow-left"></i></button>
+          <button type="button" class="sms-pager-btn" id="udNext" aria-label="Next page"><i class="ph ph-arrow-right"></i></button>
         </div>
       </div>
     </div>
@@ -1517,7 +1646,7 @@
     }
     if (!loaded[name]) {
       loaded[name] = true;
-      if (name === 'usage')    { initUsage(); loadCampaigns(); }
+      if (name === 'usage')    { initUsage(); }
       if (name === 'buy')      { loadLedger(); }
       if (name === 'optouts')  { loadOptouts(); }
       if (name === 'settings') { loadTemplates(); }
@@ -1536,7 +1665,7 @@
       const t = u.searchParams.get('tab') || 'inbox';
       if (TABS.indexOf(t) < 0) return;                // unknown → let it navigate
       e.preventDefault();
-      clearTimeout(campTimer);
+      clearTimeout(usageTimer);
       showTab(t);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -1573,20 +1702,12 @@
       : (pct > 60 ? 'Healthy — good to send' : 'Watch — consider topping up');
     $('#healthThreshold').textContent = 'alert ≤ ' + fmt(thr);
 
-    const s = wallet.stats || {};
-    $('#kpiToday').textContent = fmt(s.sent_today);
-    $('#kpiMonth').textContent = fmt(s.sent_month);
-    $('#kpiDelivery').textContent = s.delivery_rate == null ? '—'
-      : s.delivery_rate + '%';
-    $('#kpiDeliverySub').textContent = s.delivery_rate == null
-      ? 'no terminal states yet' : fmt(s.delivered_30d) + ' delivered / 30 days';
-    $('#kpiOptout').textContent = fmt(s.opted_out);
-
-    const sched = (s.scheduled || 0) + (s.processing || 0);
-    $('#kpiTodaySub').textContent = sched
-      ? sched + ' campaign' + (sched > 1 ? 's' : '') + ' in flight'
-      : 'messages dispatched';
-    $('#pfBalance').textContent = fmt(bal);
+    // The KPI cards this used to paint (sent today / this month / delivery
+    // rate / opted out) were replaced by the target's "SMS Usage" table, so
+    // those elements are gone — writing to them threw and took the rest of
+    // the script down with it.
+    const pf = $('#pfBalance');
+    if (pf) pf.textContent = fmt(bal);
   }
 
   function refreshWallet() {
@@ -1667,21 +1788,14 @@
 
   function initUsage() {
     renderWallet();
-    if (wallet.usage_by_category) renderUsage(wallet.usage_by_category);
-    loadActivity();
+    const b = $('#usageBalance');
+    if (b) b.textContent = (wallet && wallet.balance != null)
+      ? fmt(wallet.balance) : '\u2014';
+    loadUsageList();
+    refreshWallet().then(w => {
+      if (b && w && w.balance != null) b.textContent = fmt(w.balance);
+    }).catch(() => {});
   }
-  function loadActivity() {
-    api('/api/sms/logs?page_size=8')
-      .then(d => renderActivity(d.rows))
-      .catch(() => { $('#activityList').innerHTML =
-        '<li><div class="sms-empty">Could not load activity.</div></li>'; });
-  }
-  $('#refreshActivity').addEventListener('click', () => {
-    refreshWallet().then(() => {
-      if (wallet.usage_by_category) renderUsage(wallet.usage_by_category);
-      loadActivity();
-    });
-  });
 
   /* ── compose: audience ───────────────────────────────────── */
   let audience = 'ALL';
@@ -1999,7 +2113,7 @@
       await refreshWallet();
       loaded.usage = true;
       showTab('usage');
-      loadCampaigns();
+      loadUsageList();
     } catch (e) {
       toast('Send failed', e.message, 'err');
       btn.disabled = false;
@@ -2015,318 +2129,248 @@
     renderEnc(analyze('')); runPreview();
   });
 
-  /* ── campaigns list ──────────────────────────────────────── */
-  let campPage = 1, campPages = 1, logPage = 1, logPages = 1;
-  let campTimer = null;
-
-  const CAMP_BADGE = {
-    DRAFT:'b-gray', SCHEDULED:'b-blue', PROCESSING:'b-blue',
-    COMPLETED:'b-green', CANCELLED:'b-gray', FAILED:'b-red'
-  };
-
-  function progressHtml(p) {
-    const t = p.total || 1;
-    const seg = (cls, n) => n > 0
-      ? '<i class="' + cls + '" style="width:' + (100 * n / t) + '%"></i>' : '';
-    return '<div class="sms-prog">' +
-      '<div class="sms-prog-bar">' +
-        seg('s-del', p.delivered) + seg('s-sent', p.sent) +
-        seg('s-queue', p.queued) + seg('s-fail', p.failed) +
-        seg('s-skip', p.skipped) +
-      '</div>' +
-      '<div class="sms-prog-legend">' +
-        '<span><i style="background:var(--g)"></i>' + fmt(p.delivered) + ' delivered</span>' +
-        '<span><i style="background:var(--blue)"></i>' + fmt(p.sent) + ' sent</span>' +
-        '<span><i style="background:var(--ok-t2)"></i>' + fmt(p.queued) + ' queued</span>' +
-        (p.failed ? '<span><i style="background:var(--red)"></i>' + fmt(p.failed) + ' failed</span>' : '') +
-        (p.skipped ? '<span><i style="background:#d7ded9"></i>' + fmt(p.skipped) + ' STOP</span>' : '') +
-        '<span style="margin-left:auto;font-weight:800;color:var(--ink)">' +
-          fmt(p.pct) + '% processed</span>' +
-      '</div></div>';
-  }
-
-  function renderCampaigns(rows) {
-    const box = $('#campList');
-    if (!rows.length) {
-      box.innerHTML = '<div class="sms-empty"><i class="ph ph-broadcast"></i>' +
-        'No campaigns yet — compose your first message.</div>';
-      return;
-    }
-    box.innerHTML = rows.map(c => {
-      const badge = CAMP_BADGE[c.status] || 'b-gray';
-      const p = c.progress || {};
-      const canCancel = c.status === 'SCHEDULED' || c.status === 'PROCESSING';
-      const scheduled = c.scheduled_at
-        ? '<span><i class="ph ph-clock-countdown"></i> ' + when(c.scheduled_at) + '</span>' : '';
-      return '<div class="sms-camp" data-id="' + c.id + '">' +
-        '<div class="sms-camp-top"><div style="min-width:0">' +
-          '<h3 class="sms-camp-title">' + esc(c.title) +
-            '<span class="sms-badge ' + badge + '">' + esc(c.status) + '</span>' +
-            '<span class="sms-badge b-gray">' + esc(c.category.replace(/_/g,' ')) + '</span>' +
-          '</h3>' +
-          '<div class="sms-camp-meta">' +
-            '<span><i class="ph ph-users-three"></i>' + fmt(c.total_targeted) + ' matched</span>' +
-            '<span><i class="ph ph-paper-plane-tilt"></i>' + fmt(c.total_queued) + ' queued</span>' +
-            '<span><i class="ph ph-wallet"></i>' + fmt(c.total_units_deducted) + ' units</span>' +
-            '<span><i class="ph ph-calendar-clock"></i>' + when(c.created_at) + '</span>' +
-            (c.sent_by ? '<span><i class="ph ph-user-plus"></i>' + esc(c.sent_by) + '</span>' : '') +
-            scheduled +
-          '</div>' +
-        '</div>' +
-        '<div class="sms-camp-actions">' +
-          '<button class="sms-btn ghost xs" data-act="logs">Delivery log</button>' +
-          (canCancel ? '<button class="sms-btn danger xs" data-act="cancel">Cancel</button>' : '') +
-        '</div></div>' +
-        progressHtml(p) +
-        (c.skipped_unsubscribed || c.skipped_invalid
-          ? '<div class="sms-prog-legend" style="margin-top:6px">' +
-            (c.skipped_unsubscribed ? '<span>' + fmt(c.skipped_unsubscribed) + ' opted out (not billed)</span>' : '') +
-            (c.skipped_invalid ? '<span>' + fmt(c.skipped_invalid) + ' invalid numbers</span>' : '') +
-            '</div>'
-          : '') +
-      '</div>';
-    }).join('');
-  }
-
-  async function loadCampaigns() {
-    const box = $('#campList');
-    box.innerHTML = '<div class="sms-empty"><i class="ph ph-spinner"></i>Loading campaigns…</div>';
-    try {
-      const d = await api('/api/sms/campaigns?page=' + campPage +
-        '&page_size=8&q=' + encodeURIComponent($('#campSearch').value.trim()) +
-        '&status=' + encodeURIComponent($('#campStatus').value));
-      campPages = d.pages || 1;
-      renderCampaigns(d.rows);
-      d.rows.forEach(c => { campCache[c.id] = c; });
-      $('#campPager').style.display = d.pages > 1 ? '' : 'none';
-      $('#campPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
-        ' · ' + fmt(d.total) + ' campaigns';
-      $('#campPrev').disabled = d.page <= 1;
-      $('#campNext').disabled = d.page >= d.pages;
-      if (d.balance != null) { wallet.balance = d.balance; renderWallet(); }
-      // auto-refresh while anything is still moving
-      const busy = d.rows.some(c => c.status === 'PROCESSING');
-      clearTimeout(campTimer);
-      if (busy) campTimer = setTimeout(loadCampaigns, 6000);
-    } catch (e) {
-      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
-    }
-  }
-
-  $('#campList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-act]'); if (!btn) return;
-    const id = Number(btn.closest('.sms-camp').dataset.id);
-    if (btn.dataset.act === 'logs') {
-      $('#logSearch').value = '';
-      $('#logStatus').value = '';
-      logPage = 1; logCampaign = id;
-      switchSeg('logs');
-      loadLogs();
-      return;
-    }
-    if (btn.dataset.act === 'cancel') {
-      const ok = await confirmBox('Cancel this campaign?',
-        'Queued messages that never reached the gateway are refunded.',
-        '', 'Cancel campaign', true);
-      if (!ok) return;
-      try {
-        const d = await api('/api/sms/campaigns/' + id + '/cancel',
-          {method:'POST'});
-        toast('Campaign cancelled',
-          d.refunded ? fmt(d.refunded) + ' units refunded' : 'nothing to refund');
-        await refreshWallet(); loadCampaigns();
-      } catch (err) { toast('Could not cancel', err.message, 'err'); }
-    }
-  });
-
-  $('#campSearch').addEventListener('input', () => {
-    clearTimeout(campTimer); campPage = 1; campTimer = setTimeout(loadCampaigns, 420);
-  });
-  $('#campStatus').addEventListener('change', () => { campPage = 1; loadCampaigns(); });
-  $('#campRefresh').addEventListener('click', loadCampaigns);
-  $('#campPrev').addEventListener('click', () => { if (campPage > 1) { campPage--; loadCampaigns(); } });
-  $('#campNext').addEventListener('click', () => { if (campPage < campPages) { campPage++; loadCampaigns(); } });
-
-  /* ── delivery logs ───────────────────────────────────────── */
-  let logCampaign = null;
-  const campCache = {};   // id → campaign row (titles the detail banner)
+  /* ── Track SMS Usage: list → detail → message ───────────────────── */
+  let usagePage = 1, usagePages = 1, usageTimer = null;
+  let udCampaign = null, udPage = 1, udPages = 1;
+  const usageCache = {};
+  const udLogCache = {};
   const LOG_BADGE = {
     QUEUED:'b-gray', SENT:'b-blue', DELIVERED:'b-green',
     FAILED:'b-red', UNDELIVERED:'b-red', SKIPPED_OPT_OUT:'b-gray'
   };
+  const USAGE_TYPE_BADGE = {
+    DRAFT:'b-gray', SCHEDULED:'b-blue', PROCESSING:'b-blue',
+    COMPLETED:'b-green', CANCELLED:'b-gray', FAILED:'b-red'
+  };
 
-  const logCache = {};
-  function renderLogs(rows) {
-    const box = $('#logList');
-    rows.forEach(r => { logCache[r.id] = r; });
+  function dShort(iso) {
+    if (!iso) return '\u2014';
+    const d = new Date(iso); if (isNaN(d)) return '\u2014';
+    return d.toLocaleDateString('en-US',
+      {month:'short', day:'numeric', year:'numeric'});
+  }
+  function dLong(iso) {
+    if (!iso) return '\u2014';
+    const d = new Date(iso); if (isNaN(d)) return '\u2014';
+    return d.toLocaleDateString('en-US',
+      {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+  }
+  function usageRow(colspan, msg) {
+    return '<tr><td colspan="' + colspan + '" class="sms-empty">' +
+      '<i class="ph ph-inbox"></i> ' + msg + '</td></tr>';
+  }
+
+  function renderUsageRows(rows) {
+    const box = $('#usageRows');
     if (!rows.length) {
-      box.innerHTML = '<div class="sms-empty"><i class="ph ph-list-bullets"></i>' +
-        'No log entries match this filter.</div>';
+      box.innerHTML = usageRow(10, 'No SMS usage yet \u2014 compose your first message.');
       return;
     }
-    box.innerHTML = '<div class="sms-table-wrap" style="box-shadow:none;border:0">' +
-      '<table class="sms-table"><thead><tr>' +
-      '<th>Recipient</th><th>Message</th><th>Status</th><th>Units</th>' +
-      '<th>Sent</th><th></th></tr></thead><tbody>' +
-      rows.map(r => {
-        const badge = LOG_BADGE[r.delivery_status] || 'b-gray';
-        const canResend = r.delivery_status === 'FAILED' ||
-                          r.delivery_status === 'UNDELIVERED';
-        const who = r.recipient_name || r.student_name || r.parent_name ||
-                    r.teacher_name || '';
-        return '<tr data-id="' + r.id + '">' +
-          '<td><div class="sms-td-main">' + esc(who || r.phone_display) + '</div>' +
-            (who ? '<div class="sms-td-sub mono">' + esc(r.phone_display) + '</div>' : '') +
-          '</td>' +
-          '<td><div class="sms-msg-cell" data-act="view" title="Click to read">' +
-            esc(r.message_body) + '</div></td>' +
-          '<td><span class="sms-badge ' + badge + '">' +
-            esc(r.delivery_status.replace(/_/g,' ')) + '</span>' +
-            (r.refunded ? '<div class="sms-td-sub" style="color:var(--g2)">refunded</div>' : '') +
-            (r.failure_reason ? '<div class="sms-td-sub">' + esc(r.failure_reason) + '</div>' : '') +
-          '</td>' +
-          '<td class="num">' + fmt(r.units_used) + '</td>' +
-          '<td class="sms-td-sub">' + (r.sent_at ? when(r.sent_at) : '—') + '</td>' +
-          '<td><div class="sms-camp-actions">' +
-            '<button class="sms-btn ghost xs" data-act="view">Open</button>' +
-            (canResend ? '<button class="sms-btn sm xs" data-act="resend">Resend</button>' : '') +
-          '</div></td></tr>';
-      }).join('') +
-      '</tbody></table></div>';
+    box.innerHTML = rows.map((c, i) => {
+      const p = c.progress || {};
+      const n = (usagePage - 1) * 10 + i + 1;
+      return '<tr class="sms-row" data-id="' + c.id + '">' +
+        '<td class="c-num">' + n + '</td>' +
+        '<td class="c-subject">' + esc(c.title) + '</td>' +
+        '<td class="c-from">' + esc(c.sent_by || 'Platform') + '</td>' +
+        '<td><span class="sms-badge ' + (USAGE_TYPE_BADGE[c.status] || 'b-gray') +
+          '">SMS Msg</span></td>' +
+        '<td class="c-n">' + fmt(c.total_targeted) + '</td>' +
+        '<td class="c-n">' + fmt(p.delivered || 0) + '</td>' +
+        '<td class="c-n">' + fmt(p.failed || 0) + '</td>' +
+        '<td class="c-n">' + fmt(c.total_units_deducted) + ' Credits</td>' +
+        '<td class="c-date">' + dShort(c.created_at) + '</td>' +
+        '<td class="c-view"><button type="button" class="sms-eye" data-act="open" ' +
+          'aria-label="View ' + esc(c.title) + '"><i class="ph ph-eye"></i></button></td>' +
+      '</tr>';
+    }).join('');
   }
 
-  async function loadLogs() {
-    const box = $('#logList');
-    box.innerHTML = '<div class="sms-empty"><i class="ph ph-spinner"></i>Loading delivery log…</div>';
+  async function loadUsageList() {
+    const box = $('#usageRows');
+    box.innerHTML = usageRow(10, 'Loading usage\u2026');
     try {
-      let url = '/api/sms/logs?page=' + logPage + '&page_size=15' +
-        '&q=' + encodeURIComponent($('#logSearch').value.trim()) +
-        '&status=' + encodeURIComponent($('#logStatus').value);
-      if (logCampaign) url += '&campaign=' + logCampaign;
-      const d = await api(url);
-      logPages = d.pages || 1;
-      renderLogs(d.rows);
-      const banner = $('#logCampBanner');
-      if (logCampaign) {
-        const c = campCache[logCampaign];
-        $('#logCampTitle').textContent = c ? c.title : ('campaign #' + logCampaign);
-        banner.style.display = '';
-      } else {
-        banner.style.display = 'none';
+      const d = await api('/api/sms/campaigns?page=' + usagePage + '&page_size=10');
+      usagePages = d.pages || 1;
+      (d.rows || []).forEach(c => { usageCache[c.id] = c; });
+      renderUsageRows(d.rows || []);
+      $('#usagePager').hidden = !(d.pages > 1);
+      $('#usagePagerText').textContent = (d.rows && d.rows.length)
+        ? ((d.page - 1) * 10 + 1) + ' - ' +
+          ((d.page - 1) * 10 + d.rows.length) + ' of ' + fmt(d.total)
+        : '0 of 0';
+      $('#usagePrev').disabled = d.page <= 1;
+      $('#usageNext').disabled = d.page >= d.pages;
+      if (d.balance != null) {
+        wallet.balance = d.balance; renderWallet();
+        const b = $('#usageBalance'); if (b) b.textContent = fmt(d.balance);
       }
-      $('#logPager').style.display = d.pages > 1 ? '' : 'none';
-      $('#logPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
-        ' · ' + fmt(d.total) + ' messages' +
-        (logCampaign ? ' · campaign #' + logCampaign : '');
-      $('#logPrev').disabled = d.page <= 1;
-      $('#logNext').disabled = d.page >= d.pages;
+      const busy = (d.rows || []).some(c => c.status === 'PROCESSING');
+      clearTimeout(usageTimer);
+      if (busy) usageTimer = setTimeout(loadUsageList, 6000);
     } catch (e) {
-      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
+      box.innerHTML = usageRow(10, esc(e.message));
     }
   }
 
-  $('#logList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-act]'); if (!btn) return;
-    const id = Number(btn.closest('tr').dataset.id);
-    if (btn.dataset.act === 'view') {
-      const r = logCache[id];
-      if (!r) return toast('Not found', 'Reload and try again.', 'err');
-      $('#msgSub').textContent =
-        (r.recipient_name ? r.recipient_name + ' · ' : '') +
-        r.phone_display + ' · ' + r.delivery_status.replace(/_/g,' ');
-      $('#msgBody').textContent = r.message_body;
-      $('#msgFacts').innerHTML =
-        '<div class="sms-msg-fact"><div class="l">Status</div><div class="v">' +
-          esc(r.delivery_status.replace(/_/g,' ')) + '</div></div>' +
-        '<div class="sms-msg-fact"><div class="l">Units charged</div><div class="v">' +
-          fmt(r.units_used) + (r.refunded ? ' (refunded)' : '') + '</div></div>' +
-        '<div class="sms-msg-fact"><div class="l">Recipient</div><div class="v">' +
-          esc(r.recipient_name || r.student_name || r.parent_name ||
-              r.teacher_name || '—') + '</div></div>' +
-        '<div class="sms-msg-fact"><div class="l">Sent by</div><div class="v">' +
-          esc(r.sent_by || 'Platform') + '</div></div>' +
-        '<div class="sms-msg-fact"><div class="l">Sent</div><div class="v">' +
-          (r.sent_at ? when(r.sent_at) : 'not sent') + '</div></div>' +
-        '<div class="sms-msg-fact"><div class="l">Delivered</div><div class="v">' +
-          (r.delivered_at ? when(r.delivered_at)
-            : r.delivery_status === 'DELIVERED' ? 'confirmed by carrier'
-            : 'not confirmed') + '</div></div>' +
-        (r.provider_message_id
-          ? '<div class="sms-msg-fact"><div class="l">Gateway ref</div>' +
-            '<div class="v mono">' + esc(r.provider_message_id) + '</div></div>'
-          : '') +
-        (r.campaign_title ? '<div class="sms-msg-fact"><div class="l">Campaign</div><div class="v">' +
-          esc(r.campaign_title) + '</div></div>' : '') +
-        (r.failure_reason ? '<div class="sms-msg-fact"><div class="l">Failure</div><div class="v">' +
-          esc(r.failure_reason) + '</div></div>' : '');
-      const resend = $('#msgResend');
+  function showUsageDetail(id) {
+    const c = usageCache[id]; if (!c) return;
+    udCampaign = id; udPage = 1;
+    const p = c.progress || {};
+    $('#udTitle').textContent = c.title;
+    $('#udSubject').textContent = c.title;
+    $('#udSender').textContent = c.sent_by || 'Platform';
+    $('#udDate').textContent = dLong(c.created_at);
+    $('#udIntended').textContent = fmt(c.total_targeted);
+    $('#udDelivered').textContent = fmt(p.delivered || 0);
+    $('#udFailed').textContent = fmt(p.failed || 0);
+    $('#udCredits').textContent = fmt(c.total_units_deducted);
+    $('#udType').className =
+      'sms-badge ' + (USAGE_TYPE_BADGE[c.status] || 'b-gray');
+    $('#udStatus').value = '';
+    $('#usageListView').hidden = true;
+    $('#usageDetailView').hidden = false;
+    loadUdLogs();
+    $('#usageDetailView').scrollIntoView({block:'start'});
+  }
+
+  function hideUsageDetail() {
+    udCampaign = null;
+    $('#usageDetailView').hidden = true;
+    $('#usageListView').hidden = false;
+  }
+
+  /* The carrier receipt the target shows: number + outcome + wording. */
+  function deliveryInfo(r) {
+    const phone = r.phone_number || r.phone_display || '';
+    const s = r.delivery_status;
+    if (s === 'DELIVERED')
+      return phone + ' (Success) The message has been successfully delivered ' +
+             'to the recipient\u2019s handset';
+    if (s === 'FAILED' || s === 'UNDELIVERED')
+      return phone + ' (Failed) ' +
+             (r.failure_reason || 'The message could not be delivered');
+    if (s === 'SENT')
+      return phone + ' (Sent) Handed to the carrier \u2014 awaiting the ' +
+             'delivery receipt';
+    if (s === 'SKIPPED_OPT_OUT')
+      return phone + ' (Skipped) Recipient has opted out (STOP) \u2014 not billed';
+    return phone + ' (Queued) Waiting to be handed to the carrier';
+  }
+
+  function renderUdLogs(rows) {
+    const box = $('#udRows');
+    if (!rows.length) {
+      box.innerHTML = usageRow(9, 'No recipients match this filter.');
+      return;
+    }
+    box.innerHTML = rows.map((r, i) => {
+      const badge = LOG_BADGE[r.delivery_status] || 'b-gray';
       const canResend = r.delivery_status === 'FAILED' ||
                         r.delivery_status === 'UNDELIVERED';
-      resend.style.display = canResend ? '' : 'none';
-      resend.onclick = async () => {
-        try {
-          const d = await api('/api/sms/logs/' + r.id + '/resend', {method:'POST'});
-          toast('Queued for resend', fmt(d.units_charged) + ' units charged');
-          closeModal('msgOverlay'); await refreshWallet(); loadLogs();
-        } catch (err) { toast('Resend failed', err.message, 'err'); }
-      };
-      openModal('msgOverlay');
+      const who = r.recipient_name || r.student_name || r.parent_name ||
+                  r.teacher_name || r.phone_display;
+      const n = (udPage - 1) * 10 + i + 1;
+      return '<tr class="sms-row" data-id="' + r.id + '">' +
+        '<td class="c-num">' + n + '</td>' +
+        '<td class="c-adm">' + esc(r.admission_no || '\u2014') + '</td>' +
+        '<td class="c-from">' + esc(who) + '</td>' +
+        '<td><span class="sms-badge ' + badge + '">' +
+          esc(r.delivery_status.replace(/_/g, ' ')) + '</span></td>' +
+        '<td class="c-n">' + fmt(r.units_used) +
+          (r.refunded ? ' <span class="sms-td-sub">(refunded)</span>' : '') + '</td>' +
+        '<td class="c-delivery">' + esc(deliveryInfo(r)) + '</td>' +
+        '<td class="c-date">' + dLong(r.sent_at || r.created_at) + '</td>' +
+        '<td><button type="button" class="sms-btn ghost xs" data-act="msg">' +
+          'View Message</button></td>' +
+        '<td>' + (canResend
+          ? '<button type="button" class="sms-btn xs" data-act="resend">Resend</button>'
+          : '') + '</td>' +
+      '</tr>' +
+      '<tr class="sms-msg-panel" id="ud-msg-' + r.id + '"><td colspan="9">' +
+        '<div class="sms-msg-t">Message</div>' +
+        '<div class="sms-msg-b">' + esc(r.message_body) + '</div>' +
+      '</td></tr>';
+    }).join('');
+  }
+
+  async function loadUdLogs() {
+    const box = $('#udRows');
+    box.innerHTML = usageRow(9, 'Loading recipients\u2026');
+    try {
+      const d = await api('/api/sms/logs?page=' + udPage + '&page_size=10' +
+        '&campaign=' + udCampaign +
+        '&status=' + encodeURIComponent($('#udStatus').value || ''));
+      udPages = d.pages || 1;
+      (d.rows || []).forEach(r => { udLogCache[r.id] = r; });
+      renderUdLogs(d.rows || []);
+      $('#udPager').hidden = !(d.pages > 1);
+      $('#udPagerText').textContent = (d.rows && d.rows.length)
+        ? ((udPage - 1) * 10 + 1) + ' - ' +
+          ((udPage - 1) * 10 + d.rows.length) + ' of ' + fmt(d.total)
+        : '0 of 0';
+      $('#udPrev').disabled = udPage <= 1;
+      $('#udNext').disabled = udPage >= udPages;
+    } catch (e) {
+      box.innerHTML = usageRow(9, esc(e.message));
+    }
+  }
+
+  $('#usageRows').addEventListener('click', e => {
+    const btn = e.target.closest('[data-act="open"]'); if (!btn) return;
+    showUsageDetail(Number(btn.closest('tr').dataset.id));
+  });
+  $('#udBack').addEventListener('click', hideUsageDetail);
+  $('#udStatus').addEventListener('change', () => { udPage = 1; loadUdLogs(); });
+  $('#udPrev').addEventListener('click', () => {
+    if (udPage > 1) { udPage--; loadUdLogs(); }
+  });
+  $('#udNext').addEventListener('click', () => {
+    if (udPage < udPages) { udPage++; loadUdLogs(); }
+  });
+  $('#usagePrev').addEventListener('click', () => {
+    if (usagePage > 1) { usagePage--; loadUsageList(); }
+  });
+  $('#usageNext').addEventListener('click', () => {
+    if (usagePage < usagePages) { usagePage++; loadUsageList(); }
+  });
+
+  $('#udRows').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const id = Number(btn.closest('tr').dataset.id);
+    if (btn.dataset.act === 'msg') {
+      const panel = document.getElementById('ud-msg-' + id);
+      if (!panel) return;
+      const open = panel.classList.toggle('is-open');
+      btn.textContent = open ? 'Hide Message' : 'View Message';
       return;
     }
     if (btn.dataset.act === 'resend') {
       try {
         const d = await api('/api/sms/logs/' + id + '/resend', {method:'POST'});
         toast('Queued for resend', fmt(d.units_charged) + ' units charged');
-        await refreshWallet(); loadLogs();
+        await refreshWallet(); loadUdLogs();
       } catch (err) { toast('Resend failed', err.message, 'err'); }
     }
   });
 
-  $('#resendFailedBtn').addEventListener('click', async () => {
-    if (!logCampaign) return;
+  $('#udResendFailed').addEventListener('click', async () => {
+    if (!udCampaign) return;
     const ok = await confirmBox('Resend every failed message?',
-      'Each retry is a fresh gateway hand-off and is charged again — only ' +
+      'Each retry is a fresh gateway hand-off and is charged again \u2014 only ' +
       'numbers that re-enter the queue cost units.',
       '', 'Resend failed', false);
     if (!ok) return;
     try {
-      const d = await api('/api/sms/campaigns/' + logCampaign + '/resend-failed',
+      const d = await api('/api/sms/campaigns/' + udCampaign + '/resend-failed',
         {method:'POST'});
       toast('Re-queued for delivery',
         fmt(d.resent) + ' resent' +
-        (d.skipped ? ' · ' + fmt(d.skipped) + ' skipped' : '') +
-        (d.still_failed ? ' · ' + fmt(d.still_failed) + ' still failing' : ''));
-      await refreshWallet(); loadLogs(); loadCampaigns();
-    } catch (e) { toast('Could not resend', e.message, 'err'); }
+        (d.skipped ? ' \u00b7 ' + fmt(d.skipped) + ' skipped' : '') +
+        (d.still_failed ? ' \u00b7 ' + fmt(d.still_failed) + ' still failing' : ''));
+      await refreshWallet(); loadUdLogs(); loadUsageList();
+    } catch (err) { toast('Could not resend', err.message, 'err'); }
   });
-
-  let logTimer = null;
-  $('#logSearch').addEventListener('input', () => {
-    clearTimeout(logTimer); logPage = 1; logTimer = setTimeout(loadLogs, 420);
-  });
-  $('#logStatus').addEventListener('change', () => { logPage = 1; loadLogs(); });
-  $('#logRefresh').addEventListener('click', () => { logCampaign = null; loadLogs(); });
-  $('#logPrev').addEventListener('click', () => { if (logPage > 1) { logPage--; loadLogs(); } });
-  $('#logNext').addEventListener('click', () => { if (logPage < logPages) { logPage++; loadLogs(); } });
-
-  function switchSeg(seg) {
-    $$('#campSeg .sms-seg-tab').forEach(b =>
-      b.classList.toggle('is-on', b.dataset.seg === seg));
-    $('#campToolbar').style.display = seg === 'campaigns' ? '' : 'none';
-    $('#logToolbar').style.display = seg === 'logs' ? '' : 'none';
-    $('#campList').style.display = seg === 'campaigns' ? '' : 'none';
-    $('#campPager').style.display = (seg === 'campaigns' && campPages > 1) ? '' : 'none';
-    $('#logList').style.display = seg === 'logs' ? '' : 'none';
-    $('#logPager').style.display = (seg === 'logs' && logPages > 1) ? '' : 'none';
-    if (seg === 'logs' && !loaded.logs) { loaded.logs = true; loadLogs(); }
-  }
-  $$('#campSeg .sms-seg-tab').forEach(b =>
-    b.addEventListener('click', () => {
-      // clicking the seg directly shows the full log; the campaign filter is
-      // only set from a card's "Delivery log" button
-      if (b.dataset.seg === 'logs') logCampaign = null;
-      switchSeg(b.dataset.seg);
-    }));
 
   /* ── billing: package picker ─────────────────────────────── */
   let selectedPack = null;
@@ -2800,7 +2844,9 @@
   // switching away cancels the campaign poll — a sub-nav click reloads the
   // page anyway, so only the in-page header/hero shortcuts need this
   $$('[data-goto]').forEach(b => b.addEventListener('click', () => {
-    clearTimeout(campTimer);
+    // an in-page shortcut switches tabs without a reload, so stop the
+    // usage auto-refresh poll while the tab is hidden
+    clearTimeout(usageTimer);
   }));
   </script>
 {% endblock %}
