@@ -13,7 +13,7 @@ logger = logging.getLogger("students.security.integrity")
 
 def _integrity_key():
     material = getattr(settings, "DATA_INTEGRITY_KEY", None) or settings.SECRET_KEY
-    return hashlib.sha256(f"edunexus-integrity::{material}".encode("utf-8")).digest()
+    return hashlib.sha256(f"mainametrics-integrity::{material}".encode("utf-8")).digest()
 
 
 def compute_mark_checksum(mark):

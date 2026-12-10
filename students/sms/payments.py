@@ -7,7 +7,7 @@ gateways so Paystack/Flutterwave can sit alongside M-Pesa Daraja.
                             path (PENDING -> COMPLETED + credit) still runs.
     MpesaStkAdapter         Safaricom Daraja STK Push (Express checkout).
 
-Select with EDUNEXUS_PAYMENT_PROVIDER=auto|mpesa|mock  ('auto' picks mpesa
+Select with MAINAMETRICS_PAYMENT_PROVIDER=auto|mpesa|mock  ('auto' picks mpesa
 only when consumer credentials exist, otherwise mock).
 """
 import base64

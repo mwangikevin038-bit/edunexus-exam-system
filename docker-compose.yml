@@ -1,4 +1,4 @@
-# EduNexus Exam System — full stack in containers (works on any Docker host,
+# Mainametrics Exam System — full stack in containers (works on any Docker host,
 # tuned for an Oracle Cloud Always Free ARM instance).
 #
 #   docker compose --profile tunnel up -d --build     # app + free HTTPS tunnel
@@ -6,7 +6,7 @@
 #
 # One-time setup: copy .env.example -> .env and fill in the secrets.
 
-name: edunexus
+name: mainametrics
 
 x-app-env: &app-env
   # ── Secrets & core (read from .env) ──
@@ -20,21 +20,21 @@ x-app-env: &app-env
   # ── Production behaviour (safe defaults for a tunnel deployment) ──
   DJANGO_DEBUG: "False"
   ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
-  EDUNEXUS_SECURE_PROXY: "True"
+  MAINAMETRICS_SECURE_PROXY: "True"
   SECURE_SSL_REDIRECT: "True"
   SESSION_COOKIE_SECURE: "True"
   CSRF_COOKIE_SECURE: "True"
-  EDUNEXUS_SERVE_MEDIA: "True"
-  EDUNEXUS_PDF_ENGINE: ${EDUNEXUS_PDF_ENGINE:-auto}
+  MAINAMETRICS_SERVE_MEDIA: "True"
+  MAINAMETRICS_PDF_ENGINE: ${MAINAMETRICS_PDF_ENGINE:-auto}
   # ── Internal service addresses (override the localhost defaults) ──
   DB_HOST: db
   DB_PORT: "5432"
   REDIS_HOST: redis
   REDIS_PORT: "6379"
-  EDUNEXUS_REDIS_URL: redis://redis:6379/0
+  MAINAMETRICS_REDIS_URL: redis://redis:6379/0
   CELERY_BROKER_URL: redis://redis:6379/0
   CELERY_RESULT_BACKEND: redis://redis:6379/1
-  EDUNEXUS_INTERNAL_URL: http://web:8080
+  MAINAMETRICS_INTERNAL_URL: http://web:8080
 
 services:
   db:

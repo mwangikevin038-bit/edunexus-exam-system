@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 """
-Django settings for EduNexus Exam System.
+Django settings for Mainametrics Exam System.
 """
 import os
 from pathlib import Path
@@ -66,7 +66,7 @@ LOCAL_ALLOWED_HOSTS = [
     '192.168.115.230',
     '192.168.41.238',
     '192.168.36.203',
-    'edunexus.local',
+    'mainametrics.local',
 ]
 
 # DEBUG (school LAN / dev): accept ANY host so the app keeps working when a
@@ -159,9 +159,9 @@ DATA_INTEGRITY_KEY = os.environ.get('DATA_INTEGRITY_KEY', SECRET_KEY)
 # -----------------------------------------------------------------------------
 # LocMemCache is per-process and breaks rate limiting with multiple Gunicorn
 # workers.  Production MUST use a shared backend (Redis recommended).
-# Set EDUNEXUS_REDIS_URL=redis://127.0.0.1:6379/0 to enable.
+# Set MAINAMETRICS_REDIS_URL=redis://127.0.0.1:6379/0 to enable.
 # ==============================================================================
-_REDIS_URL = os.environ.get('EDUNEXUS_REDIS_URL', '')
+_REDIS_URL = os.environ.get('MAINAMETRICS_REDIS_URL', '')
 
 if _REDIS_URL:
     # ── Connection budget ────────────────────────────────────────────────
@@ -258,12 +258,12 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024    # 5 MB — switch to temp file 
 # then re-link them in the admin without ending up with a pile of
 # throwaway guardians.
 UNLINKED_GUARDIAN_PHONE = os.environ.get(
-    'EDUNEXUS_UNLINKED_GUARDIAN_PHONE', '0700000000',
+    'MAINAMETRICS_UNLINKED_GUARDIAN_PHONE', '0700000000',
 )
 # Name written to the placeholder Guardian row so it's easy to spot
 # in the admin and re-link via the link button.
 UNLINKED_GUARDIAN_NAME = os.environ.get(
-    'EDUNEXUS_UNLINKED_GUARDIAN_NAME', 'Unlinked — link in Faculty admin',
+    'MAINAMETRICS_UNLINKED_GUARDIAN_NAME', 'Unlinked — link in Faculty admin',
 )
 
 # ── HTTPS / proxy behaviour ────────────────────────────────────────────────
@@ -276,7 +276,7 @@ def env_flag(name, default):
 # Trust X-Forwarded-Proto from the reverse proxy so Django knows the original
 # request was HTTPS. Without this, SECURE_SSL_REDIRECT would loop forever
 # behind cloudflared/Caddy.
-if env_flag('EDUNEXUS_SECURE_PROXY', not DEBUG):
+if env_flag('MAINAMETRICS_SECURE_PROXY', not DEBUG):
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 SESSION_COOKIE_SECURE = env_flag('SESSION_COOKIE_SECURE', not DEBUG)
@@ -288,7 +288,7 @@ CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_SSL_REDIRECT = env_flag('SECURE_SSL_REDIRECT', not DEBUG)
 
 # Production only — don't enable in dev (breaks HTTP).
-if not DEBUG and env_flag('EDUNEXUS_HSTS', True):
+if not DEBUG and env_flag('MAINAMETRICS_HSTS', True):
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
@@ -391,8 +391,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # UNFOLD ADMIN
 # ==============================================================================
 UNFOLD = {
-    "SITE_TITLE": "EDUNEXUS Superadmin Engine",
-    "SITE_HEADER": "EDUNEXUS",
+    "SITE_TITLE": "MAINAMETRICS Superadmin Engine",
+    "SITE_HEADER": "MAINAMETRICS",
     "SHOW_METRICS": True,
     "DASHBOARD_CALLBACK": "students.dashboard.get_dashboard_context",
     "SIDEBAR": {
@@ -425,7 +425,7 @@ ROOT_URLCONF = 'school.urls'
 
 # Parse-once template loaders (see TEMPLATES below). Env-gated so you can
 # fall back to the live-reload loaders while editing templates.
-if os.environ.get('EDUNEXUS_TEMPLATE_CACHE', '1') == '0':
+if os.environ.get('MAINAMETRICS_TEMPLATE_CACHE', '1') == '0':
     _template_loaders = [
         'django.template.loaders.filesystem.Loader',
         'django.template.loaders.app_directories.Loader',
@@ -455,7 +455,7 @@ TEMPLATES = [
             ],
             # Parse every template once and re-use the compiled AST —
             # re-reading + re-parsing cost 26-58 ms per page before.
-            # EDUNEXUS_TEMPLATE_CACHE=0 disables it while you edit
+            # MAINAMETRICS_TEMPLATE_CACHE=0 disables it while you edit
             # templates (then restart the server to pick changes up).
             'loaders': _template_loaders,
         },
@@ -515,25 +515,25 @@ CHANNEL_LAYERS = {
 # All keys are env placeholders — see .env.example. Defaults are the
 # offline dev providers (console gateway + mock payments) so the whole
 # module works end-to-end with zero credentials.
-SMS_PROVIDER = os.environ.get('EDUNEXUS_SMS_PROVIDER', 'console').strip().lower()
-SMS_API_KEY = os.environ.get('EDUNEXUS_SMS_API_KEY', '')
-SMS_API_USERNAME = os.environ.get('EDUNEXUS_SMS_API_USERNAME', '')
-SMS_DEFAULT_SENDER_ID = os.environ.get('EDUNEXUS_SMS_SENDER_ID', 'EDUNEXUS').strip() or 'EDUNEXUS'
+SMS_PROVIDER = os.environ.get('MAINAMETRICS_SMS_PROVIDER', 'console').strip().lower()
+SMS_API_KEY = os.environ.get('MAINAMETRICS_SMS_API_KEY', '')
+SMS_API_USERNAME = os.environ.get('MAINAMETRICS_SMS_API_USERNAME', '')
+SMS_DEFAULT_SENDER_ID = os.environ.get('MAINAMETRICS_SMS_SENDER_ID', 'MAINAMETRICS').strip() or 'MAINAMETRICS'
 # Shared secret for payment / DLR / inbound webhooks (X-SMS-Webhook-Secret).
 # Empty = verification disabled (dev only).
-SMS_WEBHOOK_SECRET = os.environ.get('EDUNEXUS_SMS_WEBHOOK_SECRET', '')
+SMS_WEBHOOK_SECRET = os.environ.get('MAINAMETRICS_SMS_WEBHOOK_SECRET', '')
 # Batch size for the background dispatch worker.
-SMS_CHUNK_SIZE = int(os.environ.get('EDUNEXUS_SMS_CHUNK_SIZE', '100'))
+SMS_CHUNK_SIZE = int(os.environ.get('MAINAMETRICS_SMS_CHUNK_SIZE', '100'))
 
 # Payment adapter: 'auto' (M-Pesa when keys exist, else mock), 'mpesa', 'mock'.
-PAYMENT_PROVIDER = os.environ.get('EDUNEXUS_PAYMENT_PROVIDER', 'auto').strip().lower()
-MPESA_ENV = os.environ.get('EDUNEXUS_MPESA_ENV', 'sandbox').strip().lower()
-MPESA_CONSUMER_KEY = os.environ.get('EDUNEXUS_MPESA_CONSUMER_KEY', '')
-MPESA_CONSUMER_SECRET = os.environ.get('EDUNEXUS_MPESA_CONSUMER_SECRET', '')
-MPESA_SHORTCODE = os.environ.get('EDUNEXUS_MPESA_SHORTCODE', '')
-MPESA_PASSKEY = os.environ.get('EDUNEXUS_MPESA_PASSKEY', '')
+PAYMENT_PROVIDER = os.environ.get('MAINAMETRICS_PAYMENT_PROVIDER', 'auto').strip().lower()
+MPESA_ENV = os.environ.get('MAINAMETRICS_MPESA_ENV', 'sandbox').strip().lower()
+MPESA_CONSUMER_KEY = os.environ.get('MAINAMETRICS_MPESA_CONSUMER_KEY', '')
+MPESA_CONSUMER_SECRET = os.environ.get('MAINAMETRICS_MPESA_CONSUMER_SECRET', '')
+MPESA_SHORTCODE = os.environ.get('MAINAMETRICS_MPESA_SHORTCODE', '')
+MPESA_PASSKEY = os.environ.get('MAINAMETRICS_MPESA_PASSKEY', '')
 # Defaults to SITE_URL + the payment webhook path (overridable per tunnel).
-MPESA_CALLBACK_URL = os.environ.get('EDUNEXUS_MPESA_CALLBACK_URL', '')
+MPESA_CALLBACK_URL = os.environ.get('MAINAMETRICS_MPESA_CALLBACK_URL', '')
 
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Africa/Nairobi'
@@ -570,7 +570,7 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = f'EDUNEXUS Portal <{EMAIL_HOST_USER}>'
+DEFAULT_FROM_EMAIL = f'MAINAMETRICS Portal <{EMAIL_HOST_USER}>'
 EMAIL_CHARSET = 'utf-8'
 DEFAULT_CHARSET = 'utf-8'
 

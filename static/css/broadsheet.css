@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   EDUNEXUS - Broadsheet Component
+   MAINAMETRICS - Broadsheet Component
    Loaded globally so HTMX-injected partials inherit styles.
    Screen styles below. Canonical @media print block at bottom.
    ═══════════════════════════════════════════════════════════════ */
@@ -394,7 +394,7 @@
         size: A4 landscape;
         margin: 8mm 10mm 18mm 10mm;
         @bottom-center {
-            content: "GENERATED FROM EDUNEXUS EXAM SYSTEM © 2026";
+            content: "GENERATED FROM MAINAMETRICS EXAM SYSTEM © 2026";
             font-family: "Times New Roman", Times, serif;
             font-size: 8pt;
             font-weight: 700;

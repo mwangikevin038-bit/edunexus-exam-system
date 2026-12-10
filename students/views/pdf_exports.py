@@ -558,8 +558,8 @@ def _generate_pdf(patched_html, *, landscape=False, margin=None, engine='auto',
         margins: Optional dict with top/right/bottom/left margin strings.
     """
     # Env override — low-memory servers can force one engine, e.g.
-    # EDUNEXUS_PDF_ENGINE=weasyprint skips launching Chromium entirely.
-    engine = (os.environ.get('EDUNEXUS_PDF_ENGINE') or engine).strip().lower()
+    # MAINAMETRICS_PDF_ENGINE=weasyprint skips launching Chromium entirely.
+    engine = (os.environ.get('MAINAMETRICS_PDF_ENGINE') or engine).strip().lower()
 
     # ── Try Playwright (pixel-perfect rendering) ──
     if engine in ('auto', 'playwright') and _HAS_PLAYWRIGHT:
@@ -663,7 +663,7 @@ def _embed_media_images_base64(template_html):
     data URI so PDF renderers never need a live HTTP origin.
 
     The logo already gets this treatment; the signature did not, so bulk
-    PDFs printed without it whenever EDUNEXUS_INTERNAL_URL was unset (the
+    PDFs printed without it whenever MAINAMETRICS_INTERNAL_URL was unset (the
     Celery <base> tag pointed at an empty string and WeasyPrint silently
     dropped the external request). Storage is read directly — no server
     required. Files that no longer exist on disk are left as-is so the
@@ -694,11 +694,11 @@ def _embed_media_images_base64(template_html):
 _STANDALONE_CSS_CACHE = {}
 
 
-def _build_standalone_print_html(fragment_html, request, title='EduNexus Document'):
+def _build_standalone_print_html(fragment_html, request, title='Mainametrics Document'):
     """Wrap a rendered template fragment in a complete HTML document.
 
     Uses the exact CSS composition of the browser print popup
-    (EDUNEXUSPrint.openPrintWindow): print-shared.css first, then
+    (MAINAMETRICSPrint.openPrintWindow): print-shared.css first, then
     broadsheet.css — guaranteeing on-screen/print/PDF parity.
     """
     shared_css = _get_playwright_css() if _HAS_PLAYWRIGHT else ''
@@ -1463,8 +1463,8 @@ AUTO_PRINT_JS = '''<script>
 
 def _build_report_popup_html(request, context, *, title, disable_chart_animation=False, auto_print=False):
     """
-    Compose the exact document EDUNEXUSPrint's print popup writes for report
-    cards (static/js/edunexus_print.js -> writePopup):
+    Compose the exact document MAINAMETRICSPrint's print popup writes for report
+    cards (static/js/mainametrics_print.js -> writePopup):
 
         print-shared.css + #pagePrintCSS rules + portrait @page overrides
         body = #reportCardsContainer > .rc-card-scroll > report card

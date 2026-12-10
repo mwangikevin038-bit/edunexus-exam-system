@@ -1,5 +1,5 @@
 """
-Enterprise security framework for EduNexus multi-tenant exam system.
+Enterprise security framework for Mainametrics multi-tenant exam system.
 """
 
 import logging

@@ -3,7 +3,7 @@
 #   DEPLOY_HOST   - server IP or hostname
 #   DEPLOY_USER   - ssh user (e.g. ubuntu / opc)
 #   DEPLOY_SSH_KEY- private key (PEM) with access to the server
-#   DEPLOY_PATH   - checkout path on the server (e.g. /opt/edunexus)
+#   DEPLOY_PATH   - checkout path on the server (e.g. /opt/mainametrics)
 name: Deploy
 
 on:

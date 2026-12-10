@@ -1,16 +1,16 @@
-# EduNexus — HTTP service (Gunicorn)
+# Mainametrics — HTTP service (Gunicorn)
 #
-#   cp deploy/edunexus.service /etc/systemd/system/
-#   systemctl daemon-reload && systemctl enable --now edunexus
-#   journalctl -u edunexus -f
+#   cp deploy/mainametrics.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now mainametrics
+#   journalctl -u mainametrics -f
 #
-# Environment comes from /var/www/edunexus/.env via python-dotenv (loaded by
+# Environment comes from /var/www/mainametrics/.env via python-dotenv (loaded by
 # school/settings.py at import), NOT via EnvironmentFile — systemd's parsing
 # of unquoted values with spaces/unicode is stricter than dotenv's, and the
 # .env format is already shared with local development.
 
 [Unit]
-Description=EduNexus exam system (Gunicorn HTTP)
+Description=Mainametrics exam system (Gunicorn HTTP)
 After=network-online.target postgresql.service redis-server.service
 Wants=network-online.target redis-server.service
 # Do not start before the database exists — migrations run at deploy time,
@@ -21,9 +21,9 @@ Requires=postgresql.service
 Type=simple
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/edunexus
+WorkingDirectory=/var/www/mainametrics
 
-ExecStart=/var/www/edunexus/venv/bin/gunicorn \
+ExecStart=/var/www/mainametrics/venv/bin/gunicorn \
           --config deploy/gunicorn.conf.py \
           school.wsgi:application
 
@@ -48,7 +48,7 @@ LockPersonality=true
 #   media/        uploads (signatures, logos, photos)
 #   staticfiles/  collectstatic output
 #   logs/         rotating security log
-ReadWritePaths=/var/www/edunexus/media /var/www/edunexus/staticfiles /var/www/edunexus/logs
+ReadWritePaths=/var/www/mainametrics/media /var/www/mainametrics/staticfiles /var/www/mainametrics/logs
 
 # Cap blast radius if something goes wrong: no raw sockets, no privilege
 # escalation, bounded address families (TCP/UDP/UNIX only — no netlink).

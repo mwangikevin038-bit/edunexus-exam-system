@@ -1,5 +1,5 @@
 ﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   EDUNEXUS â€” WeasyPrint-Compatible Print CSS
+   MAINAMETRICS â€” WeasyPrint-Compatible Print CSS
    Fallback for Celery/background tasks where speed > perfect fidelity.
    Uses table layouts, no CSS variables, no gap, no grid.
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
@@ -8,7 +8,7 @@
     size: A4 portrait;
     margin: 7mm 5mm 18mm 5mm;
     @bottom-center {
-        content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";
+        content: "GENERATED FROM MAINAMETRICS EXAM SYSTEM \00a9 2026";
         font-family: "Times New Roman", Times, serif;
         font-size: 7pt;
         font-weight: 700;
@@ -34,7 +34,7 @@
     size: A4 landscape;
     margin: 8mm 10mm 12mm 10mm;
     @bottom-center {
-        content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";
+        content: "GENERATED FROM MAINAMETRICS EXAM SYSTEM \00a9 2026";
         font-family: "Times New Roman", Times, serif;
         font-size: 8pt;
         font-weight: 700;

@@ -63,7 +63,7 @@ class RateLimitedPasswordResetView(PasswordResetView):
     email_template_name = 'email/password_reset_email.txt'
     html_email_template_name = 'email/password_reset_email.html'
     subject_template_name = 'email/password_reset_subject.txt'
-    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'EDUNEXUS Portal <edunexus.system@gmail.com>')
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'MAINAMETRICS Portal <edunexus.system@gmail.com>')
     success_url = '/forgot-password/done/'
 
     RATE_LIMIT_KEY = 'password_reset_attempts'

@@ -5,24 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light">
-    <title>Sign in — EDUNEXUS Exam System</title>
-    <meta name="description" content="Sign in to EDUNEXUS — capture exam scores, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards for your school.">
+    <title>Sign in — MAINAMETRICS Exam System</title>
+    <meta name="description" content="Sign in to MAINAMETRICS — capture exam scores, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards for your school.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#0f2240">
 
     <!-- Open Graph / Twitter (login is noindex, but shared links still preview) -->
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="EDUNEXUS">
-    <meta property="og:title" content="Sign in — EDUNEXUS Exam System">
+    <meta property="og:site_name" content="MAINAMETRICS">
+    <meta property="og:title" content="Sign in — MAINAMETRICS Exam System">
     <meta property="og:description" content="Capture scores, publish broadsheets and print report cards — one secure workspace for your whole school.">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{% url 'login' %}">
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/edunexus_logo_192.png' %}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/mainametrics_logo_192.png' %}">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Sign in — EDUNEXUS Exam System">
+    <meta name="twitter:title" content="Sign in — MAINAMETRICS Exam System">
     <meta name="twitter:description" content="Capture scores, publish broadsheets and print report cards — one secure workspace for your whole school.">
 
-    <link rel="icon" type="image/png" href="{% static 'images/edunexus_logo_192.png' %}">
-    <link rel="apple-touch-icon" href="{% static 'images/edunexus_logo_192.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/mainametrics_logo_192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/mainametrics_logo_192.png' %}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,7 +36,7 @@
 
     <style>
 /* ═══════════════════════════════════════════════════════════════
-   EDUNEXUS — SIGN IN
+   MAINAMETRICS — SIGN IN
    Mobile-first split auth: navy aurora brand panel + light form sheet.
    Layout state lives in tokens so the two responsive blocks at the
    bottom (≤1023px viewport / html.force-mobile) can flip it cheaply.
@@ -603,15 +603,15 @@ html.force-mobile .sg-visual-foot { align-self: center; }
 <div class="sg-root">
 
     <!-- ═══ VISUAL PANEL — brand story (compact band on phones) ═══ -->
-    <section class="sg-visual" aria-label="About EDUNEXUS">
+    <section class="sg-visual" aria-label="About MAINAMETRICS">
         <span class="sg-orb sg-orb-a" aria-hidden="true"></span>
         <span class="sg-orb sg-orb-b" aria-hidden="true"></span>
 
         <div class="sg-visual-inner">
-            <a class="sg-brand" href="{% url 'welcome_page' %}" aria-label="EDUNEXUS — back to home">
-                <img class="sg-brand-img" src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="" width="48" height="48">
+            <a class="sg-brand" href="{% url 'welcome_page' %}" aria-label="MAINAMETRICS — back to home">
+                <img class="sg-brand-img" src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="" width="48" height="48">
                 <span class="sg-brand-text">
-                    <span>EDU<span class="green">NEXUS</span></span>
+                    <span>MAINA<span class="green">METRICS</span></span>
                     <small>Examination System</small>
                 </span>
             </a>
@@ -646,7 +646,7 @@ html.force-mobile .sg-visual-foot { align-self: center; }
         <section class="sg-card" aria-labelledby="signin-title">
             <header class="sg-card-head">
                 <span class="sg-card-mark" aria-hidden="true">
-                    <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="" width="32" height="32">
+                    <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="" width="32" height="32">
                 </span>
                 <h1 id="signin-title">Sign in</h1>
                 <p>Enter your credentials to continue</p>
@@ -710,7 +710,7 @@ html.force-mobile .sg-visual-foot { align-self: center; }
             </form>
 
             <footer class="sg-card-foot">
-                <p class="sg-onboard">New to EDUNEXUS? <a href="{% url 'welcome_page' %}#contact">Institution Onboarding <i class="bi bi-arrow-right" aria-hidden="true"></i></a></p>
+                <p class="sg-onboard">New to MAINAMETRICS? <a href="{% url 'welcome_page' %}#contact">Institution Onboarding <i class="bi bi-arrow-right" aria-hidden="true"></i></a></p>
                 <p class="sg-support">Need help? <a href="mailto:edunexus.system@gmail.com">Contact support</a></p>
             </footer>
         </section>

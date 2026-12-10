@@ -1,5 +1,5 @@
 """
-Profile and dashboard views for the EduNexus student management system.
+Profile and dashboard views for the Mainametrics student management system.
 
 Provides teacher-facing and school admin dashboards with metrics,
 missing-marks feeds, grade performance, and population statistics.

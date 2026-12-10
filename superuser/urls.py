@@ -1,7 +1,7 @@
 """
 superuser/urls.py
 =================
-All routes for the EduNexus platform superuser portal.
+All routes for the Mainametrics platform superuser portal.
 Mounted at the public schema domain e.g. superuser.localhost/super/
 """
 

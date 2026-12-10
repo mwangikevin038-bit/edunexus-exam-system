@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   EDUNEXUS — DASHBOARD CALENDAR & EVENT MODAL
+   MAINAMETRICS — DASHBOARD CALENDAR & EVENT MODAL
    Single source of truth for the dashboard's Upcoming Events card.
 
    Replaces the four verbatim copies that used to live inline in

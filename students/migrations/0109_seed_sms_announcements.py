@@ -1,14 +1,14 @@
 """Seed the developer/owner announcement inbox.
 
 Idempotent: re-running never duplicates rows (matched on title). These are
-the first notices the Edunexus team pushes to every school's "View Inbox"
+the first notices the Mainametrics team pushes to every school's "View Inbox"
 tab — what changed, why, and how school admins should handle it.
 """
 from django.db import migrations
 
 NOTICES = [
     {
-        "sender": "Edunexus Team",
+        "sender": "Mainametrics Team",
         "title": "Delivery receipts are now shown per recipient",
         "level": "UPDATE",
         "summary": (
@@ -17,7 +17,7 @@ NOTICES = [
         ),
         "body": (
             "Hello School Administrator,\n\n"
-            "We have upgraded how message delivery is tracked on Edunexus.\n\n"
+            "We have upgraded how message delivery is tracked on Mainametrics.\n\n"
             "What changed\n"
             "- Each sent message now stores the sender (the member of staff "
             "who dispatched it), the exact time it was handed to the "
@@ -34,12 +34,12 @@ NOTICES = [
             "charged again only for the numbers that are retried).\n"
             "3. No action is needed for messages already delivered — "
             "history is preserved exactly as it was.\n\n"
-            "Thank you for continuing to trust Edunexus.\n"
-            "— The Edunexus Team"
+            "Thank you for continuing to trust Mainametrics.\n"
+            "— The Mainametrics Team"
         ),
     },
     {
-        "sender": "Edunexus Team",
+        "sender": "Mainametrics Team",
         "title": "You can now send SMS directly to teachers",
         "level": "FEATURE",
         "summary": (
@@ -66,11 +66,11 @@ NOTICES = [
             "run the pre-flight check before sending.\n\n"
             "Tip: teachers who reply STOP are respected exactly like "
             "parents — they are skipped at zero cost.\n\n"
-            "— The Edunexus Team"
+            "— The Mainametrics Team"
         ),
     },
     {
-        "sender": "Edunexus Team",
+        "sender": "Mainametrics Team",
         "title": "Scheduled sends and cancellation refunds explained",
         "level": "MAINTENANCE",
         "summary": (
@@ -96,7 +96,7 @@ NOTICES = [
             "retries are charged.\n"
             "3. Contact support if a refund is not reflected after five "
             "minutes.\n\n"
-            "— The Edunexus Team"
+            "— The Mainametrics Team"
         ),
     },
 ]

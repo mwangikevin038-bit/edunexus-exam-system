@@ -1,7 +1,7 @@
-# EduNexus — WebSocket service (Daphne)
+# Mainametrics — WebSocket service (Daphne)
 #
-#   cp deploy/edunexus-ws.service /etc/systemd/system/
-#   systemctl daemon-reload && systemctl enable --now edunexus-ws
+#   cp deploy/mainametrics-ws.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now mainametrics-ws
 #
 # Serves ONLY the /ws/ routes (CSV upload progress, bulk-PDF progress).
 # Nginx routes /ws/ here and everything else to Gunicorn, so a WebSocket
@@ -9,17 +9,17 @@
 # service dies, the frontend falls back to HTTP polling on its own.
 
 [Unit]
-Description=EduNexus exam system (Daphne WebSockets)
-After=network-online.target edunexus.service
-Requires=edunexus.service
+Description=Mainametrics exam system (Daphne WebSockets)
+After=network-online.target mainametrics.service
+Requires=mainametrics.service
 
 [Service]
 Type=simple
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/edunexus
+WorkingDirectory=/var/www/mainametrics
 
-ExecStart=/var/www/edunexus/venv/bin/daphne \
+ExecStart=/var/www/mainametrics/venv/bin/daphne \
           --bind 127.0.0.1 --port 8001 \
           --accesslog - \
           school.asgi:application
@@ -37,7 +37,7 @@ ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
 LockPersonality=true
-ReadWritePaths=/var/www/edunexus/media /var/www/edunexus/staticfiles /var/www/edunexus/logs
+ReadWritePaths=/var/www/mainametrics/media /var/www/mainametrics/staticfiles /var/www/mainametrics/logs
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallFilter=@system-service
 

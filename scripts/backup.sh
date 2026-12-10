@@ -1,7 +1,7 @@
 #!/bin/sh
-# EduNexus daily backup: PostgreSQL dump + media uploads.
+# Mainametrics daily backup: PostgreSQL dump + media uploads.
 # Usage:  sh scripts/backup.sh [backup-dir]
-# Cron:   0 2 * * * cd /opt/edunexus && sh scripts/backup.sh /opt/backups >> /var/log/edunexus-backup.log 2>&1
+# Cron:   0 2 * * * cd /opt/mainametrics && sh scripts/backup.sh /opt/backups >> /var/log/mainametrics-backup.log 2>&1
 set -eu
 
 BACKUP_DIR="${1:-$(pwd)/backups}"
@@ -14,7 +14,7 @@ docker compose exec -T db sh -c \
   > "$BACKUP_DIR/db-$STAMP.sql"
 
 # Media uploads (signatures, profile pictures).
-docker run --rm -v edunexus_media:/media:ro -v "$BACKUP_DIR":/out alpine \
+docker run --rm -v mainametrics_media:/media:ro -v "$BACKUP_DIR":/out alpine \
   tar czf "/out/media-$STAMP.tar.gz" -C /media .
 
 # Keep the newest 14 of each, prune the rest.

@@ -1,5 +1,5 @@
 """
-Celery application configuration for EduNexus.
+Celery application configuration for Mainametrics.
 
 Discovers tasks from all installed apps and configures the broker
 connection from Django settings.

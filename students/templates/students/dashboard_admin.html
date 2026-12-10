@@ -18,7 +18,7 @@
        * every Quick Action href
      ═══════════════════════════════════════════════════════════════════════ -->
 
-{% block title %}School Dashboard · EDUNEXUS{% endblock %}
+{% block title %}School Dashboard · MAINAMETRICS{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=4">
@@ -41,7 +41,7 @@
         <div class="dash-hero-main">
             <span class="dash-hero-eyebrow">
                 <i class="ph ph-buildings"></i>
-                {{ request.school.name|default:"EduNexus Exam System" }}
+                {{ request.school.name|default:"Mainametrics Exam System" }}
             </span>
             <h1 class="dash-hero-title">Welcome back, <em>{{ user.get_full_name|default:"Admin" }}</em></h1>
             <p class="dash-hero-sub">
@@ -506,7 +506,7 @@
 
     {# ── 6 · FOOTER ────────────────────────────────────────────────────── #}
     <footer class="dash-footer">
-        <p>&copy; {% current_year %} EduNexus. All Rights Reserved.</p>
+        <p>&copy; {% current_year %} Mainametrics. All Rights Reserved.</p>
         <p class="dash-footer-meta"><i class="ph ph-shield-check"></i> Signed in as {{ user.username }}</p>
     </footer>
 

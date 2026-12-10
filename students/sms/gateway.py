@@ -5,7 +5,7 @@ SMS gateway adapters — one interface, pluggable providers.
                             Everything works offline with zero credentials.
     AfricasTalkingGateway   real bulk SMS via Africa's Talking REST API.
 
-Swap providers with EDUNEXUS_SMS_PROVIDER=console|africastalking.
+Swap providers with MAINAMETRICS_SMS_PROVIDER=console|africastalking.
 Adding Twilio/Infobip = one new class + one registry entry; the engine,
 tasks and webhooks never change.
 """

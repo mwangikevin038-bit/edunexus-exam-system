@@ -1,4 +1,4 @@
-# EduNexus Exam System
+# Mainametrics Exam System
 
 A multi-tenant school exam management system built with Django. Handles student registration, mark entry, broadsheet analysis, report card generation, and PDF exports for both **Primary** (Grade 4-6) and **Junior Secondary** (Grade 7-9) sections.
 
@@ -119,17 +119,17 @@ python -c "import secrets;print(secrets.token_urlsafe(64))"
 | `DB_HOST` / `DB_PORT` | No | `127.0.0.1` / `5432` | Database host/port — keep localhost-only |
 | `FIELD_ENCRYPTION_KEY` | **Prod:** yes | falls back to `SECRET_KEY` | Separate key encrypting learner fields at rest — generate independently, never rotate casually |
 | `DATA_INTEGRITY_KEY` | **Prod:** yes | falls back to `SECRET_KEY` | Separate key for mark checksums |
-| `EDUNEXUS_REDIS_URL` | **Prod:** yes | *(disabled)* | Cache/sessions/rate-limit backend, e.g. `redis://127.0.0.1:6379/0` |
-| `EDUNEXUS_SECURE_PROXY` | **Prod:** `1` | `1` when debug off | Trust `X-Forwarded-Proto` from Nginx — without it HTTPS redirects loop forever |
-| `EDUNEXUS_HSTS` | No | `1` when debug off | 1-year HSTS |
-| `EDUNEXUS_TEMPLATE_CACHE` | No | `1` | `0` disables parse-once template caching (template editing only) |
+| `MAINAMETRICS_REDIS_URL` | **Prod:** yes | *(disabled)* | Cache/sessions/rate-limit backend, e.g. `redis://127.0.0.1:6379/0` |
+| `MAINAMETRICS_SECURE_PROXY` | **Prod:** `1` | `1` when debug off | Trust `X-Forwarded-Proto` from Nginx — without it HTTPS redirects loop forever |
+| `MAINAMETRICS_HSTS` | No | `1` when debug off | 1-year HSTS |
+| `MAINAMETRICS_TEMPLATE_CACHE` | No | `1` | `0` disables parse-once template caching (template editing only) |
 | `RATELIMIT_DISABLE` | No | `False` | Never set `True` in production — it disables login lockout |
-| `EDUNEXUS_SMS_PROVIDER` | No | `console` | `console` logs instead of sending (safe first boot) |
-| `EDUNEXUS_SMS_API_KEY` / `_API_USERNAME` / `_SENDER_ID` / `_WEBHOOK_SECRET` | When SMS on | — | SMS gateway credentials |
-| `EDUNEXUS_MPESA_*` | When payments on | `sandbox` | M-Pesa credentials |
+| `MAINAMETRICS_SMS_PROVIDER` | No | `console` | `console` logs instead of sending (safe first boot) |
+| `MAINAMETRICS_SMS_API_KEY` / `_API_USERNAME` / `_SENDER_ID` / `_WEBHOOK_SECRET` | When SMS on | — | SMS gateway credentials |
+| `MAINAMETRICS_MPESA_*` | When payments on | `sandbox` | M-Pesa credentials |
 | `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | For e-mail | — | Gmail **app password** |
 | `CELERY_BROKER_URL` | No | `redis://127.0.0.1:6379/0` | Redis URL for Celery |
-| `EDUNEXUS_SERVE_MEDIA` | No | `False` | Serve `/media/` from Django (single-server mode). Prefer an Nginx `location /media/` |
+| `MAINAMETRICS_SERVE_MEDIA` | No | `False` | Serve `/media/` from Django (single-server mode). Prefer an Nginx `location /media/` |
 
 ## Deployment
 

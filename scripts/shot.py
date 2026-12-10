@@ -16,13 +16,13 @@ BASE = "http://127.0.0.1:8000"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "shots"
 
 # Test credentials live in the environment so they never enter git history.
-#   PowerShell: $env:EDUNEXUS_TEST_USER='...'; $env:EDUNEXUS_TEST_PASSWORD='...'
-#   bash:       export EDUNEXUS_TEST_USER=... EDUNEXUS_TEST_PASSWORD=...
-USERNAME = os.environ.get("EDUNEXUS_TEST_USER", "")
-PASSWORD = os.environ.get("EDUNEXUS_TEST_PASSWORD", "")
+#   PowerShell: $env:MAINAMETRICS_TEST_USER='...'; $env:MAINAMETRICS_TEST_PASSWORD='...'
+#   bash:       export MAINAMETRICS_TEST_USER=... MAINAMETRICS_TEST_PASSWORD=...
+USERNAME = os.environ.get("MAINAMETRICS_TEST_USER", "")
+PASSWORD = os.environ.get("MAINAMETRICS_TEST_PASSWORD", "")
 if not (USERNAME and PASSWORD):
     raise SystemExit(
-        "Set EDUNEXUS_TEST_USER and EDUNEXUS_TEST_PASSWORD in the environment "
+        "Set MAINAMETRICS_TEST_USER and MAINAMETRICS_TEST_PASSWORD in the environment "
         "before running this script (test logins are intentionally not in git)."
     )
 

@@ -1,5 +1,5 @@
 """
-WSGI config for EduNexus Exam System.
+WSGI config for Mainametrics Exam System.
 
 Entry point for WSGI-compatible web servers (e.g., Gunicorn).
 """

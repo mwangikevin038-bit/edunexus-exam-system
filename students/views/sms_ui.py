@@ -106,7 +106,7 @@ def communications(request):
         .values_list("name", flat=True).distinct()
     )
 
-    # "View Inbox" — platform notices from the Edunexus team (never billed).
+    # "View Inbox" — platform notices from the Mainametrics team (never billed).
     announcements = [
         {
             "id": a.pk,

@@ -147,7 +147,7 @@
                         <th>Class Stream</th>
                         <th>Action</th>
                         <th class="check-cell">
-                            <input type="checkbox" id="selectAll" class="nexus-checkbox" onclick="toggleAll(this)">
+                            <input type="checkbox" id="selectAll" class="mm-checkbox" onclick="toggleAll(this)">
                         </th>
                     </tr>
                 </thead>
@@ -163,7 +163,7 @@
                                 </a>
                             </td>
                             <td class="check-cell">
-                                <input type="checkbox" class="nexus-checkbox student-check" value="{{ student.id }}">
+                                <input type="checkbox" class="mm-checkbox student-check" value="{{ student.id }}">
                             </td>
                         </tr>
                     {% endfor %}
@@ -634,7 +634,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
   </div>
   <div class="rc-gen-footer">
-    &copy; {% current_year %} <a href="#">EduNexus</a>. All Rights Reserved.
+    &copy; {% current_year %} <a href="#">Mainametrics</a>. All Rights Reserved.
   </div>
 </div>
 <script src="{% static 'js/bulk_pdf_poll.js' %}"></script>

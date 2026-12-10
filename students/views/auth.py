@@ -1,5 +1,5 @@
 """
-Authentication views for the EduNexus student management system.
+Authentication views for the Mainametrics student management system.
 
 Handles user login, logout, welcome page, and forced password changes.
 """

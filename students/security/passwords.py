@@ -217,7 +217,7 @@ def send_password_changed_email(user, *, request=None):
 
     for attempt in range(1 + MAX_RETRIES):
         try:
-            from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'EDUNEXUS Portal <edunexus.system@gmail.com>')
+            from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'MAINAMETRICS Portal <edunexus.system@gmail.com>')
             if request is not None:
                 site_url = f'{request.scheme}://{request.get_host()}'
             else:
@@ -232,7 +232,7 @@ def send_password_changed_email(user, *, request=None):
             text = render_to_string('email/password_changed.txt', context)
             from django.core.mail import EmailMultiAlternatives
             email = EmailMultiAlternatives(
-                subject='Your EDUNEXUS password was changed',
+                subject='Your MAINAMETRICS password was changed',
                 body=text,
                 from_email=from_email,
                 to=[user.email],

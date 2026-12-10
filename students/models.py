@@ -1359,11 +1359,11 @@ class AssessmentLock(SchoolScopedModel):
         return f"{self.grade} - {self.exam_type} ({self.term} {self.year}) -> {'LOCKED' if self.is_locked else 'OPEN'}"
 
 # ==============================================================================
-# 📢 GLOBAL PLATFORM COMMUNICATIONS (EDUNEXUS SYSTEM CONTROLS)
+# 📢 GLOBAL PLATFORM COMMUNICATIONS (MAINAMETRICS SYSTEM CONTROLS)
 # ==============================================================================
 class SystemBroadcast(models.Model):
     """
-    Platform-wide announcements created by the EduNexus Superuser.
+    Platform-wide announcements created by the Mainametrics Superuser.
     These flow dynamically to the frontend dashboards of subscribing schools.
     """
     AUDIENCE_CHOICES = [
@@ -2411,7 +2411,7 @@ class SmsWallet(SchoolScopedModel):
         if self.sender_id_status == "ACTIVE" and self.sender_id:
             return self.sender_id
         from django.conf import settings
-        return getattr(settings, "SMS_DEFAULT_SENDER_ID", "EDUNEXUS") or "EDUNEXUS"
+        return getattr(settings, "SMS_DEFAULT_SENDER_ID", "MAINAMETRICS") or "MAINAMETRICS"
 
     @property
     def is_low(self):
@@ -2805,7 +2805,7 @@ class SmsLog(SchoolScopedModel):
 
 
 class SmsAnnouncement(models.Model):
-    """Platform broadcast from the Edunexus team to every school's inbox.
+    """Platform broadcast from the Mainametrics team to every school's inbox.
 
     The developer/owner publishes app-change notices here — what changed,
     why, and how to handle it. Rows are informational only: they are never
@@ -2819,7 +2819,7 @@ class SmsAnnouncement(models.Model):
     ]
 
     sender = models.CharField(
-        max_length=80, default="Edunexus Team",
+        max_length=80, default="Mainametrics Team",
         help_text="Who this notice is from (shown in the Inbox).",
     )
     title = models.CharField(max_length=150)

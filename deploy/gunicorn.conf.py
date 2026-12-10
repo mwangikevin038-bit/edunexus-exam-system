@@ -1,4 +1,4 @@
-"""Gunicorn config for EduNexus (HTTP tier).
+"""Gunicorn config for Mainametrics (HTTP tier).
 
 Run from the project root:
 
@@ -10,8 +10,8 @@ so one class's bulk PDF render can never freeze the event loop for every other
 school — which is exactly the "app freezes" failure mode to avoid.
 
 WebSockets are NOT served here (they would block a worker); they go to
-Daphne on port 8001 — see deploy/edunexus-ws.service and the /ws/ block in
-deploy/nginx-edunexus.conf. The frontend also falls back to HTTP polling if
+Daphne on port 8001 — see deploy/mainametrics-ws.service and the /ws/ block in
+deploy/nginx-mainametrics.conf. The frontend also falls back to HTTP polling if
 the socket is unavailable, so neither tier can take the site down.
 """
 import multiprocessing
@@ -39,7 +39,7 @@ keepalive = 5
 max_requests = 500
 max_requests_jitter = 50
 
-# journald captures these (systemd service) — see deploy/edunexus.service.
+# journald captures these (systemd service) — see deploy/mainametrics.service.
 accesslog = "-"
 errorlog = "-"
 capture_output = True

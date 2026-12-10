@@ -84,11 +84,11 @@ def _send_admin_welcome_email(school, admin_email, temp_password):
     Send the temporary credentials email to the new school admin.
     Returns True on success, False on failure.
     """
-    subject = f"EduNexus — Your Admin Account for {school.name}"
+    subject = f"Mainametrics — Your Admin Account for {school.name}"
     message = f"""
 Dear School Administrator,
 
-Your EduNexus school management account has been created for {school.name}.
+Your Mainametrics school management account has been created for {school.name}.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 YOUR LOGIN CREDENTIALS
@@ -108,9 +108,9 @@ As the School Administrator you can:
   • Review and approve mark submissions
   • Generate report cards and results
 
-If you did not expect this email, please contact EduNexus support immediately.
+If you did not expect this email, please contact Mainametrics support immediately.
 
-— The EduNexus Team
+— The Mainametrics Team
     """.strip()
 
     try:
@@ -150,7 +150,7 @@ def super_login(request):
             login(request, user)
             return redirect("super_dashboard")
         if user:
-            messages.error(request, "This portal is for EduNexus superusers only.")
+            messages.error(request, "This portal is for Mainametrics superusers only.")
         else:
             messages.error(request, "Invalid credentials.")
 

@@ -1,5 +1,5 @@
 """
-EduNexus Production Server (Windows).
+Mainametrics Production Server (Windows).
 Starts Redis, Celery workers, and Waitress together with health checks.
 
 Usage:
@@ -184,7 +184,7 @@ def print_banner(host, port, threads):
     cpu_count = os.cpu_count() or 1
     print()
     print(f"  {C.GREEN}{'━' * w}{C.RESET}")
-    print(f"  {C.GREEN}{C.BOLD}  EDUNEXUS Production Server{C.RESET}")
+    print(f"  {C.GREEN}{C.BOLD}  MAINAMETRICS Production Server{C.RESET}")
     print(f"  {C.GREEN}{'━' * w}{C.RESET}")
     print(f"  {C.WHITE}  URL:      {C.CYAN}http://{host}:{port}{C.RESET}")
     print(f"  {C.WHITE}  Threads:  {C.CYAN}{threads}{C.RESET}  {C.WHITE}CPUs: {C.CYAN}{cpu_count}{C.RESET}")

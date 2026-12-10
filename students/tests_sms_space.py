@@ -127,7 +127,7 @@ class SmsSpaceBase(TestCase):
             title=title,
             tsc_number=tsc,
             phone_number=phone,
-            email=f"{tsc.lower()}@edunexus.test",
+            email=f"{tsc.lower()}@mainametrics.test",
             subjects_taught="Mathematics",
             classes="Grade 7 Yellow",
             is_active=active,
@@ -264,7 +264,7 @@ class MessagePortalTests(SmsSpaceBase):
         html = self.html()
         self.assertNotIn('<header class="sms-head">', html)
         self.assertNotIn('class="sms-h1"', html)
-        self.assertNotIn("Edunexus messaging", html)
+        self.assertNotIn("Mainametrics messaging", html)
         self.assertNotIn("One portal for every SMS", html)
         self.assertNotIn('id="headBalance"', html)
         self.assertNotIn('data-goto="compose"', html)
@@ -298,13 +298,13 @@ class MessagePortalTests(SmsSpaceBase):
         for expected in SEEDED_NOTICES:
             with self.subTest(rendered=expected):
                 self.assertIn(expected, html)
-        self.assertIn("Edunexus Team", html)
+        self.assertIn("Mainametrics Team", html)
         # the full text lives in a collapsed <details>, never truncated away
         self.assertIn("<details", html)
 
     def test_announcement_html_is_escaped(self):
         SmsAnnouncement.objects.create(
-            sender="Edunexus Team",
+            sender="Mainametrics Team",
             title="<script>alert('xss')</script>",
             level="ALERT",
             summary="<img src=x onerror=alert(1)>",

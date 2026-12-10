@@ -1022,10 +1022,10 @@ def generate_bulk_report_pdf(
 
     # No request in Celery — the logo is base64 so it always renders.
     # Relative media URLs (teacher signatures) need an origin: when
-    # EDUNEXUS_INTERNAL_URL is set (e.g. http://web:8080 inside Docker) the
+    # MAINAMETRICS_INTERNAL_URL is set (e.g. http://web:8080 inside Docker) the
     # <base> tag points at the internal web service so WeasyPrint can fetch
     # them; empty string keeps the old base64-only behaviour.
-    base_url = os.environ.get("EDUNEXUS_INTERNAL_URL", "")
+    base_url = os.environ.get("MAINAMETRICS_INTERNAL_URL", "")
 
     # Read the school's report-cache version ONCE per job (Tier 2). It is
     # stable for the duration of the job; re-reading it per student would

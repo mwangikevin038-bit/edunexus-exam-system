@@ -3935,7 +3935,7 @@ def analysis_report_pdf(request):
 
     body_html = build_pdf_html(data)
     school = get_request_school(request)
-    watermark = school.name if school else 'EduNexus Exam System'
+    watermark = school.name if school else 'Mainametrics Exam System'
     html_string = render_to_string('students/analysis_report_pdf.html', {
         'html_content': body_html,
         'watermark_text': watermark,

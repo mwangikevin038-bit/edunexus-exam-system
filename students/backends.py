@@ -1,5 +1,5 @@
 """
-Custom authentication backends for the EduNexus system.
+Custom authentication backends for the Mainametrics system.
 
 Provides school-scoped authentication that routes users based on login format:
 - phonenumber@schoolcode  → Teacher

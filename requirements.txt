@@ -1,4 +1,4 @@
-# EduNexus — production dependencies.
+# Mainametrics — production dependencies.
 #
 # PINNED on purpose: this exact set is what the test suite (211 tests) and
 # the PDF smoke test were run against. Unpinned ranges mean a fresh `pip

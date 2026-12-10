@@ -1,5 +1,5 @@
 ﻿/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   EDUNEXUS â€” Shared Print / PDF CSS (Single Source of Truth)
+   MAINAMETRICS â€” Shared Print / PDF CSS (Single Source of Truth)
    Used by Playwright headless Chrome for pixel-perfect PDFs.
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
@@ -13,7 +13,7 @@
 }
 @page {
     @bottom-center {
-        content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";
+        content: "GENERATED FROM MAINAMETRICS EXAM SYSTEM \00a9 2026";
         font-family: "Times New Roman", Times, serif;
         font-size: 8pt;
         font-weight: 700;
@@ -41,7 +41,7 @@
 }
 @page landscape {
     @bottom-center {
-        content: "GENERATED FROM EDUNEXUS EXAM SYSTEM \00a9 2026";
+        content: "GENERATED FROM MAINAMETRICS EXAM SYSTEM \00a9 2026";
         font-family: "Times New Roman", Times, serif;
         font-size: 8pt;
         font-weight: 700;

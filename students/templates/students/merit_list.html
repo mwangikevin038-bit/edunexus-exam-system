@@ -197,7 +197,7 @@
        data-pdf-base="{% url 'download_merit_list_pdf' %}"
        style="{% if show_table %}display: flex{% else %}display: none{% endif %}; justify-content: flex-end; align-items: center; gap: 12px; margin: 3.5rem 0 1.5rem; padding: 0; width: 100%; clear: both; box-sizing: border-box;">
     <button type="button"
-            onclick="EDUNEXUSPrint.openPrintWindow('.broadsheet-document', {title:'{{ selected_grade|default:"Merit" }} {{ selected_stream|default:"List" }} - Merit List'})"
+            onclick="MAINAMETRICSPrint.openPrintWindow('.broadsheet-document', {title:'{{ selected_grade|default:"Merit" }} {{ selected_stream|default:"List" }} - Merit List'})"
             class="action-btn btn-print-premium"
             style="display: inline-flex; align-items: center; gap: 7px; background: #ffffff; border: 1.5px solid #4CAF50; color: #4CAF50; padding: 9px 20px; border-radius: 8px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
       <i class="ph ph-printer" style="font-size: 1.1rem;"></i> Print
@@ -237,7 +237,7 @@
   </div>
 
   <div class="ml-footer">
-    &copy; {% current_year %} <a href="#">EduNexus</a>. All Rights Reserved.
+    &copy; {% current_year %} <a href="#">Mainametrics</a>. All Rights Reserved.
   </div>
 </div>
 
@@ -406,10 +406,10 @@
     document.addEventListener('keydown',function(e){
       if((e.ctrlKey||e.metaKey)&&e.key==='p'){
         e.preventDefault();
-        if(typeof EDUNEXUSPrint!=='undefined'&&EDUNEXUSPrint.openPrintWindow){
+        if(typeof MAINAMETRICSPrint!=='undefined'&&MAINAMETRICSPrint.openPrintWindow){
           var target=document.querySelector('.broadsheet-document');
           if(target){
-            EDUNEXUSPrint.openPrintWindow('.broadsheet-document',{title:'{{ selected_grade|default:"Merit" }} {{ selected_stream|default:"List" }} - Merit List'});
+            MAINAMETRICSPrint.openPrintWindow('.broadsheet-document',{title:'{{ selected_grade|default:"Merit" }} {{ selected_stream|default:"List" }} - Merit List'});
           }
         }
       }

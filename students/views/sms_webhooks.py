@@ -9,7 +9,7 @@ the phone number's last traffic.
 
 Security:
   * Optional shared-secret check via ``X-SMS-Webhook-Secret`` header
-    (``EDUNEXUS_SMS_WEBHOOK_SECRET``) — enforced whenever it is configured.
+    (``MAINAMETRICS_SMS_WEBHOOK_SECRET``) — enforced whenever it is configured.
   * Idempotency: replaying any webhook is a no-op (unique keys + row locks
     inside the engine).
 """

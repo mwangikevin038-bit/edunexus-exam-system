@@ -18,7 +18,7 @@
 
     <div class="rc-lookup-actions">
         <button type="button" class="rv-btn rv-btn-ghost"
-                onclick="EDUNEXUSPrint.openPrintWindow('#rcLookupCardInner', {title:'{{ student_marks_list.0.student.name|escapejs }} Report Card'})">
+                onclick="MAINAMETRICSPrint.openPrintWindow('#rcLookupCardInner', {title:'{{ student_marks_list.0.student.name|escapejs }} Report Card'})">
             <i class="ph ph-printer"></i> Print
         </button>
         <a href="{% url 'download_individual_report_pdf' student_marks_list.0.student.pk %}?year={{ selected_year }}&term={{ selected_term|urlencode }}&assessment={{ selected_assessment|urlencode }}{% if request.GET.print_label %}&print_label={{ request.GET.print_label|urlencode }}{% endif %}"

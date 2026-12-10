@@ -20,7 +20,7 @@ Strategy: match by ``assessment_no`` (unique per student).
 The class+stream to target is taken from ``--class-name`` and
 ``--stream`` so the same command can be used for any roster. The
 placeholder Guardian's phone and name come from settings (or the
-env vars ``EDUNEXUS_UNLINKED_GUARDIAN_PHONE`` / ``..._NAME``).
+env vars ``MAINAMETRICS_UNLINKED_GUARDIAN_PHONE`` / ``..._NAME``).
 
 Usage:
   python manage.py restore_roster_from_sheet \\

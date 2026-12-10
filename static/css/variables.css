@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════
-   EDUNEXUS DESIGN SYSTEM - CSS Custom Properties
+   MAINAMETRICS DESIGN SYSTEM - CSS Custom Properties
    Premium SaaS · Green + Dark Navy · Plus Jakarta Sans
    ═══════════════════════════════════════════════════════════════ */
 
 :root {
     /* ── Brand Colors ─────────────────────────────────────────── */
-    /* System green — the original EduNexus chrome colour (sub-nav bar,
+    /* System green — the original Mainametrics chrome colour (sub-nav bar,
        sidebar, brand). Lime is intentionally NOT the brand colour. */
     --en-green:           #4CAF50;
     --en-green-hover:     #43A047;

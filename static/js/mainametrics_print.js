@@ -1,5 +1,5 @@
 /**
- * EDUNEXUS Premium Print System - BULLETPROOF v5
+ * MAINAMETRICS Premium Print System - BULLETPROOF v5
  *
  * v5 architectural changes:
  *   - Named popup window: reuses single window handle, no zombie windows
@@ -20,7 +20,7 @@
     var SAFETY_TIMEOUT_MS  = 15000;
     var HARD_SAFETY_MS     = 25000;
     var CLOSE_POLL_MS      = 1000;
-    var POPUP_NAME         = 'edunexus_print_popup';
+    var POPUP_NAME         = 'mainametrics_print_popup';
     var POPUP_FEATURES     = 'width=900,height=700,left=50,top=50,scrollbars=yes,resizable=yes,menubar=no,toolbar=no,location=no,status=no';
 
     /* ── State ─────────────────────────────────────────────────────────── */
@@ -268,7 +268,7 @@
 
     function _doOpenPrintWindow(selector, opts, done, retry) {
         opts = opts || {};
-        var title = opts.title || 'EDUNEXUS Print';
+        var title = opts.title || 'MAINAMETRICS Print';
         var container = document.querySelector(selector);
         if (!container) { done(); return; }
 
@@ -454,7 +454,7 @@
         var popup = root.open(url, POPUP_NAME, POPUP_FEATURES);
         if (!popup) { _doFallbackInline(opts, done, retry); return; }
         _popupRef = popup;
-        try { popup.document.title = opts.title || 'EDUNEXUS Print'; } catch(e) {}
+        try { popup.document.title = opts.title || 'MAINAMETRICS Print'; } catch(e) {}
 
         var checks = 0;
         var iv = setInterval(function() {
@@ -543,7 +543,7 @@
        ══════════════════════════════════════════════════════════════════════ */
     function createProgressOverlay(title) {
         var d = document.createElement('div');
-        d.innerHTML = '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:99999;display:flex;align-items:center;justify-content:center;"><div style="background:#fff;border-radius:16px;padding:32px 40px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:420px;width:90%;"><div style="width:48px;height:48px;border:4px solid #e5e7eb;border-top-color:#4CAF50;border-radius:50%;animation:edunexus-spin 0.8s linear infinite;margin:0 auto 16px;"></div><h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">' + escapeHtml(title) + '</h3><p style="margin:0;font-size:13px;color:#64748b;">Preparing your document...</p></div></div><style>@keyframes edunexus-spin{to{transform:rotate(360deg)}}</style>';
+        d.innerHTML = '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:99999;display:flex;align-items:center;justify-content:center;"><div style="background:#fff;border-radius:16px;padding:32px 40px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-width:420px;width:90%;"><div style="width:48px;height:48px;border:4px solid #e5e7eb;border-top-color:#4CAF50;border-radius:50%;animation:mainametrics-spin 0.8s linear infinite;margin:0 auto 16px;"></div><h3 style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f172a;">' + escapeHtml(title) + '</h3><p style="margin:0;font-size:13px;color:#64748b;">Preparing your document...</p></div></div><style>@keyframes mainametrics-spin{to{transform:rotate(360deg)}}</style>';
         return d;
     }
 
@@ -552,7 +552,7 @@
     /* ══════════════════════════════════════════════════════════════════════
        PUBLIC API
        ══════════════════════════════════════════════════════════════════════ */
-    root.EDUNEXUSPrint = {
+    root.MAINAMETRICSPrint = {
         openPrintWindow:      openPrintWindow,
         printCurrentPage:     printCurrentPage,
         printUrl:             printUrl,

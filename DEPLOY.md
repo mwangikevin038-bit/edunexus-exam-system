@@ -1,4 +1,4 @@
-# Deploying EduNexus on Angani
+# Deploying Mainametrics on Angani
 
 A step-by-step runbook for taking the exam system from this repository to a
 public HTTPS URL, hardened for data that matters (every learner's marks,
@@ -48,8 +48,8 @@ Create an unprivileged user and app directory:
 
 ```bash
 sudo useradd -m -s /bin/bash deployer
-sudo mkdir -p /var/www/edunexus
-sudo chown -R deployer:deployer /var/www/edunexus
+sudo mkdir -p /var/www/mainametrics
+sudo chown -R deployer:deployer /var/www/mainametrics
 ```
 
 ### Firewall — only 22/80/443
@@ -73,7 +73,7 @@ fastest way to lose every school's data.
 
 ```bash
 sudo -u deployer bash
-cd /var/www/edunexus
+cd /var/www/mainametrics
 git clone <your-repo-url> .
 python3 -m venv venv
 source venv/bin/activate
@@ -93,9 +93,9 @@ system is how a Friday deploy becomes a Monday outage.
 
 ```bash
 sudo -u postgres psql <<'SQL'
-CREATE USER edunexus WITH PASSWORD 'CHOOSE_A_STRONG_PASSWORD_HERE';
-CREATE DATABASE school_exam_db OWNER edunexus;
-GRANT ALL PRIVILEGES ON DATABASE school_exam_db TO edunexus;
+CREATE USER mainametrics WITH PASSWORD 'CHOOSE_A_STRONG_PASSWORD_HERE';
+CREATE DATABASE school_exam_db OWNER mainametrics;
+GRANT ALL PRIVILEGES ON DATABASE school_exam_db TO mainametrics;
 SQL
 ```
 
@@ -121,7 +121,7 @@ tokens directly — this two-line change closes that.
 ## 5. Environment (`.env`)
 
 ```bash
-cd /var/www/edunexus
+cd /var/www/mainametrics
 cp .env.example .env
 chmod 600 .env
 nano .env
@@ -145,7 +145,7 @@ Minimum required before the app will boot with `DJANGO_DEBUG=False`:
 | `DB_PASSWORD` | the Postgres password from step 3 |
 | `FIELD_ENCRYPTION_KEY` | **separate** random value; protects data at rest |
 | `DATA_INTEGRITY_KEY` | **separate** random value |
-| `EDUNEXUS_REDIS_URL` | `redis://127.0.0.1:6379/0` |
+| `MAINAMETRICS_REDIS_URL` | `redis://127.0.0.1:6379/0` |
 
 > **Do not rotate `FIELD_ENCRYPTION_KEY` casually.** Encrypted learner fields
 > become unreadable if the key is lost. Store both keys in a password manager
@@ -159,7 +159,7 @@ logs instead of sending. Fill them in when you enable those features.
 ## 6. First run
 
 ```bash
-cd /var/www/edunexus && source venv/bin/activate
+cd /var/www/mainametrics && source venv/bin/activate
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py collectstatic --noinput
@@ -174,11 +174,11 @@ before you open the firewall to the world.
 ## 7. Services
 
 ```bash
-sudo cp deploy/edunexus.service deploy/edunexus-ws.service /etc/systemd/system/
+sudo cp deploy/mainametrics.service deploy/mainametrics-ws.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now edunexus edunexus-ws
-sudo systemctl status edunexus edunexus-ws
-journalctl -u edunexus -u edunexus-ws -f
+sudo systemctl enable --now mainametrics mainametrics-ws
+sudo systemctl status mainametrics mainametrics-ws
+journalctl -u mainametrics -u mainametrics-ws -f
 ```
 
 Both units run as `www-data` with `ProtectSystem=strict`, `NoNewPrivileges`,
@@ -191,9 +191,9 @@ touch — not the attacker.
 ## 8. Nginx + TLS
 
 ```bash
-sudo cp deploy/nginx-edunexus.conf /etc/nginx/sites-available/edunexus
-sudo nano /etc/nginx/sites-available/edunexus   # server_name + cert paths
-sudo ln -s /etc/nginx/sites-available/edunexus /etc/nginx/sites-enabled/
+sudo cp deploy/nginx-mainametrics.conf /etc/nginx/sites-available/mainametrics
+sudo nano /etc/nginx/sites-available/mainametrics   # server_name + cert paths
+sudo ln -s /etc/nginx/sites-available/mainametrics /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 
@@ -204,7 +204,7 @@ sudo systemctl status certbot.timer    # auto-renews
 
 Confirm the redirect loop is gone: `curl -I https://exam.example.co.ke/`
 should return `200`, not a chain of `301`s. A loop here means
-`EDUNEXUS_SECURE_PROXY=1` is missing or Nginx is not sending
+`MAINAMETRICS_SECURE_PROXY=1` is missing or Nginx is not sending
 `X-Forwarded-Proto`.
 
 ---
@@ -212,13 +212,13 @@ should return `200`, not a chain of `301`s. A loop here means
 ## 9. Backups
 
 ```bash
-sudo mkdir -p /var/backups/edunexus
-sudo chown -R deployer:deployer /var/backups/edunexus
-chmod +x /var/www/edunexus/deploy/backup.sh
+sudo mkdir -p /var/backups/mainametrics
+sudo chown -R deployer:deployer /var/backups/mainametrics
+chmod +x /var/www/mainametrics/deploy/backup.sh
 
 # nightly at 02:15, as deployer
 crontab -e
-15 2 * * * APP_DIR=/var/www/edunexus /var/www/edunexus/deploy/backup.sh >> /var/log/edunexus-backup.log 2>&1
+15 2 * * * APP_DIR=/var/www/mainametrics /var/www/mainametrics/deploy/backup.sh >> /var/log/mainametrics-backup.log 2>&1
 ```
 
 Then make the backup leave the machine (rclone to a bucket, rsync to a second
@@ -228,7 +228,7 @@ VPS, anything): a backup on the same disk survives mistakes, not disasters.
 
 ```bash
 createdb restore_test
-pg_restore --dbname=restore_test --no-owner /var/backups/edunexus/daily/edunexus-db-<stamp>.dump
+pg_restore --dbname=restore_test --no-owner /var/backups/mainametrics/daily/mainametrics-db-<stamp>.dump
 # log in, open a report card, confirm marks + signatures render
 dropdb restore_test
 ```
@@ -262,19 +262,19 @@ dropdb restore_test
 
 ```bash
 # logs
-journalctl -u edunexus -u edunexus-ws --since today | grep -i error
-tail -f /var/log/nginx/edunexus.error.log
-tail -f /var/www/edunexus/logs/security.log      # auth/tenant audit trail
+journalctl -u mainametrics -u mainametrics-ws --since today | grep -i error
+tail -f /var/log/nginx/mainametrics.error.log
+tail -f /var/www/mainametrics/logs/security.log      # auth/tenant audit trail
 
 # deploy an update
-cd /var/www/edunexus && sudo -u deployer bash -c '
+cd /var/www/mainametrics && sudo -u deployer bash -c '
   source venv/bin/activate
   git pull
   pip install -r requirements.txt
   python manage.py migrate
   python manage.py collectstatic --noinput
   python manage.py check --deploy'
-sudo systemctl restart edunexus edunexus-ws
+sudo systemctl restart mainametrics mainametrics-ws
 
 # health
 curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/login/
@@ -312,11 +312,11 @@ site, and keep this runbook + `.env` secrets in your password manager.
 
 | Symptom | Likely cause |
 |---|---|
-| Infinite `301` on every page | `EDUNEXUS_SECURE_PROXY=1` missing, or Nginx not sending `X-Forwarded-Proto` |
+| Infinite `301` on every page | `MAINAMETRICS_SECURE_PROXY=1` missing, or Nginx not sending `X-Forwarded-Proto` |
 | `400 Bad Request` on POST/login | `ALLOWED_HOSTS` or `CSRF_TRUSTED_ORIGINS` missing the hostname you are using |
 | Blank/broken signature images | Nginx `location /media/` missing or alias path wrong |
 | PDFs fail, pages render | WeasyPrint system libs or fonts missing (`libpango*`, `fonts-noto-core`) |
-| CSV/PDF progress bar never moves | Daphne not running (`systemctl status edunexus-ws`) — site still works via polling |
+| CSV/PDF progress bar never moves | Daphne not running (`systemctl status mainametrics-ws`) — site still works via polling |
 | `too many clients already` | Postgres `max_connections` vs Gunicorn workers — lower `GUNICORN_WORKERS` |
 | `ModuleNotFoundError: scipy` / HEIC rejected | `pip install -r requirements.txt` not re-run after pull |
-| App starts but everything 500s | `journalctl -u edunexus -n 100` — usually a missing `.env` value |
+| App starts but everything 500s | `journalctl -u mainametrics -n 100` — usually a missing `.env` value |

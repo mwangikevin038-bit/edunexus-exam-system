@@ -1,5 +1,5 @@
 """
-URL configuration for the EduNexus Exam System.
+URL configuration for the Mainametrics Exam System.
 
 Routes:
 - /admin/          Django admin portal
@@ -32,8 +32,8 @@ urlpatterns = [
     path('super/', include('superuser.urls')),
 
     # ── Public entry points ───────────────────────────────────────────────
-    path('', views.welcome_page, name='welcome_page'),   # edunexus.net/
-    path('login/', views.login_view, name='login'),      # edunexus.net/login/
+    path('', views.welcome_page, name='welcome_page'),   # mainametrics.net/
+    path('login/', views.login_view, name='login'),      # mainametrics.net/login/
     path('logout/', views.logout_view, name='logout'),
 
     # ── Password reset flow (with enhanced security) ─────────────────────
@@ -57,7 +57,7 @@ urlpatterns = [
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-elif os.environ.get('EDUNEXUS_SERVE_MEDIA', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
+elif os.environ.get('MAINAMETRICS_SERVE_MEDIA', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
     # Production single-server mode: serve uploads straight from Django.
     # (static() no-ops when DEBUG is False, so wire the view manually.
     #  Swap for S3/Cloudinary or an nginx `location /media/` at scale.)

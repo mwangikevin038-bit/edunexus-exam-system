@@ -17,7 +17,7 @@ class Migration(migrations.Migration):
             name='SmsAnnouncement',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('sender', models.CharField(default='Edunexus Team', help_text='Who this notice is from (shown in the Inbox).', max_length=80)),
+                ('sender', models.CharField(default='Mainametrics Team', help_text='Who this notice is from (shown in the Inbox).', max_length=80)),
                 ('title', models.CharField(max_length=150)),
                 ('level', models.CharField(choices=[('UPDATE', 'Product Update'), ('FEATURE', 'New Feature'), ('MAINTENANCE', 'Maintenance'), ('ALERT', 'Alert')], default='UPDATE', max_length=16)),
                 ('summary', models.CharField(help_text='One-line preview shown in the list.', max_length=255)),

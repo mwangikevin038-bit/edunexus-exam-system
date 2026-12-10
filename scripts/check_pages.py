@@ -11,11 +11,11 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "school.settings")
 sys.path.insert(0, os.getcwd())
 
 # Test credentials live in the environment so they never enter git history.
-USERNAME = os.environ.get("EDUNEXUS_TEST_USER", "")
-PASSWORD = os.environ.get("EDUNEXUS_TEST_PASSWORD", "")
+USERNAME = os.environ.get("MAINAMETRICS_TEST_USER", "")
+PASSWORD = os.environ.get("MAINAMETRICS_TEST_PASSWORD", "")
 if not (USERNAME and PASSWORD):
     raise SystemExit(
-        "Set EDUNEXUS_TEST_USER and EDUNEXUS_TEST_PASSWORD in the environment "
+        "Set MAINAMETRICS_TEST_USER and MAINAMETRICS_TEST_PASSWORD in the environment "
         "before running this script (test logins are intentionally not in git)."
     )
 
@@ -104,7 +104,7 @@ if teacher_user is not None:
                 "/teacher-report-forms/", "/printouts/merit-list/"):
         tc = Client()
         # Teacher accounts may share the test password, or set their own.
-        teacher_password = os.environ.get("EDUNEXUS_TEST_TEACHER_PASSWORD", PASSWORD)
+        teacher_password = os.environ.get("MAINAMETRICS_TEST_TEACHER_PASSWORD", PASSWORD)
         if not tc.login(username=teacher_user.username, password=teacher_password):
             print(f"     (cannot log in {teacher_user.username})")
             break

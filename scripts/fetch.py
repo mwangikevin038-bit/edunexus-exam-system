@@ -9,11 +9,11 @@ import urllib.request
 BASE = "http://127.0.0.1:8000"
 
 # Test credentials live in the environment so they never enter git history.
-USERNAME = os.environ.get("EDUNEXUS_TEST_USER", "")
-PASSWORD = os.environ.get("EDUNEXUS_TEST_PASSWORD", "")
+USERNAME = os.environ.get("MAINAMETRICS_TEST_USER", "")
+PASSWORD = os.environ.get("MAINAMETRICS_TEST_PASSWORD", "")
 if not (USERNAME and PASSWORD):
     raise SystemExit(
-        "Set EDUNEXUS_TEST_USER and EDUNEXUS_TEST_PASSWORD in the environment "
+        "Set MAINAMETRICS_TEST_USER and MAINAMETRICS_TEST_PASSWORD in the environment "
         "before running this script (test logins are intentionally not in git)."
     )
 url = sys.argv[1] if len(sys.argv) > 1 else "/profile/"

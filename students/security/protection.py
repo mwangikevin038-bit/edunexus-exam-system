@@ -1,5 +1,5 @@
 """
-Data protection layer for EduNexus.
+Data protection layer for Mainametrics.
 Provides:
 1. Backup-before-delete for marks
 2. Full audit trail for mark and student changes

@@ -1,5 +1,5 @@
 """
-Results and report card views for the EduNexus student management system.
+Results and report card views for the Mainametrics student management system.
 
 Provides the official published-results workspace, report card selection,
 individual student report card rendering, and bulk report card generation.

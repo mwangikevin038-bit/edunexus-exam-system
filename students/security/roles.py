@@ -1,5 +1,5 @@
 """
-Granular role-based access control (RBAC) for EduNexus.
+Granular role-based access control (RBAC) for Mainametrics.
 Roles: Superuser, School Admin, Teacher, Student, Parent.
 """
 import functools

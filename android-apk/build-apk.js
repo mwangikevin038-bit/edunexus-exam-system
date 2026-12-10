@@ -8,7 +8,7 @@ const SDK_DIR = path.join(process.env.USERPROFILE, '.bubblewrap', 'android_sdk')
 const JDK_PATH = 'C:\\Program Files\\Microsoft\\jdk-17.0.19.10-hotspot';
 
 async function main() {
-  console.log('=== EduNexus APK Builder ===\n');
+  console.log('=== Mainametrics APK Builder ===\n');
 
   // 1. Load config
   const config = { jdkPath: JDK_PATH, androidSdkPath: SDK_DIR };

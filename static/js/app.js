@@ -1,5 +1,5 @@
 /* ============================================================================
-   EDUNEXUS — app shell behaviour
+   MAINAMETRICS — app shell behaviour
    Loaded synchronously at the end of <body>, in place of the inline block that
    used to live in students/base.html.  Nothing here is wrapped in an IIFE:
    page templates call showLoader()/hideLoader()/showToast() directly, and

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# EduNexus Exam System — production image (Linux, x86 or ARM e.g. Oracle free tier)
+# Mainametrics Exam System — production image (Linux, x86 or ARM e.g. Oracle free tier)
 FROM python:3.13-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

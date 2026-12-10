@@ -9,7 +9,7 @@ BASE = pathlib.Path("students/templates/students/base.html")
 OUT = pathlib.Path("static/js/app.js")
 
 HEADER = """/* ============================================================================
-   EDUNEXUS — app shell behaviour
+   MAINAMETRICS — app shell behaviour
    Loaded synchronously at the end of <body>, in place of the inline block that
    used to live in students/base.html.  Nothing here is wrapped in an IIFE:
    page templates call showLoader()/hideLoader()/showToast() directly, and
@@ -35,9 +35,9 @@ replacement = (
 )
 
 # Drop everything from <!-- SCRIPTS --> through the stray empty <script></script>
-# that followed the block, up to (but not including) edunexus_print.js.
-tail = next(i for i in range(close_i, len(lines)) if "edunexus_print.js" in lines[i])
-# keep the blank line(s) immediately before edunexus_print.js out of the cut
+# that followed the block, up to (but not including) mainametrics_print.js.
+tail = next(i for i in range(close_i, len(lines)) if "mainametrics_print.js" in lines[i])
+# keep the blank line(s) immediately before mainametrics_print.js out of the cut
 while lines[tail - 1].strip() == "":
     tail -= 1
 

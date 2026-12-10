@@ -2,31 +2,31 @@
 {% load students_extras %}
 {% load static %}
 
-{% block title %}EDUNEXUS — Smart Exam Management &amp; Analytics for Kenyan Schools{% endblock %}
+{% block title %}MAINAMETRICS — Smart Exam Management &amp; Analytics for Kenyan Schools{% endblock %}
 
 {% block extra_head %}
 <!-- ── SEO / Social ─────────────────────────────────────────── -->
-<meta name="description" content="Score capture, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards — EDUNEXUS unifies exam management for primary and junior secondary schools in Kenya.">
+<meta name="description" content="Score capture, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards — MAINAMETRICS unifies exam management for primary and junior secondary schools in Kenya.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="EDUNEXUS">
-<meta property="og:title" content="EDUNEXUS — Smart Exam Management for Kenyan Schools">
+<meta property="og:site_name" content="MAINAMETRICS">
+<meta property="og:title" content="MAINAMETRICS — Smart Exam Management for Kenyan Schools">
 <meta property="og:description" content="Score capture, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards — one unified platform for Kenyan schools.">
-<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/edunexus_logo_192.png' %}">
+<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/mainametrics_logo_192.png' %}">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="EDUNEXUS — Smart Exam Management for Kenyan Schools">
+<meta name="twitter:title" content="MAINAMETRICS — Smart Exam Management for Kenyan Schools">
 <meta name="twitter:description" content="Score capture, auto-computed broadsheets, CBE-aligned analytics and print-ready report cards — one unified platform for Kenyan schools.">
-<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/edunexus_logo_192.png' %}">
+<meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/mainametrics_logo_192.png' %}">
 
 <!-- Progressive enhancement: reveal animations only hide content when JS runs. -->
 <script>document.documentElement.classList.add('js');</script>
 
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EDUNEXUS","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Exam management, real-time analytics and reporting for primary and junior secondary schools in Kenya.","areaServed":{"@type":"Country","name":"Kenya"},"featureList":"Score capture, broadsheet analytics, CBE-aligned report cards, learner registry, faculty management, assessment locks","contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"edunexus.system@gmail.com","availableLanguage":"English"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MAINAMETRICS","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Exam management, real-time analytics and reporting for primary and junior secondary schools in Kenya.","areaServed":{"@type":"Country","name":"Kenya"},"featureList":"Score capture, broadsheet analytics, CBE-aligned report cards, learner registry, faculty management, assessment locks","contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"edunexus.system@gmail.com","availableLanguage":"English"}}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"How is our school's data protected?","acceptedAnswer":{"@type":"Answer","text":"Every school's data is completely isolated on its own secure workspace — there is no cross-school access, ever. EDUNEXUS is built so your records remain yours alone."}},
-{"@type":"Question","name":"Is EDUNEXUS aligned to the CBE curriculum?","acceptedAnswer":{"@type":"Answer","text":"Yes. Grading, performance (PLV) levels and analytics are designed around Kenya's Competency-Based Education framework, from Lower Primary through Junior School."}},
+{"@type":"Question","name":"How is our school's data protected?","acceptedAnswer":{"@type":"Answer","text":"Every school's data is completely isolated on its own secure workspace — there is no cross-school access, ever. MAINAMETRICS is built so your records remain yours alone."}},
+{"@type":"Question","name":"Is MAINAMETRICS aligned to the CBE curriculum?","acceptedAnswer":{"@type":"Answer","text":"Yes. Grading, performance (PLV) levels and analytics are designed around Kenya's Competency-Based Education framework, from Lower Primary through Junior School."}},
 {"@type":"Question","name":"Who in my school can use it?","acceptedAnswer":{"@type":"Answer","text":"School admins manage learners, classes and faculty, while subject teachers capture scores for the classes and subjects assigned to them. A role-based permission matrix controls exactly who can see and do what."}},
 {"@type":"Question","name":"What can we print?","acceptedAnswer":{"@type":"Answer","text":"Broadsheets, class registers and individual or bulk report cards are formatted to exact A4 print dimensions — ready to hand out the same day."}},
 {"@type":"Question","name":"How do we get started?","acceptedAnswer":{"@type":"Answer","text":"Sign in with the credentials issued to your school. If you need help or want access for your institution, contact us at edunexus.system@gmail.com or WhatsApp +254 728 007 320."}}
@@ -35,7 +35,7 @@
 
 <style>
 /* ══════════════════════════════════════════════════════════════
-   EDUNEXUS LANDING — premium rebuild
+   MAINAMETRICS LANDING — premium rebuild
    · system green #4CAF50 (never lime) + deep navy ink
    · tokens + two small responsive flip blocks (≤1023px / force-mobile)
    · no build step: hand-written CSS, Plus Jakarta Sans (loaded by base)
@@ -571,7 +571,7 @@ html.js .lp-preview.visible .lp-chart-bar { transform: scaleY(1); }
 .lp-step h3 { font-size: var(--lp-h3); font-weight: 800; color: var(--lp-head); margin-bottom: 9px; letter-spacing: -.01em; }
 .lp-step p { font-size: .93rem; line-height: 1.68; color: var(--lp-gray-600); text-wrap: pretty; }
 
-/* ── 10. WHY EDUNEXUS ────────────────────────────────────────── */
+/* ── 10. WHY MAINAMETRICS ────────────────────────────────────────── */
 .lp-why-inner {
     display: grid; grid-template-columns: var(--lp-why-cols);
     gap: var(--lp-gap-why); align-items: center;
@@ -865,9 +865,9 @@ html.force-mobile .lp-faq-list { gap: 10px; }
     <!-- ═══ NAVBAR ═══════════════════════════════════════════ -->
     <nav class="lp-nav" id="lpNav" aria-label="Primary">
         <div class="lp-nav-inner">
-            <a href="{% url 'welcome_page' %}" class="lp-nav-brand" aria-label="EDUNEXUS home">
-                <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="" class="lp-nav-logo" width="40" height="40">
-                <span class="lp-nav-brand-text">EDU<span>NEXUS</span></span>
+            <a href="{% url 'welcome_page' %}" class="lp-nav-brand" aria-label="MAINAMETRICS home">
+                <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="" class="lp-nav-logo" width="40" height="40">
+                <span class="lp-nav-brand-text">MAINA<span>METRICS</span></span>
             </a>
             <div class="lp-nav-links">
                 <a href="#modules" class="lp-nav-link">Modules</a>
@@ -911,10 +911,10 @@ html.force-mobile .lp-faq-list { gap: 10px; }
 
             <!-- product preview -->
             <figure class="lp-preview lp-reveal-tilt" role="img"
-                    aria-label="EDUNEXUS results dashboard preview: grade mean 87.4 percent, 312 learners, subject means chart and ranked results with performance levels.">
+                    aria-label="MAINAMETRICS results dashboard preview: grade mean 87.4 percent, 312 learners, subject means chart and ranked results with performance levels.">
                 <div class="lp-preview-bar" aria-hidden="true">
                     <span class="lp-dot"></span><span class="lp-dot"></span><span class="lp-dot"></span>
-                    <span class="lp-preview-url">edunexus · results · term 1 · grade 9</span>
+                    <span class="lp-preview-url">mainametrics · results · term 1 · grade 9</span>
                     <span class="lp-live">LIVE</span>
                 </div>
                 <div class="lp-preview-body" aria-hidden="true">
@@ -987,7 +987,7 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                 <header class="lp-sec-head lp-reveal">
                     <p class="lp-sec-tag">System Modules</p>
                     <h2 class="lp-sec-title">Everything Your School Needs in One Platform</h2>
-                    <p class="lp-sec-sub">From score capture to final report card generation, EDUNEXUS handles your entire exam workflow with precision and speed.</p>
+                    <p class="lp-sec-sub">From score capture to final report card generation, MAINAMETRICS handles your entire exam workflow with precision and speed.</p>
                 </header>
 
                 <div class="lp-bento lp-stagger">
@@ -1076,7 +1076,7 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                     <li class="lp-step lp-reveal">
                         <span class="lp-step-num" aria-hidden="true">2</span>
                         <h3>Review &amp; Publish</h3>
-                        <p>EDUNEXUS auto-computes the broadsheet — ranks, means, grades and PLV levels — so admins can approve and publish in seconds.</p>
+                        <p>MAINAMETRICS auto-computes the broadsheet — ranks, means, grades and PLV levels — so admins can approve and publish in seconds.</p>
                     </li>
                     <li class="lp-step lp-reveal">
                         <span class="lp-step-num" aria-hidden="true">3</span>
@@ -1087,13 +1087,13 @@ html.force-mobile .lp-faq-list { gap: 10px; }
             </div>
         </section>
 
-        <!-- ═══ WHY EDUNEXUS ══════════════════════════════════ -->
+        <!-- ═══ WHY MAINAMETRICS ══════════════════════════════════ -->
         <section class="lp-section lp-band-gray" id="features">
             <div class="lp-container lp-why">
                 <div class="lp-why-inner">
                     <div>
                         <header class="lp-sec-head lp-reveal-left">
-                            <p class="lp-sec-tag">Why EDUNEXUS</p>
+                            <p class="lp-sec-tag">Why MAINAMETRICS</p>
                             <h2 class="lp-sec-title">Built for Kenya's CBE Framework</h2>
                             <p class="lp-sec-sub">Designed from the ground up for schools operating the Competency-Based Education system, with CBE-aligned grading, PLV levels, and local context baked in.</p>
                         </header>
@@ -1134,8 +1134,8 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                         <div class="lp-doc-sheet" aria-hidden="true">
                             <div class="lp-doc-head">
                                 <span class="lp-doc-brand">
-                                    <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="">
-                                    <b>EDU<span>NEXUS</span></b>
+                                    <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
+                                    <b>MAINA<span>METRICS</span></b>
                                 </span>
                                 <span class="lp-doc-chip">TERM 1 · GRADE 9</span>
                             </div>
@@ -1166,15 +1166,15 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                 <header class="lp-sec-head lp-reveal">
                     <p class="lp-sec-tag">FAQ</p>
                     <h2 class="lp-sec-title">Questions, Answered</h2>
-                    <p class="lp-sec-sub">Everything schools usually ask before getting started with EDUNEXUS.</p>
+                    <p class="lp-sec-sub">Everything schools usually ask before getting started with MAINAMETRICS.</p>
                 </header>
                 <div class="lp-faq-list">
                     <details class="lp-faq-item lp-reveal" name="lp-faq">
                         <summary>How is our school's data protected? <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
-                        <div class="lp-faq-a"><p>Every school's data is completely isolated on its own secure workspace — there is no cross-school access, ever. EDUNEXUS is built so your records remain yours alone.</p></div>
+                        <div class="lp-faq-a"><p>Every school's data is completely isolated on its own secure workspace — there is no cross-school access, ever. MAINAMETRICS is built so your records remain yours alone.</p></div>
                     </details>
                     <details class="lp-faq-item lp-reveal" name="lp-faq">
-                        <summary>Is EDUNEXUS aligned to the CBE curriculum? <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
+                        <summary>Is MAINAMETRICS aligned to the CBE curriculum? <i class="bi bi-plus-lg" aria-hidden="true"></i></summary>
                         <div class="lp-faq-a"><p>Yes. Grading, performance (PLV) levels and analytics are designed around Kenya's Competency-Based Education framework, from Lower Primary through Junior School.</p></div>
                     </details>
                     <details class="lp-faq-item lp-reveal" name="lp-faq">
@@ -1198,7 +1198,7 @@ html.force-mobile .lp-faq-list { gap: 10px; }
             <div class="lp-container">
                 <div class="lp-cta lp-reveal-scale">
                     <h2>Ready to Transform Your School's Exam Management?</h2>
-                    <p>Join schools across Kenya using EDUNEXUS to manage assessments, publish results, and generate report cards faster than ever before.</p>
+                    <p>Join schools across Kenya using MAINAMETRICS to manage assessments, publish results, and generate report cards faster than ever before.</p>
                     <div class="lp-cta-btns">
                         <a href="{% url 'login' %}" class="lp-btn lp-btn-primary">Access Your Portal <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                         <a href="mailto:edunexus.system@gmail.com" class="lp-btn lp-btn-ghost"><i class="bi bi-envelope" aria-hidden="true"></i> Talk to us</a>
@@ -1215,8 +1215,8 @@ html.force-mobile .lp-faq-list { gap: 10px; }
             <div class="lp-footer-grid">
                 <div class="lp-footer-brand">
                     <div class="lp-footer-brand-row">
-                        <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="">
-                        <b>EDU<span>NEXUS</span></b>
+                        <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
+                        <b>MAINA<span>METRICS</span></b>
                     </div>
                     <p class="lp-footer-blurb">Professional exam management and analytics for primary and junior secondary schools across Kenya.</p>
                     <div class="lp-footer-contact">
@@ -1243,7 +1243,7 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                 </nav>
             </div>
             <div class="lp-footer-bottom">
-                <div class="lp-footer-copy">&copy; {% current_year %} EDUNEXUS Exam Management System. All Rights Reserved.</div>
+                <div class="lp-footer-copy">&copy; {% current_year %} MAINAMETRICS Exam Management System. All Rights Reserved.</div>
                 <div class="lp-footer-chip"><i class="bi bi-patch-check" aria-hidden="true"></i> Aligned to Kenya's CBE curriculum</div>
             </div>
         </div>
@@ -1253,8 +1253,8 @@ html.force-mobile .lp-faq-list { gap: 10px; }
     <dialog class="lp-menu" id="lpMenu" aria-label="Site menu">
         <div class="lp-menu-head">
             <a href="{% url 'welcome_page' %}" class="lp-menu-brand">
-                <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="">
-                <b>EDU<span>NEXUS</span></b>
+                <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
+                <b>MAINA<span>METRICS</span></b>
             </a>
             <button class="lp-menu-close" id="lpMenuClose" type="button" aria-label="Close menu">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

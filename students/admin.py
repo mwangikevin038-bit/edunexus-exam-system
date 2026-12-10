@@ -1,5 +1,5 @@
 """
-Enhanced admin configuration for the EduNexus system.
+Enhanced admin configuration for the Mainametrics system.
 
 Provides professional grouped student view, teacher management,
 and school administration panels.
@@ -39,10 +39,10 @@ class SchoolScopedAdminMixin:
         return qs
 
 # ==============================================================================
-# 🎨 DYNAMIC GLOBAL EDUNEXUS DASHBOARD CONFIGURATION
+# 🎨 DYNAMIC GLOBAL MAINAMETRICS DASHBOARD CONFIGURATION
 # ==============================================================================
-admin.site.site_header = "EDUNEXUS Examination System"
-admin.site.site_title = "EDUNEXUS Admin Portal"
+admin.site.site_header = "MAINAMETRICS Examination System"
+admin.site.site_title = "MAINAMETRICS Admin Portal"
 admin.site.index_title = "Welcome to your School Management Dashboard"
 
 # ================================================================================
