@@ -347,8 +347,14 @@ def _mean_grade_for(avg_score, section_key, school):
     # built-in default scale instead of showing an unhelpful placeholder.
     if level and level not in ('NO CONFIG', '-'):
         return level
+    # Same rule as get_subject_level_fast: band the mean ROUNDED to the
+    # nearest whole mark (30.7 -> 31 -> AE1). The old unrounded comparison
+    # banded fractional means differently from the configured-scale path
+    # above, so one mean could print two levels depending on whether a
+    # GradingAssignment resolved.
+    _avg = round(avg_score or 0)
     for entry in GradingConfig.get_default_subject_scale(section_key):
-        if entry['min_score'] <= avg_score < entry['max_score'] + 1:
+        if entry['min_score'] <= _avg < entry['max_score'] + 1:
             return entry['level']
     return '\u2014'
 

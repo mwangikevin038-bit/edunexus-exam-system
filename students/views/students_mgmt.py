@@ -4213,7 +4213,11 @@ def api_analysis_data(request):
                 'performance_level': plv,
                 'performance_level_label': PLV_LABELS.get(plv, plv),
             })
-    subject_rows.sort(key=lambda x: x['points'], reverse=True)
+    # Ranked by the SAME figure the Performance Level column is banded from
+    # (mean marks), so a row can never sit above a subject with a stronger
+    # level. Mean points only breaks an exact tie, then the name for a stable
+    # order. The CLASS SUBJECT MEANS chart sorts identically.
+    subject_rows.sort(key=lambda x: (-x['mean_marks'], -round(x['points'], 2), x['name']))
 
     # ── Previous exam for change calculation ─────────────────────────────
     # Walk BACKWARDS from this exam to the nearest earlier assessment that
@@ -4562,7 +4566,11 @@ def api_analysis_data(request):
                 if sid in sat_id_set
             ]
             g_subj_marks = all_marks.filter(student_id__in=g_student_ids, subject__name=subj_name)
-            g_row = {'gender': gender_label, 'X': 0, 'Y': 0, 'entries': len(g_student_ids)}
+            # ENTRIES = learners of this gender who actually have a mark in
+            # THIS subject. It used to count every sitter of that gender in
+            # the grade (55 girls even for CRE, where only 13 sat it), so the
+            # Entries column never equalled the sum of the level columns.
+            g_row = {'gender': gender_label, 'X': 0, 'Y': 0, 'entries': 0}
             for lvl in breakdown_levels:
                 g_row[lvl] = 0
             g_total_pts = 0
@@ -4590,6 +4598,9 @@ def api_analysis_data(request):
                     g_row[plv_key] += 1
                 elif 'X' in g_row:
                     g_row['X'] += 1
+            # One mark per learner per subject, so g_count is exactly the
+            # number of level cells just filled in.
+            g_row['entries'] = g_count
             g_mean_pts = g_total_pts / g_count if g_count else 0
             g_row['mean_marks'] = round(g_total_mks / g_count, 1) if g_count else 0
             g_row['mm_dev'] = round(g_row['mean_marks'] - subj_mean_marks, 1)
@@ -4745,52 +4756,95 @@ def api_analysis_data(request):
             'performance_level_label': PLV_LABELS.get(plv, plv),
         })
 
-    ranked_students.sort(key=lambda x: x['mean_marks'], reverse=True)
+    # ── Ranking ─────────────────────────────────────────────────────────
+    # Display order: mean marks (the figure the PLV is banded from), then
+    # mean points, total marks, admission no — a cascade that never depends
+    # on database order, so two runs can never rank a class differently.
+    ranked_students.sort(key=lambda x: (-x['mean_marks'], -x['mean_points'],
+                                        -x['total_marks'], x['admission_no']))
     total_overall = len(ranked_students)
-    for i, st in enumerate(ranked_students):
-        st['overall_rank'] = i + 1
+
+    def _competition_ranks(rows, rank_field):
+        """Standard competition ranking (1, 2, 2, 4).
+
+        Learners equal on mean marks AND mean points share one rank; the next
+        learner skips as many places as there were tied learners, so the
+        table never invents a difference the results do not contain.
+        `rows` must already be in display order; positions are counted
+        within `rows` itself (a stream's ranks restart at 1).
+        """
+        prev_key = object()
+        prev_rank = 0
+        for i, row in enumerate(rows):
+            key = (row['mean_marks'], row['mean_points'])
+            if key == prev_key:
+                row[rank_field] = prev_rank
+            else:
+                prev_rank = i + 1
+                row[rank_field] = prev_rank
+                prev_key = key
+        return rows
+
+    def _top_with_ties(rows, n):
+        """First `n` learners, extended so a tie is never cut in half: if the
+        3rd and 4th learners are level, both are shown (both read rank 3)."""
+        if not rows or n <= 0:
+            return []
+        cut = min(n, len(rows))
+        key = (rows[cut - 1]['mean_marks'], rows[cut - 1]['mean_points'])
+        end = cut
+        while end < len(rows) and (rows[end]['mean_marks'],
+                                   rows[end]['mean_points']) == key:
+            end += 1
+        return rows[:end]
+
+    _competition_ranks(ranked_students, 'overall_rank')
 
     # Stream totals + stream rank
     stream_student_counts = Counter()
     for st in ranked_students:
         stream_student_counts[st['stream']] += 1
-    stream_rank_counters = Counter()
+    stream_rows = defaultdict(list)
     for st in ranked_students:
-        stream_rank_counters[st['stream']] += 1
-        st['strm_rank'] = stream_rank_counters[st['stream']]
+        stream_rows[st['stream']].append(st)
+    for st in ranked_students:
         st['strm_total'] = stream_student_counts[st['stream']]
+    for _rows in stream_rows.values():
+        _competition_ranks(_rows, 'strm_rank')
 
-    top_students = ranked_students[:3]
+    top_students = _top_with_ties(ranked_students, 3)
 
     # Top boys — ranked among boys only
     boys_ranked = [s for s in ranked_students if s['gender'] == 'Male']
     total_boys_in_grade = len(boys_ranked)
-    for i, st in enumerate(boys_ranked):
-        st['overall_boys_rank'] = i + 1
+    _competition_ranks(boys_ranked, 'overall_boys_rank')
     boys_stream_counts = Counter()
     for st in boys_ranked:
         boys_stream_counts[st['stream']] += 1
-    boys_stream_rank = Counter()
+    boys_by_stream = defaultdict(list)
     for st in boys_ranked:
-        boys_stream_rank[st['stream']] += 1
-        st['boys_strm_rank'] = boys_stream_rank[st['stream']]
+        boys_by_stream[st['stream']].append(st)
+    for st in boys_ranked:
         st['boys_strm_total'] = boys_stream_counts[st['stream']]
-    top_boys = boys_ranked[:3]
+    for _rows in boys_by_stream.values():
+        _competition_ranks(_rows, 'boys_strm_rank')
+    top_boys = _top_with_ties(boys_ranked, 3)
 
     # Top girls — ranked among girls only
     girls_ranked = [s for s in ranked_students if s['gender'] == 'Female']
     total_girls_count = len(girls_ranked)
-    for i, st in enumerate(girls_ranked):
-        st['overall_girls_rank'] = i + 1
+    _competition_ranks(girls_ranked, 'overall_girls_rank')
     girls_stream_counts = Counter()
     for st in girls_ranked:
         girls_stream_counts[st['stream']] += 1
-    girls_stream_rank = Counter()
+    girls_by_stream = defaultdict(list)
     for st in girls_ranked:
-        girls_stream_rank[st['stream']] += 1
-        st['girls_strm_rank'] = girls_stream_rank[st['stream']]
+        girls_by_stream[st['stream']].append(st)
+    for st in girls_ranked:
         st['girls_strm_total'] = girls_stream_counts[st['stream']]
-    top_girls = girls_ranked[:3]
+    for _rows in girls_by_stream.values():
+        _competition_ranks(_rows, 'girls_strm_rank')
+    top_girls = _top_with_ties(girls_ranked, 3)
 
     # ── Performance over time ────────────────────────────────────────────
     # Chronological (year → term → exam type), never alphabetical: the old
@@ -4946,7 +5000,12 @@ def api_analysis_data(request):
         if row_data['performance_level'] in ('-', '', None, 'NO CONFIG', '\u2014'):
             row_data['performance_level'] = '-'
         class_grade_summary_rows.append(row_data)
-    class_grade_summary_rows.sort(key=lambda x: x['mean_points'], reverse=True)
+    # Same ranking rule as SUBJECT STATISTICS — the level column here is
+    # banded from mean marks too, so both subject tables always read in the
+    # same order with the same performance levels.
+    class_grade_summary_rows.sort(
+        key=lambda x: (-x['mean_marks'], -round(x['mean_points'], 2), x['name'])
+    )
 
     # ── Presentation rounding ────────────────────────────────────────────
     # Broad-sheet convention: marks and mark deviations to 1 dp, points,
