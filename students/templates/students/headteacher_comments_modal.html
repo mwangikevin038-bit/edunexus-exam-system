@@ -271,27 +271,38 @@
             .rc-card-foot { padding: 14px 18px; }
         }
 
-        /* ── Signature capture widget ──────────────────────────── */
+        /* ── Signature capture widget ────────────────────────────
+           Document-style: a white card with the rule line the signature
+           rests on, matching the profile page's signature block. */
         .htsig-box {
             display: flex; align-items: center; gap: 14px; margin-top: 8px;
-            padding: 12px; border: 1.5px dashed #E2E8F0; border-radius: 14px;
-            background: #F8FAFC; flex-wrap: wrap;
+            padding: 12px; border: 1.5px solid #E2E8F0; border-radius: 14px;
+            background: #FFFFFF; flex-wrap: wrap;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
         }
         .htsig-preview {
-            min-width: 150px; min-height: 54px; display: flex; align-items: center;
+            min-width: 150px; min-height: 64px; display: flex; align-items: flex-end;
             justify-content: center; background: #FFFFFF; border: 1px solid #F1F5F9;
-            border-radius: 10px; padding: 6px 10px;
+            border-radius: 10px; padding: 8px 10px 6px; position: relative;
+            background-image: linear-gradient(180deg, #FAFBFC, #FFFFFF 70%);
         }
-        .htsig-preview img { max-height: 72px; max-width: 240px; object-fit: contain; display: block; }
-        .htsig-preview .htsig-empty { font-size: 0.75rem; color: #94A3B8; font-style: italic; }
+        .htsig-preview::after {
+            content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px;
+            height: 1px;
+            background: linear-gradient(90deg, #CBD5E1, #E2E8F0 55%, rgba(226, 232, 240, 0));
+        }
+        .htsig-preview img { max-height: 72px; max-width: 240px; object-fit: contain; object-position: center bottom; display: block; position: relative; z-index: 1; }
+        .htsig-preview .htsig-empty { font-size: 0.75rem; color: #94A3B8; font-style: normal; font-weight: 600; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+        .htsig-preview .htsig-empty i { font-size: 17px; color: #4CAF50; }
         .htsig-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 150px; }
         .htsig-btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 7px;
             border: none; border-radius: 10px; padding: 10px 14px; font-size: 0.78rem;
             font-weight: 700; cursor: pointer; font-family: inherit; transition: background 0.15s, box-shadow 0.15s;
         }
-        .htsig-btn-primary { background: linear-gradient(135deg, #199E41, #24E55E); color: #fff; box-shadow: 0 3px 10px rgba(36,229,94,0.28); }
-        .htsig-btn-primary:active { box-shadow: 0 1px 6px rgba(36,229,94,0.2); }
+        .htsig-btn-primary { background: #4CAF50; color: #fff; box-shadow: 0 3px 10px rgba(76, 175, 80, 0.28); }
+        .htsig-btn-primary:hover { background: #43A047; }
+        .htsig-btn-primary:active { background: #2e6b31; box-shadow: 0 1px 6px rgba(76, 175, 80, 0.2); }
         .htsig-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; pointer-events: none; }
         .htsig-btn-ghost { background: #fff; color: #475569; border: 1.5px solid #E2E8F0; }
         .htsig-btn-ghost:active { background: #F1F5F9; }
@@ -354,8 +365,8 @@
         .htcap-review-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.9); border-radius: 12px; color: #199E41; font-size: 0.76rem; font-weight: 600; }
         .htcap-review-loading i { font-size: 17px; animation: htcapSpin 1s linear infinite; }
         @keyframes htcapSpin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-        .htcap-review-note { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.7rem; color: #047857; font-weight: 600; }
-        .htcap-review-note i { font-size: 13px; color: #10B981; }
+        .htcap-review-note { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.7rem; color: #2e6b31; font-weight: 600; }
+        .htcap-review-note i { font-size: 13px; color: #4CAF50; }
         .htcap-compare { margin-top: 10px; }
         .htcap-compare summary { font-size: 0.7rem; color: #64748B; cursor: pointer; font-weight: 600; }
         .htcap-compare img { margin-top: 8px; max-width: 100%; max-height: 84px; object-fit: contain; border: 1px solid #F1F5F9; border-radius: 8px; padding: 6px; background: #fff; }
@@ -444,7 +455,7 @@
                     {% if school_signature %}
                     <img src="{{ school_signature }}" alt="Headteacher signature" id="htSigImg">
                     {% else %}
-                    <span class="htsig-empty" id="htSigEmpty">No signature yet</span>
+                    <span class="htsig-empty" id="htSigEmpty"><i class="ph ph-signature"></i> No signature yet</span>
                     {% endif %}
                 </div>
                 <div class="htsig-actions">
