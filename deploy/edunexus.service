@@ -1,0 +1,59 @@
+# EduNexus — HTTP service (Gunicorn)
+#
+#   cp deploy/edunexus.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now edunexus
+#   journalctl -u edunexus -f
+#
+# Environment comes from /var/www/edunexus/.env via python-dotenv (loaded by
+# school/settings.py at import), NOT via EnvironmentFile — systemd's parsing
+# of unquoted values with spaces/unicode is stricter than dotenv's, and the
+# .env format is already shared with local development.
+
+[Unit]
+Description=EduNexus exam system (Gunicorn HTTP)
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target redis-server.service
+# Do not start before the database exists — migrations run at deploy time,
+# not here, so a reboot must simply wait for Postgres.
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/edunexus
+
+ExecStart=/var/www/edunexus/venv/bin/gunicorn \
+          --config deploy/gunicorn.conf.py \
+          school.wsgi:application
+
+# systemd restarts a crashed worker automatically; the app never stays down
+# because one process hit a bad request or ran out of memory.
+Restart=always
+RestartSec=5
+KillSignal=SIGQUIT            # let in-flight PDF renders finish
+TimeoutStopSec=60
+
+# ── Hardening ────────────────────────────────────────────────────────────────
+NoNewPrivileges=true
+PrivateTmp=true               # private /tmp for WeasyPrint/Playwright scratch
+ProtectSystem=strict          # whole filesystem read-only except ReadWritePaths
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# The app may only write where it legitimately stores data:
+#   media/        uploads (signatures, logos, photos)
+#   staticfiles/  collectstatic output
+#   logs/         rotating security log
+ReadWritePaths=/var/www/edunexus/media /var/www/edunexus/staticfiles /var/www/edunexus/logs
+
+# Cap blast radius if something goes wrong: no raw sockets, no privilege
+# escalation, bounded address families (TCP/UDP/UNIX only — no netlink).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

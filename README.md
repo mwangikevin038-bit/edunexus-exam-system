@@ -99,18 +99,48 @@ exam-system/
 
 ## Environment Variables
 
+The complete, commented list lives in [`.env.example`](.env.example) — copy it
+to `.env` and fill in the placeholders. Generate secrets with:
+
+```bash
+python -c "import secrets;print(secrets.token_urlsafe(64))"
+```
+
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `DJANGO_SECRET_KEY` | Yes | — | Django secret key |
-| `DJANGO_DEBUG` | No | `True` | Debug mode |
+| `DJANGO_SECRET_KEY` | **Prod:** yes | insecure dev key | Django secret key. Settings refuses to boot in production without a real one (50+ chars) |
+| `DJANGO_DEBUG` | Prod: `False` | `True` | Debug mode. Must be `False` on the server |
+| `ALLOWED_HOSTS` | **Prod:** yes | `*` (dev only) | Comma-separated hostnames the app answers on |
+| `CSRF_TRUSTED_ORIGINS` | **Prod:** yes | LAN origins | Full `https://` origins allowed to POST |
+| `SITE_URL` | Prod: yes | `http://localhost:8000` | Public origin used in password-reset e-mails |
 | `DB_NAME` | No | `school_exam_db` | PostgreSQL database name |
 | `DB_USER` | No | `postgres` | Database user |
-| `DB_PASSWORD` | Yes | — | Database password |
-| `DB_HOST` | No | `127.0.0.1` | Database host |
-| `DB_PORT` | No | `5432` | Database port |
+| `DB_PASSWORD` | **Prod:** yes | — | Database password |
+| `DB_HOST` / `DB_PORT` | No | `127.0.0.1` / `5432` | Database host/port — keep localhost-only |
+| `FIELD_ENCRYPTION_KEY` | **Prod:** yes | falls back to `SECRET_KEY` | Separate key encrypting learner fields at rest — generate independently, never rotate casually |
+| `DATA_INTEGRITY_KEY` | **Prod:** yes | falls back to `SECRET_KEY` | Separate key for mark checksums |
+| `EDUNEXUS_REDIS_URL` | **Prod:** yes | *(disabled)* | Cache/sessions/rate-limit backend, e.g. `redis://127.0.0.1:6379/0` |
+| `EDUNEXUS_SECURE_PROXY` | **Prod:** `1` | `1` when debug off | Trust `X-Forwarded-Proto` from Nginx — without it HTTPS redirects loop forever |
+| `EDUNEXUS_HSTS` | No | `1` when debug off | 1-year HSTS |
+| `EDUNEXUS_TEMPLATE_CACHE` | No | `1` | `0` disables parse-once template caching (template editing only) |
+| `RATELIMIT_DISABLE` | No | `False` | Never set `True` in production — it disables login lockout |
+| `EDUNEXUS_SMS_PROVIDER` | No | `console` | `console` logs instead of sending (safe first boot) |
+| `EDUNEXUS_SMS_API_KEY` / `_API_USERNAME` / `_SENDER_ID` / `_WEBHOOK_SECRET` | When SMS on | — | SMS gateway credentials |
+| `EDUNEXUS_MPESA_*` | When payments on | `sandbox` | M-Pesa credentials |
+| `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | For e-mail | — | Gmail **app password** |
 | `CELERY_BROKER_URL` | No | `redis://127.0.0.1:6379/0` | Redis URL for Celery |
-| `EMAIL_HOST_USER` | No | — | Gmail address for notifications |
-| `EMAIL_HOST_PASSWORD` | No | — | Gmail app password |
+| `EDUNEXUS_SERVE_MEDIA` | No | `False` | Serve `/media/` from Django (single-server mode). Prefer an Nginx `location /media/` |
+
+## Deployment
+
+See **[DEPLOY.md](DEPLOY.md)** — the full runbook for a hardened production
+deployment (Nginx + Gunicorn + Daphne + PostgreSQL + Redis + TLS + backups),
+including the pre-launch security checklist and Data Protection Act
+operational notes.
+
+```bash
+python manage.py check --deploy    # must report no issues before going live
+```
 
 ## Usage
 

@@ -1,25 +1,54 @@
-Django>=6.0,<6.1
-django-unfold
-django-axes
-python-dotenv
-psycopg2-binary
-cryptography
-bleach
-weasyprint>=60.0
-pypdf>=4.0
-playwright>=1.40
-Pillow>=10.0
-matplotlib>=3.7
-numpy
-celery>=5.4,<6.0
-redis>=5.0,<6.0
-channels>=4.0,<5.0
-daphne>=4.0,<5.0
-kombu>=5.3,<6.0
-billiard>=4.0,<6.0
-asgiref>=3.6,<4.0
-channels-redis>=4.0,<5.0
-django-redis>=5.0,<8.0
-whitenoise>=6.0
-gunicorn>=22.0
-waitress>=3.0
+# EduNexus — production dependencies.
+#
+# PINNED on purpose: this exact set is what the test suite (211 tests) and
+# the PDF smoke test were run against. Unpinned ranges mean a fresh `pip
+# install` on the server can pull a newer release that nobody has tested —
+# on an app holding every learner's marks, reproducibility IS a security
+# control. To upgrade: bump one line, run the suite, deploy.
+#
+#   pip install -r requirements.txt
+#
+# Post-install on Linux (see DEPLOY.md for the full runbook):
+#   playwright install chromium      # students/pdf_engine.py needs it
+#   apt-get install libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 \
+#                    libffi-dev libcairo2 fonts-dejavu-core   # WeasyPrint
+
+# ── Core ─────────────────────────────────────────────────────────────────────
+Django==6.0.4
+django-unfold==0.94.0
+django-axes==8.3.1
+python-dotenv==1.2.2
+psycopg2-binary==2.9.12
+cryptography==48.0.0
+bleach==6.4.0
+
+# ── Report cards / PDFs ──────────────────────────────────────────────────────
+weasyprint==69.0
+pypdf==6.14.2
+playwright==1.60.0
+matplotlib==3.11.1
+
+# ── Image pipeline (signatures, logos, profile photos) ──────────────────────
+# Pillow_heif lets phone-shot HEIC signature photos through validation.
+# SciPy drives the dashed-stroke repair (_bridge_dashed_strokes); without it
+# the repair degrades gracefully to "leave the upload as captured".
+Pillow==12.2.0
+pillow_heif==1.8.1
+scipy==1.18.0
+numpy==2.5.1
+
+# ── Async / realtime ─────────────────────────────────────────────────────────
+celery==5.6.3
+redis==5.2.1
+channels==4.3.2
+daphne==4.2.2
+kombu==5.6.2
+billiard==4.2.4
+asgiref==3.11.1
+channels_redis==4.3.0
+django-redis==7.0.0
+
+# ── Serving ──────────────────────────────────────────────────────────────────
+whitenoise==6.12.0
+gunicorn==26.0.0
+waitress==3.0.2
