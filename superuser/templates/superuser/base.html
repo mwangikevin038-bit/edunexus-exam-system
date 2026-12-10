@@ -6,7 +6,7 @@
     <!-- Anti-tiny: compensate shrink-to-fit when a phone browser forces a
          desktop layout ("Desktop site"). See static/js/viewport_fit.js. -->
     <script src="/static/js/viewport_fit.js?v=1"></script>
-    <title>{% block title %}EduNexus Control Centre{% endblock %}</title>
+    <title>{% block title %}Mainametrics Control Centre{% endblock %}</title>
     <link rel="stylesheet" href="/static/css/bootstrap-icons.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
@@ -74,6 +74,12 @@
             font-weight: 800;
             letter-spacing: -0.3px;
             line-height: 1.1;
+        }
+        /* Two-tone wordmark — the accent half carries the brand green so the
+           name reads as one word with a deliberate colour break, same as the
+           logo and the app header. */
+        .brand-text h2 .brand-accent {
+            color: #4CAF50;
         }
         .brand-text span {
             font-size: 10px;
@@ -472,7 +478,7 @@
     <div class="sidebar-brand">
         <div class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></div>
         <div class="brand-text">
-            <h2>EduNexus</h2>
+            <h2>Maina<span class="brand-accent">metrics</span></h2>
             <span>Control Centre</span>
         </div>
     </div>

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   EDUNEXUS - Layout System
+   MAINAMETRICS - Layout System
    Sidebar · Topbar · Bottom Nav · Grid · Containers
    ═══════════════════════════════════════════════════════════════ */
 
@@ -57,6 +57,13 @@
     letter-spacing: -0.5px;
     white-space: nowrap;
     display: inline-block;
+}
+
+/* Two-tone wordmark — mirrors the logo (MAINA dark / METRICS light).
+   The brand bar behind it is --en-green, so the light half stays white and
+   the dark half uses the same charcoal as the logo for a matched pair. */
+.brand-text-dark {
+    color: #0f172a;
 }
 
 /* ── Surface Panel (white — client name + controls) ─────────── */
@@ -1607,6 +1614,12 @@ body.sidebar-collapsed .main-content {
         overflow: hidden;
         text-overflow: ellipsis;
         display: block;
+    }
+
+    /* Fallback app name on the mobile bar: two-tone, same as the logo.
+       The school-name branch of this element is plain (it is user data). */
+    .mg-brand-alt {
+        color: var(--en-green, #4CAF50);
     }
 
     .mg-header-controls {

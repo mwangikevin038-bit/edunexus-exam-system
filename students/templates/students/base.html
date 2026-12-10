@@ -8,7 +8,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <!-- Per-page titles: children may override the title block. -->
-    <title>{% block title %}EDUNEXUS Exam System{% endblock %}</title>
+    <title>{% block title %}MAINAMETRICS Exam System{% endblock %}</title>
 
     <!-- Kill old service workers BEFORE any scripts load -->
     <script>
@@ -46,13 +46,13 @@
     <script src="{% static 'js/viewport_fit.js' %}?v=1"></script>
 
     <!-- PWA -->
-    <link rel="icon" type="image/png" href="{% static 'images/edunexus_logo_192.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/mainametrics_logo_192.png' %}">
     <link rel="manifest" href="{% static 'manifest.json' %}">
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="EduNexus">
-    <link rel="apple-touch-icon" href="{% static 'images/edunexus_logo_192.png' %}">
+    <meta name="apple-mobile-web-app-title" content="Mainametrics">
+    <link rel="apple-touch-icon" href="{% static 'images/mainametrics_logo_192.png' %}">
 
     <!-- FONTS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -95,8 +95,8 @@
     <!-- ═══ GLOBAL HEADER (Desktop) ═══ -->
     <header class="global-header">
         <div class="header-brand">
-            <img src="{% static 'images/edunexus_logo_192.png' %}?v=2" alt="EDUNEXUS" class="brand-logo">
-            <span class="brand-text">EDUNEXUS</span>
+            <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="MAINAMETRICS" class="brand-logo">
+            <span class="brand-text"><span class="brand-text-dark">MAINA</span>METRICS</span>
         </div>
         <div class="header-surface">
             {% if request.school %}
@@ -158,7 +158,7 @@
             {% if request.school %}
             <span class="mg-school-name">{{ request.school.name }}</span>
             {% else %}
-            <span class="mg-school-name">EduNexus</span>
+            <span class="mg-school-name">Maina<span class="mg-brand-alt">metrics</span></span>
             {% endif %}
         </div>
         <div class="mg-header-controls">
@@ -515,7 +515,7 @@
     <!-- SCRIPTS -->
     <script src="{% static 'js/app.js' %}?v=1"></script>
 
-    <script src="{% static 'js/edunexus_print.js' %}?v=7"></script>
+    <script src="{% static 'js/mainametrics_print.js' %}?v=7"></script>
 
     {% block extra_js %}{% endblock %}
 </body>
