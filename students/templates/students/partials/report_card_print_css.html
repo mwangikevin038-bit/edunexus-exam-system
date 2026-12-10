@@ -242,8 +242,12 @@ body, html, .app-content, .main-content {
 .rc-remark-box { padding: 8px 12px !important; border: 1px solid #E2E8F0 !important; border-radius: 8px !important; background: #fff !important; display: flex !important; flex-direction: column !important; min-height: 20mm !important; }
 .rc-remark-title { font-size: 10pt !important; font-weight: 800 !important; color: #1E293B !important; margin-bottom: 3px !important; border-bottom: none !important; }
 .rc-remark-text { font-size: 10pt !important; line-height: 1.25 !important; margin-bottom: 3px !important; flex-grow: 1 !important; }
-.rc-signature { font-size: 9pt !important; font-weight: 600 !important; color: #64748B !important; border-top: 1px dashed #CBD5E1 !important; padding-top: 2px !important; margin-top: auto !important; }
-.rc-signature-img { display: block !important; height: 80px !important; max-width: 380px !important; object-fit: contain !important; margin-top: 1px !important; }
+.rc-signature { font-size: 9pt !important; font-weight: 600 !important; color: #64748B !important; border-top: 1px dashed #CBD5E1 !important; padding-top: 2px !important; margin-top: auto !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+/* Signature zone — CANONICAL 174x54 (SIGNATURE_BOX_W/H in helpers.py). */
+.rc-signature-img { display: block !important; width: 174px !important; height: 54px !important; object-fit: contain !important; object-position: center bottom !important; margin-top: 1px !important; }
+.rc-signature-empty { display: block !important; width: 174px !important; height: 54px !important; margin-top: 1px !important; }
+.rc-signatory { font-size: 8.5pt !important; font-weight: 700 !important; color: #1E293B !important; margin-top: 2px !important; min-height: 1.2em !important; }
+.rc-comments-section, .rc-remarks-grid, .rc-remark-box { break-inside: avoid !important; page-break-inside: avoid !important; }
 
 #reportCardsContainer .rc-descriptors, .rc-descriptors { margin-top: 4px !important; width: 100% !important; page-break-inside: avoid !important; break-inside: avoid !important; }
 #reportCardsContainer .rc-descriptors-title, .rc-descriptors-title { font-size: 9pt !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: 0.05em !important; margin-bottom: 3px !important; padding-bottom: 3px !important; border-bottom: 2px solid var(--section-accent) !important; }

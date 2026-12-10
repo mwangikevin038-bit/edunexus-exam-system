@@ -1414,29 +1414,49 @@ SIGNATURE_ALLOWED_CONTENT_TYPES = {
 }
 SIGNATURE_MAX_BYTES = 5 * 1024 * 1024
 
+# ── Signature geometry: ONE definition shared by every render path ────────
+# The card's signature zone is 174x54 px (29:9). Every stored signature is
+# composited onto a canvas of that SAME aspect, so a single CSS width
+# produces one correct size on screen, in the print popup, in the
+# individual PDF and in the bulk WeasyPrint PDF — no path can drift, and a
+# portrait signature can never blow the box up while a wide one shrinks to
+# a sliver. Keep these four numbers and the .rc-signature-img CSS rules in
+# report-card.css / print-shared.css / print-weasyprint.css /
+# report_card.html / report_card_print.html / report_card_print_css.html
+# in step (tests/test_signature.py asserts they match).
+SIGNATURE_BOX_W = 174
+SIGNATURE_BOX_H = 54
+SIGNATURE_CANVAS_W = 870          # 29:9 exactly — 5x the display box
+SIGNATURE_CANVAS_H = 270          # so print stays sharp after upscaling
+SIGNATURE_INK_FILL = 0.94         # ink occupies up to 94% of the canvas
 
-def validate_signature_upload(file):
-    """Server-side guard for signature uploads. Model validators do NOT run on
-    a plain save(), so every upload endpoint must call this. Web-safe formats
-    only — browsers and WeasyPrint cannot render HEIC. Returns an error
-    message, or None when the file is acceptable.
+
+def validate_signature_upload(file, label='Signature',
+                              hint='draw your signature instead (always works)'):
+    """Server-side guard for signature/photo uploads. Model validators do NOT
+    run on a plain save(), so every upload endpoint must call this. Web-safe
+    formats only — browsers and WeasyPrint cannot render HEIC. Returns an
+    error message, or None when the file is acceptable.
 
     Three gates, in order: extension/content-type, magic-byte sniff, and a
     real Pillow decode (HEIC-aware). The decode probe is what guarantees a
     damaged or fake file can NEVER reach storage — a file that passed the
     first two gates but cannot be opened would otherwise be stored raw and
-    show up broken on every report card forever."""
+    show up broken on every report card forever.
+
+    ``label``/``hint`` let the same three gates word their messages for
+    school logos and staff photos; defaults keep the signature wording."""
     if not file:
-        return 'No signature file received.'
+        return f'No {label.lower()} file received.'
     if file.size > SIGNATURE_MAX_BYTES:
-        return f'Signature image is too large ({file.size // (1024 * 1024)}MB). Maximum allowed is 5MB.'
+        return f'{label} image is too large ({file.size // (1024 * 1024)}MB). Maximum allowed is 5MB.'
     name = (getattr(file, 'name', '') or '').lower()
     ext = '.' + name.rsplit('.', 1)[-1] if '.' in name else ''
     if ext not in SIGNATURE_ALLOWED_EXTENSIONS:
-        return 'Signature must be a JPG, PNG, WEBP, GIF or HEIC image.'
+        return f'{label} must be a JPG, PNG, WEBP, GIF or HEIC image.'
     ctype = (getattr(file, 'content_type', '') or '').lower()
     if ctype and ctype not in SIGNATURE_ALLOWED_CONTENT_TYPES and not ctype.startswith('image/'):
-        return 'Signature must be a JPG, PNG, WEBP, GIF or HEIC image.'
+        return f'{label} must be a JPG, PNG, WEBP, GIF or HEIC image.'
     # Sniff magic bytes: mobile galleries often hand back HEIC (or other
     # formats) named .jpg with a matching content type. Extension checks
     # pass, but the image can never be decoded or printed on a report card,
@@ -1450,14 +1470,13 @@ def validate_signature_upload(file):
     if header and not _is_web_safe_image(header):
         return ('This file is not really a JPG, PNG, WEBP or GIF image '
                 '(it may be HEIC or another unsupported format). '
-                'Please choose a JPG or PNG photo of the signature.')
+                f'Please choose a JPG or PNG photo of the {label.lower()}.')
     # Final authority: Pillow must actually decode it (HEIC included).
     # NOTE: never Image.close() here — for PNG it closes OUR upload stream,
     # breaking the raw/clean decodes that reuse this same file afterwards.
     # We load fully, then detach the fp so nothing can close it.
     damaged = ('This image file is damaged or not a real image. '
-               'Take a new photo, choose a JPG/PNG — or draw your '
-               'signature instead (always works).')
+               f'Take a new photo, choose a JPG/PNG — or {hint}.')
     try:
         from PIL import Image as _ProbeImage
         _ensure_heif()
@@ -1712,8 +1731,181 @@ def _filter_signature_ink(mask, border_margin=3):
     return keep
 
 
-def _premium_signature_image(file, target_w=760, target_h=280, max_upscale=8.0):
-    """Full premium clean: returns a tightly-cropped transparent RGBA image.
+# ── Dashed-stroke repair ──────────────────────────────────────────────────
+# A phone camera (or a screen photo) sometimes captures a signature as a
+# series of disconnected DASHES: the ink is all there, but the stroke was
+# broken into pieces, and the card then prints a signature that looks torn
+# apart. The repair is structural, not morphological: every fragment's own
+# axis (its principal direction) is measured, and two fragments are joined
+# ONLY when they sit end-to-end along that axis with a short gap between
+# them — which is exactly what a dash pattern looks like, and exactly what a
+# letter counter, a pair of parallel strokes or a crossing is not. Bridges
+# are drawn at the stroke's own width, so nothing can ever blob, and a mask
+# that is already continuous comes back untouched, so a good signature can
+# never be damaged by this pass.
+
+
+def _bridge_dashed_strokes(ink, max_gap=None, max_angle=36.0,
+                           tangent_radius=None):
+    """Join a signature that was captured as separate dash fragments.
+
+    ``ink`` is a boolean mask; the result keeps every original ink pixel and
+    adds only the thin bridges needed to make the strokes continuous again.
+    ``max_gap`` is the longest gap (px) that may be bridged and defaults to
+    ~6% of the signature's own span, so a small signature is never welded
+    together while a large one still gets its dashes joined.
+
+    Two fragments are joined only when their facing ENDS are close and point
+    at each other: the ends are located as the nearest pixel pair, and each
+    end's direction is the tangent of its own stroke measured in a small
+    window around that end. A dash pattern satisfies both tests by
+    construction, while parallel strokes (tangents point across the gap,
+    not along it), crossings and letter counters do not — so nothing blobs.
+
+    Returns the input unchanged when the mask is already continuous."""
+    if ink is None or not ink.any():
+        return ink
+    try:
+        from scipy import ndimage
+        from scipy.spatial import cKDTree
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return ink  # no labeller available: keep the upload as captured
+
+    structure = np.ones((3, 3), dtype=bool)
+    ys_all, xs_all = np.nonzero(ink)
+    span = max(int(xs_all.max() - xs_all.min() + 1),
+               int(ys_all.max() - ys_all.min() + 1))
+    total = int(ink.sum())
+    if max_gap is None:
+        max_gap = float(min(56, max(8, round(span * 0.12))))
+    min_area = max(10, int(total * 0.004))
+    # Window for a local tangent: big enough to average the stroke's own
+    # direction, small enough that a crossing 10px away cannot pollute it.
+    radius = tangent_radius if tangent_radius else max(8, int(round(span * 0.02)))
+
+    def _axis(yy, xx):
+        """Principal direction of a pixel set: (dy, dx), (length, width)."""
+        dy = yy - yy.mean()
+        dx = xx - xx.mean()
+        cyy = float((dy * dy).mean())
+        cxx = float((dx * dx).mean())
+        cyx = float((dy * dx).mean())
+        half = (cyy + cxx) / 2.0
+        root = np.sqrt(max(0.0, half * half - (cyy * cxx - cyx * cyx)))
+        l1 = half + root
+        l2 = max(half - root, 1e-9)
+        if abs(cyx) > 1e-9:
+            vy, vx = l1 - cxx, cyx
+        else:
+            vy, vx = (1.0, 0.0) if cyy >= cxx else (0.0, 1.0)
+        norm = float(np.hypot(vy, vx)) or 1.0
+        return (vy / norm, vx / norm), (4.0 * np.sqrt(l1), 4.0 * np.sqrt(l2))
+
+    out = ink
+    for _ in range(10):
+        labels, _n = ndimage.label(out, structure=structure)
+        comps = []
+        for i, sl in enumerate(ndimage.find_objects(labels), start=1):
+            if sl is None:
+                continue
+            sub = labels[sl] == i
+            if int(sub.sum()) < min_area:
+                continue
+            yy, xx = np.nonzero(sub)
+            yy = yy + sl[0].start
+            xx = xx + sl[1].start
+            axis, dims = _axis(yy, xx)
+            comps.append({
+                'y': yy, 'x': xx,
+                'cy': float(yy.mean()), 'cx': float(xx.mean()),
+                'y0': sl[0].start, 'x0': sl[1].start,
+                'y1': sl[0].stop, 'x1': sl[1].stop,
+                'axis': axis, 'dims': dims,
+            })
+        if len(comps) < 2:
+            break
+
+        cy = np.array([c['cy'] for c in comps])
+        cx = np.array([c['cx'] for c in comps])
+        y0 = np.array([c['y0'] for c in comps], dtype=float)
+        x0 = np.array([c['x0'] for c in comps], dtype=float)
+        y1 = np.array([c['y1'] for c in comps], dtype=float)
+        x1 = np.array([c['x1'] for c in comps], dtype=float)
+        # Cheap prefilter: distance between the fragments' bounding boxes.
+        gdy = np.maximum(np.maximum(y0[None, :] - y1[:, None],
+                                    y0[:, None] - y1[:, None]), 0.0)
+        gdx = np.maximum(np.maximum(x0[None, :] - x1[:, None],
+                                    x0[:, None] - x1[:, None]), 0.0)
+        pairs = np.argwhere(np.triu(np.ones((len(comps), len(comps)), bool), 1)
+                            & (np.hypot(gdy, gdx) <= max_gap))
+        if pairs.size == 0:
+            break
+
+        bridges = []
+        cos_limit = np.cos(np.radians(max_angle))
+        for i, j in pairs:
+            A, B = comps[i], comps[j]
+            # The TRUE nearest pair of pixels between the two fragments.
+            # Measuring against the other fragment's centroid instead would
+            # pick a point in the middle of a long curved stroke and then
+            # report a gap — and a tangent — that describe a crossing rather
+            # than the facing ends.
+            pts_a = np.column_stack([A['y'], A['x']])
+            pts_b = np.column_stack([B['y'], B['x']])
+            dists, kb = cKDTree(pts_b).query(pts_a, k=1)
+            k = int(np.argmin(dists))
+            ay, ax = int(pts_a[k, 0]), int(pts_a[k, 1])
+            by, bx = int(pts_b[int(kb[k]), 0]), int(pts_b[int(kb[k]), 1])
+            vy, vx = float(by - ay), float(bx - ax)
+            gap = float(np.hypot(vy, vx))
+            if gap > max_gap or gap < 1.0:
+                continue
+            uy, ux = vy / gap, vx / gap
+
+            def _tangent(comp, py, px):
+                dy = comp['y'] - py
+                dx = comp['x'] - px
+                win = (dy * dy + dx * dx) <= radius * radius
+                if int(win.sum()) < 6:
+                    return None, None
+                axis, dims = _axis(dy[win], dx[win])
+                return axis, dims
+
+            ta, da = _tangent(A, ay, ax)
+            tb, db = _tangent(B, by, bx)
+            if ta is None or tb is None:
+                continue
+            # A hairline crack (a single missing pixel column) is closed on
+            # sight: it is an antialiasing artefact of the capture, and no
+            # letterform leaves a deliberate 3px hole BETWEEN two fragments.
+            hairline = gap <= 3.0
+            # Otherwise both strokes must run along the gap: tangents are
+            # undirected, so only the alignment of the line matters. Strokes
+            # that run ACROSS the gap are parallel strokes, crossings or the
+            # two sides of a counter — never a dash break.
+            if not (hairline or abs(ta[0] * uy + ta[1] * ux) >= cos_limit):
+                continue
+            if not (hairline or abs(tb[0] * uy + tb[1] * ux) >= cos_limit):
+                continue
+            width = min(da[1], db[1])
+            bridges.append((gap, ay, ax, by, bx, width))
+
+        if not bridges:
+            break
+        bridges.sort(key=lambda b: b[0])
+        drawn = Image.new("1", (out.shape[1], out.shape[0]), 0)
+        pen = ImageDraw.Draw(drawn)
+        for gap, ay, ax, by, bx, width in bridges[:80]:
+            pen.line([(ax, ay), (bx, by)], fill=1,
+                     width=max(3, min(int(round(width)), 14)))
+        out = out | np.asarray(drawn, dtype=bool)
+    return out if out.any() else ink
+
+
+def _premium_signature_image(file, target_w=SIGNATURE_CANVAS_W,
+                             target_h=SIGNATURE_CANVAS_H, max_upscale=8.0):
+    """Full premium clean: returns the signature on a fixed transparent canvas.
 
     Pipeline: EXIF-correct rotation, flatten transparency onto white, cap the
     working size so component analysis stays fast, flood-fill the desk/backdrop
@@ -1721,8 +1913,16 @@ def _premium_signature_image(file, target_w=760, target_h=280, max_upscale=8.0):
     paper-vs-ink level stretch, second flood pass, connected-component ink
     filtering to drop specks/stray text/paper rings, an anti-aliased alpha
     ramp so the ink sits on the card like real pen (no white sticker box),
-    a tight crop on the surviving ink, then fit into the render-safe box with
-    an unsharp pass so tiny signatures stay crisp at the card's display size.
+    a tight crop on the surviving ink, then the ink is fitted into a FIXED
+    canvas (SIGNATURE_CANVAS_W x SIGNATURE_CANVAS_H) and centred.
+
+    The fixed canvas is what makes the card's size trustworthy: every stored
+    signature has identical dimensions and the card's CSS box is the only
+    thing that decides display size. Before this, the tight crop was stored
+    as-is, so a portrait signature and a wide one shared one CSS height and
+    rendered at wildly different visual weights (60px wide vs 378px wide).
+
+    An unsharp pass keeps tiny signatures crisp at the card's display size.
     Raises on failure so callers can fall back to the original file."""
     from PIL import Image, ImageOps, ImageDraw, ImageChops, ImageFilter
 
@@ -1827,16 +2027,32 @@ def _premium_signature_image(file, target_w=760, target_h=280, max_upscale=8.0):
     img = _whiten_border(img, 45, 0.01, 0.03)
 
     lum_arr = np.asarray(img.convert("L"), dtype=np.uint8)
-    ink = lum_arr < 205
+    base_ink = lum_arr < 205
+    ink = base_ink
+    # Rejoin dashes BEFORE the component filter. While the strokes are still
+    # fragments, the filter measures every dash on its own and throws away
+    # the small ones — which only makes a broken signature more broken.
+    ink = _bridge_dashed_strokes(ink)
     ink = _filter_signature_ink(ink)
     if not ink.any():
-        ink = lum_arr < 205
+        ink = base_ink
 
     # Anti-aliased alpha from luminance (dark ink -> opaque, white -> clear),
     # hard-zeroed wherever component filtering rejected the pixel.
     lum_f = lum_arr.astype(np.float32)
     alpha = np.clip((245.0 - lum_f) * (255.0 / 165.0), 0, 255)
     alpha[~ink] = 0.0
+    # The dash-repair's bridges sit on WHITE PAPER in the photograph, so this
+    # ramp would hand them an alpha of ~0 and silently erase every bridge —
+    # the signature would come straight back out dashed, and the whole repair
+    # would be a no-op. Paint the added pixels at the pen's own core opacity
+    # (measured from the ink that was really photographed) so a bridge is
+    # indistinguishable from the stroke it rejoins.
+    added = ink & ~base_ink
+    if added.any():
+        real = alpha[base_ink & (alpha >= 26)]
+        core = float(np.percentile(real, 90)) if real.size else 245.0
+        alpha[added] = max(core, 26.0)
     alpha[alpha < 26] = 0.0  # suppress faint haze that survives the ramp
 
     out = Image.fromarray(
@@ -1854,7 +2070,11 @@ def _premium_signature_image(file, target_w=760, target_h=280, max_upscale=8.0):
         ))
 
     resample = getattr(Image, "Resampling", Image).LANCZOS
-    scale = min(target_w / out.width, target_h / out.height, max_upscale)
+    # Fit the ink inside the fixed canvas (a small margin keeps it from
+    # touching the card's rule line), then composite it centred.
+    fill_w = max(1, int(target_w * SIGNATURE_INK_FILL))
+    fill_h = max(1, int(target_h * SIGNATURE_INK_FILL))
+    scale = min(fill_w / out.width, fill_h / out.height, max_upscale)
     if abs(scale - 1.0) > 0.02:
         out = out.resize(
             (max(1, round(out.width * scale)), max(1, round(out.height * scale))),
@@ -1862,7 +2082,18 @@ def _premium_signature_image(file, target_w=760, target_h=280, max_upscale=8.0):
         )
         if scale > 1.0:
             out = out.filter(ImageFilter.UnsharpMask(radius=2, percent=110, threshold=3))
-    return out
+    # Never let rounding leave the ink outside the canvas.
+    if out.width > target_w or out.height > target_h:
+        s2 = min(target_w / out.width, target_h / out.height)
+        out = out.resize(
+            (max(1, round(out.width * s2)), max(1, round(out.height * s2))),
+            resample,
+        )
+    canvas = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
+    canvas.alpha_composite(
+        out, ((target_w - out.width) // 2, (target_h - out.height) // 2)
+    )
+    return canvas
 
 
 def polish_signature_upload(file, teacher_pk=None):
@@ -1987,6 +2218,102 @@ def save_school_signature(school, upload):
     except Exception:
         url = ''
     return None, url
+
+
+def clear_school_signature(school):
+    """Remove the headteacher signature completely — field and file.
+
+    ``save_school_signature`` can only ever replace, so a school that no
+    longer wants a printed signature had no way to switch one off. Returns
+    None on success or an error message; never raises."""
+    from ..school_scope import invalidate_school_cache
+
+    if not school:
+        return 'School context is required.'
+    if not school.headteacher_signature:
+        return None
+    old_name = (school.headteacher_signature.name or '') if school.headteacher_signature else ''
+    school.headteacher_signature = None
+    try:
+        school.save(update_fields=['headteacher_signature'])
+    except Exception:
+        try:
+            school.refresh_from_db()
+        except Exception:
+            pass
+        return 'Could not remove the signature. Please try again.'
+    if old_name:
+        discard_media_file(old_name)
+    invalidate_school_cache(school.pk)
+    try:
+        school.refresh_from_db()
+    except Exception:
+        pass
+    return None
+
+
+# ── School logo / staff photo ─────────────────────────────────────────────
+# These never go through the signature ink pipeline (a logo must keep its
+# colours), but they DO need the same three guarantees: validated input,
+# a bounded, web-safe stored file, and no orphan left behind on replace.
+PHOTO_MAX_SIDE = 1600
+PHOTO_ALLOWED_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp'}
+
+
+def polish_photo_upload(file, prefix='image', max_side=PHOTO_MAX_SIDE):
+    """Normalise a school logo or staff photo for storage.
+
+    EXIF-correct, downscale to ``max_side`` on the longest side, drop a
+    decorative/monochrome alpha channel only when it carries no real
+    transparency, and re-encode as PNG (real transparency) or JPEG
+    (everything else) so the browser and WeasyPrint both render it.
+
+    Returns a ContentFile with a collision-proof name, or the original
+    file untouched if Pillow cannot decode it — the caller's validation
+    has usually already rejected that case."""
+    import time as _time
+    import uuid as _uuid
+    from io import BytesIO
+    from PIL import Image, ImageOps
+    from django.core.files.base import ContentFile
+
+    _ensure_heif()
+    try:
+        file.seek(0)
+    except Exception:
+        pass
+    try:
+        img = Image.open(file)
+        img.load()
+        img = ImageOps.exif_transpose(img)
+        has_alpha = (img.mode in ('RGBA', 'LA', 'PA')
+                     or (img.mode == 'P' and 'transparency' in img.info))
+        if has_alpha:
+            img = img.convert('RGBA')
+            # Only keep the alpha channel when pixels are genuinely
+            # transparent; a flattened photo padded with opaque white
+            # would otherwise be stored as a much larger PNG.
+            keep_alpha = img.getchannel('A').getextrema()[0] < 250
+        else:
+            img = img.convert('RGB')
+            keep_alpha = False
+        if max(img.size) > max_side:
+            s = max_side / max(img.size)
+            img = img.resize(
+                (max(1, round(img.width * s)), max(1, round(img.height * s))),
+                getattr(Image, 'Resampling', Image).LANCZOS,
+            )
+        buf = BytesIO()
+        if keep_alpha:
+            img.save(buf, format='PNG', optimize=True)
+            ext = '.png'
+        else:
+            img.convert('RGB').save(buf, format='JPEG', quality=88, optimize=True)
+            ext = '.jpg'
+        name = f'{prefix}_{int(_time.time())}_{_uuid.uuid4().hex[:8]}{ext}'
+        return ContentFile(buf.getvalue(), name=name)
+    except Exception:
+        return file
 
 
 def polish_signature_preview(file):

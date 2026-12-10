@@ -551,12 +551,41 @@
         border-top: 1px dashed #CBD5E1; padding-top: 8px;
         margin-top: auto;
     }
+    /* Signature zone — CANONICAL SIZE. 174x54 must match SIGNATURE_BOX_W/H
+       in students/views/helpers.py and every other .rc-signature-img rule
+       (print-shared.css, print-weasyprint.css, report_card.html,
+       report_card_print.html, report_card_print_css.html). The stored PNG
+       always has this exact aspect, so width alone would suffice; height is
+       pinned too so a stray/legacy file is letterboxed instead of blowing
+       up the remarks box. */
     .rc-signature-img {
         display: block;
-        height: 36px;
-        max-width: 160px;
+        width: 174px;
+        height: 54px;
         object-fit: contain;
+        object-position: center bottom;
         margin-top: 2px;
+    }
+    /* Reserved slot when nobody has uploaded yet: same box, so both
+       remarks columns stay the same height. */
+    .rc-signature-empty {
+        display: block;
+        width: 174px;
+        height: 54px;
+        margin-top: 2px;
+    }
+    .rc-signatory {
+        font-size: 8.5pt; font-weight: 700; color: #1E293B;
+        margin-top: 2px; min-height: 1.2em;
+    }
+    /* The comments block carries the signatures — it must never split
+       across a page boundary. */
+    .rc-comments-section,
+    .rc-remarks-grid,
+    .rc-remark-box,
+    .rc-signature {
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     /* Grade descriptors */

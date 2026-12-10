@@ -25,6 +25,7 @@
   .settings-sidebar-divider{width:100%;height:1px;background:#f1f5f9;margin:4px 0 16px}
   .settings-sidebar-label{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin-bottom:4px;text-align:left}
   .settings-sidebar-value{font-size:.85rem;color:#334155;font-weight:500;text-align:left;margin-bottom:14px}
+  .settings-field-hint{display:block;font-size:.7rem;color:#64748b;font-weight:500;margin-top:6px;line-height:1.4}
 
   .settings-form-card{background:#fff;border:1px solid #e8e8ec;border-radius:16px;padding:32px 36px}
   .settings-form-title{font-size:1.3rem;font-weight:800;color:#0f172a;margin:0 0 28px;letter-spacing:-.02em}
@@ -101,6 +102,15 @@
           <span class="settings-input-icon"><i class="ph ph-buildings"></i></span>
           <input type="text" name="short_name" value="{{ school.short_name|default:'' }}" placeholder="e.g. CSS">
         </div>
+      </div>
+
+      <div class="settings-field">
+        <label>Head Teacher Name</label>
+        <div class="settings-input-group">
+          <span class="settings-input-icon"><i class="ph ph-signature"></i></span>
+          <input type="text" name="headteacher_name" value="{{ school.headteacher_name|default:'' }}" placeholder="e.g. Mr. J. Otieno">
+        </div>
+        <small class="settings-field-hint">Printed under the principal's signature on every report card.</small>
       </div>
 
       <div class="settings-field">

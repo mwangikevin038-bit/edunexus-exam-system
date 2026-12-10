@@ -225,6 +225,18 @@ def school_create(request):
             messages.error(request, f"School code '{code}' is already taken.")
             return render(request, "superuser/school_form.html", {"action": "Create"})
 
+        # Logo: reject a bad file BEFORE creating anything, so a rejected
+        # upload can never leave a half-built school behind.
+        from students.views.helpers import polish_photo_upload, validate_signature_upload
+        logo_file = request.FILES.get("logo")
+        if logo_file:
+            logo_error = validate_signature_upload(
+                logo_file, label='School logo',
+                hint='choose a smaller JPG or PNG file instead')
+            if logo_error:
+                messages.error(request, logo_error)
+                return render(request, "superuser/school_form.html", {"action": "Create"})
+
         # ── Create school + admin atomically ──────────────────────────────────
         try:
             with transaction.atomic():
@@ -239,8 +251,8 @@ def school_create(request):
                     address=address,
                     on_trial=(status == "trial"),
                 )
-                if request.FILES.get("logo"):
-                    school.logo = request.FILES["logo"]
+                if logo_file:
+                    school.logo = polish_photo_upload(logo_file, prefix='school_logo')
                 school.save()
 
                 # Generate temp password and create the admin account
@@ -295,10 +307,30 @@ def school_edit(request, school_id):
         paid_until          = request.POST.get("paid_until", "")
         school.paid_until   = paid_until if paid_until else None
         school.on_trial     = (school.status == "trial")
-        if request.FILES.get("logo"):
-            school.logo = request.FILES["logo"]
+        from students.views.helpers import (
+            discard_media_file,
+            polish_photo_upload,
+            validate_signature_upload,
+        )
+        logo_error = None
+        logo_cleanup = None
+        logo_file = request.FILES.get("logo")
+        if logo_file:
+            logo_error = validate_signature_upload(
+                logo_file, label='School logo',
+                hint='choose a smaller JPG or PNG file instead')
+            if logo_error:
+                messages.error(request, logo_error)
+            else:
+                logo_cleanup = (school.logo.name if school.logo else None)
+                school.logo = polish_photo_upload(logo_file, prefix='school_logo')
         school.save()
-        messages.success(request, f"'{school.name}' updated successfully.")
+        if logo_cleanup and (not school.logo or school.logo.name != logo_cleanup):
+            discard_media_file(logo_cleanup)
+        if logo_error:
+            messages.warning(request, f"'{school.name}' updated — the logo was not changed.")
+        else:
+            messages.success(request, f"'{school.name}' updated successfully.")
         return redirect("super_school_list")
 
     return render(request, "superuser/school_form.html", {

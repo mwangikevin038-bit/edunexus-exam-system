@@ -235,20 +235,29 @@
             <div class="rc-comments-header">Comments</div>
             <div class="rc-remarks-grid">
                 <div class="rc-remark-box">
-                    <div class="rc-remark-title">Class Teacher Remarks{% if student_data.class_teacher_name %}: {{ student_data.class_teacher_name }}{% endif %}</div>
+                    <div class="rc-remark-title">Class Teacher Remarks</div>
                     <div class="rc-remark-text">{% if student_data.class_teacher_remark %}{{ student_data.class_teacher_remark }}{% else %}<span style="font-style: italic; color: #94A3B8;">No remarks entered for this assessment.</span>{% endif %}</div>
                     <div class="rc-signature">
                         {% if student_data.class_teacher_signature %}
                             <img src="{{ student_data.class_teacher_signature }}" alt="Class teacher signature" class="rc-signature-img">
                         {% else %}
-                            Signature: ____________________
+                            {# Reserved 174x54 slot: both remarks columns stay the same height whether or not a signature exists. #}
+                            <span class="rc-signature-empty" role="img" aria-label="Class teacher signature not uploaded yet"></span>
                         {% endif %}
+                        <div class="rc-signatory">{{ student_data.class_teacher_name|default:'&nbsp;' }}</div>
                     </div>
                 </div>
                 <div class="rc-remark-box">
-<div class="rc-remark-title">Principal Remarks</div>
-<div class="rc-remark-text">{% if student_data.headteacher_comment %}{{ student_data.headteacher_comment }}{% else %}<span style="font-style: italic; color: #94A3B8;">No remarks entered for this assessment.</span>{% endif %}</div>
-<div class="rc-signature">{% if student_data.headteacher_signature %}<img src="{{ student_data.headteacher_signature }}" alt="Principal signature" class="rc-signature-img">{% else %}Signature: ____________________{% endif %}</div>
+                    <div class="rc-remark-title">Principal Remarks</div>
+                    <div class="rc-remark-text">{% if student_data.headteacher_comment %}{{ student_data.headteacher_comment }}{% else %}<span style="font-style: italic; color: #94A3B8;">No remarks entered for this assessment.</span>{% endif %}</div>
+                    <div class="rc-signature">
+                        {% if student_data.headteacher_signature %}
+                            <img src="{{ student_data.headteacher_signature }}" alt="Principal signature" class="rc-signature-img">
+                        {% else %}
+                            <span class="rc-signature-empty" role="img" aria-label="Principal signature not uploaded yet"></span>
+                        {% endif %}
+                        <div class="rc-signatory">{{ school.headteacher_name|default:'&nbsp;' }}</div>
+                    </div>
                 </div>
             </div>
         </div>

@@ -540,12 +540,35 @@ html, body {
     padding-top: 4px !important;
     margin-top: auto !important;
 }
+/* Signature zone — CANONICAL 174x54 (SIGNATURE_BOX_W/H in helpers.py). */
 .rc-signature-img {
     display: block !important;
-    height: 36px !important;
-    max-width: 160px !important;
+    width: 174px !important;
+    height: 54px !important;
     object-fit: contain !important;
+    object-position: center bottom !important;
     margin-top: 2px !important;
+}
+.rc-signature-empty {
+    display: block !important;
+    width: 174px !important;
+    height: 54px !important;
+    margin-top: 2px !important;
+}
+.rc-signatory {
+    font-size: 8.5pt !important;
+    font-weight: 700 !important;
+    color: #1E293B !important;
+    margin-top: 2px !important;
+    min-height: 1.2em !important;
+}
+/* The comments block carries the signatures — never split a page here. */
+.rc-comments-section,
+.rc-remarks-grid,
+.rc-remark-box,
+.rc-signature {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
 }
 
 /* â”€â”€ Grade Descriptors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */

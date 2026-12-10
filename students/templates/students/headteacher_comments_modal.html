@@ -295,6 +295,8 @@
         .htsig-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; pointer-events: none; }
         .htsig-btn-ghost { background: #fff; color: #475569; border: 1.5px solid #E2E8F0; }
         .htsig-btn-ghost:active { background: #F1F5F9; }
+        .htsig-btn-danger { background: #fff; color: #ea4335; border: 1.5px solid #E2E8F0; }
+        .htsig-btn-danger:active { background: #FEF2F2; }
         .htsig-row { display: flex; gap: 8px; }
         .htsig-row .htsig-btn { flex: 1; }
         .htsig-note { font-size: 0.68rem; color: #94A3B8; margin-top: 8px; width: 100%; }
@@ -447,6 +449,9 @@
                 </div>
                 <div class="htsig-actions">
                     <button type="button" class="htsig-btn htsig-btn-primary" id="htSigOpenBtn"><i class="ph ph-signature"></i> {% if school_signature %}Change Signature{% else %}Add Signature{% endif %}</button>
+                    {% if school_signature %}
+                    <button type="button" class="htsig-btn htsig-btn-danger" id="htSigRemoveBtn"><i class="ph ph-trash"></i> Remove</button>
+                    {% endif %}
                 </div>
                 <div class="htsig-note">Take a photo or upload one — we clean the background, crop and sharpen it automatically so it looks crisp on every report card.</div>
                 <input type="file" name="headteacher_signature" id="htSigFileInput" accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif" style="display:none">
@@ -719,6 +724,48 @@
     }
 
     document.getElementById('htSigOpenBtn').addEventListener('click', openModal);
+    // Remove path — save_school_signature can only ever replace, so this
+    // posts a delete-only AJAX request to the same endpoint.
+    var htSigRemoveBtn = document.getElementById('htSigRemoveBtn');
+    if (htSigRemoveBtn) {
+        htSigRemoveBtn.addEventListener('click', function () {
+            if (!window.confirm('Remove the principal signature? It will no longer appear on report cards.')) return;
+            htSigRemoveBtn.disabled = true;
+            var form = document.getElementById('htCommentsForm');
+            var fd = new FormData();
+            fd.append('delete_signature', '1');
+            fetch(form ? form.action : '/manage-headteacher-comments/?section=' + encodeURIComponent('{{ selected_section|default:"JSS" }}'), {
+                method: 'POST',
+                body: fd,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken') || '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }).then(function (r) {
+                return r.json().catch(function () { return null; }).then(function (j) { return { body: j }; });
+            }).then(function (res) {
+                var j = res.body;
+                if (!j || !j.ok) throw new Error((j && j.message) || 'Could not remove the signature.');
+                var box = document.getElementById('htSigPreview');
+                var img = document.getElementById('htSigImg');
+                if (img) img.remove();
+                if (box && !document.getElementById('htSigEmpty')) {
+                    var span = document.createElement('span');
+                    span.className = 'htsig-empty';
+                    span.id = 'htSigEmpty';
+                    span.textContent = 'No signature yet';
+                    box.appendChild(span);
+                }
+                htSigRemoveBtn.remove();
+                var openBtn = document.getElementById('htSigOpenBtn');
+                if (openBtn) openBtn.innerHTML = '<i class="ph ph-signature"></i> Add Signature';
+                sigToast(j.message || 'Signature removed.', 'success');
+            }).catch(function (err) {
+                sigToast(err.message || 'Could not remove the signature.', 'error');
+                htSigRemoveBtn.disabled = false;
+            });
+        });
+    }
     document.getElementById('htCapClose').addEventListener('click', closeModal);
     document.getElementById('htCapCancelBtn').addEventListener('click', closeModal);
     overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });

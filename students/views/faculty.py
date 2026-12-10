@@ -47,6 +47,7 @@ from .helpers import (
     bump_report_cache_version,
     calculate_primary_plv,
     calculate_report_plv,
+    clear_school_signature,
     clear_teacher_cache,
     discard_media_file,
     filter_exams_by_classes,
@@ -546,6 +547,23 @@ def manage_headteacher_comments(request):
 
     if request.method == "POST":
         sig_upload = request.FILES.get('headteacher_signature')
+        # Remove path: save_school_signature can only ever replace, so a
+        # school that wants no printed signature had no way to switch one off.
+        if (
+            not sig_upload
+            and request.POST.get('delete_signature') == '1'
+            and request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        ):
+            del_error = clear_school_signature(school)
+            if del_error:
+                return JsonResponse({'ok': False, 'message': del_error}, status=400)
+            bump_report_cache_version(school.pk)
+            invalidate_report_forms_cache(school.pk)
+            return JsonResponse({
+                'ok': True,
+                'message': 'Signature removed.',
+                'signature_url': '',
+            })
         # Signature-only AJAX save from the capture modal: just the file +
         # X-Requested-With, no comment fields. Must run BEFORE the full-form
         # handler below, which would blank every remark box with '' defaults.

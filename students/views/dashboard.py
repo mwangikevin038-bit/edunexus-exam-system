@@ -27,6 +27,7 @@ from .helpers import (
     get_published_contexts_for_user,
     get_teacher_for_user,
     latest_published_exam,
+    polish_photo_upload,
     polish_signature_preview,
     polish_signature_upload,
     signature_raw_data_url,
@@ -622,10 +623,28 @@ def profile_view(request):
                 teacher.bio = (request.POST.get('bio') or '').strip()
                 changed_teacher_fields.append('bio')
 
-            if request.FILES.get('profile_picture'):
-                teacher.profile_picture = request.FILES['profile_picture']
-                changed_teacher_fields.append('profile_picture')
+            # Staff photo: same three guarantees the signature path already
+            # had — validated input, a normalised web-safe stored file, and
+            # the replaced file removed from storage (no orphan pile-up).
+            photo_cleanup = None
+            photo_file = request.FILES.get('profile_picture')
+            if photo_file:
+                photo_error = validate_signature_upload(
+                    photo_file, label='Profile photo',
+                    hint='choose a smaller JPG or PNG photo instead')
+                if photo_error:
+                    sig_message = photo_error
+                    messages.error(request, photo_error)
+                    sig_feedback = True
+                else:
+                    photo_cleanup = (teacher.profile_picture.name
+                                     if teacher.profile_picture else None)
+                    teacher.profile_picture = polish_photo_upload(
+                        photo_file, prefix=f'teacher_{teacher.pk or "x"}_photo')
+                    changed_teacher_fields.append('profile_picture')
             elif request.POST.get('delete_profile_picture') == '1':
+                photo_cleanup = (teacher.profile_picture.name
+                                 if teacher.profile_picture else None)
                 teacher.profile_picture = None
                 changed_teacher_fields.append('profile_picture')
 
@@ -656,6 +675,11 @@ def profile_view(request):
                 not teacher.signature or teacher.signature.name != signature_cleanup
             ):
                 discard_media_file(signature_cleanup)
+            if photo_cleanup and (
+                not teacher.profile_picture
+                or teacher.profile_picture.name != photo_cleanup
+            ):
+                discard_media_file(photo_cleanup)
             if sig_file or want_delete_sig:
                 # bump_report_cache_version never raises.
                 bump_report_cache_version(teacher.school_id)
@@ -796,11 +820,32 @@ def school_settings(request):
         school.vision = request.POST.get('vision', school.vision or '').strip()
         school.mission = request.POST.get('mission', school.mission or '').strip()
 
-        if request.FILES.get('logo'):
-            school.logo = request.FILES['logo']
+        # Printed under the principal's signature on every report card.
+        school.headteacher_name = (
+            request.POST.get('headteacher_name') or '').strip() or None
+
+        # Logo: validated, normalised and the replaced file removed — this
+        # path used to store whatever arrived, at whatever size, forever.
+        logo_error = None
+        logo_cleanup = None
+        logo_file = request.FILES.get('logo')
+        if logo_file:
+            logo_error = validate_signature_upload(
+                logo_file, label='School logo',
+                hint='choose a smaller JPG or PNG file instead')
+            if logo_error:
+                messages.error(request, logo_error)
+            else:
+                logo_cleanup = (school.logo.name if school.logo else None)
+                school.logo = polish_photo_upload(logo_file, prefix='school_logo')
 
         school.save()
-        messages.success(request, "School profile updated successfully.")
+        if logo_cleanup and (not school.logo or school.logo.name != logo_cleanup):
+            discard_media_file(logo_cleanup)
+        if logo_error:
+            messages.warning(request, 'School profile updated. The logo was not changed.')
+        else:
+            messages.success(request, "School profile updated successfully.")
         return redirect('school_settings')
 
     return render(request, 'students/school_settings.html', {

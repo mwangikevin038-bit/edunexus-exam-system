@@ -35,6 +35,15 @@ class School(models.Model):
     )
     logo = models.ImageField(upload_to='school_logos/', blank=True, null=True, verbose_name="Official School Logo", validators=[validate_image_size])
     headteacher_signature = models.ImageField(upload_to='headteacher_signatures/', blank=True, null=True, verbose_name="Headteacher Signature", validators=[validate_image_size])
+    # Printed under the principal's signature on every report card. Separate
+    # from `name` (the school) and from any user account: the person who
+    # signs is not necessarily the account holder, and the card must not
+    # depend on who is logged in.
+    headteacher_name = models.CharField(
+        max_length=120, blank=True, null=True,
+        verbose_name="Head Teacher Name",
+        help_text="Printed under the principal's signature on report cards, e.g. Mr. J. Otieno",
+    )
     
     # Contact Information
     address = models.CharField(max_length=255, blank=True, null=True, verbose_name="Postal Address", help_text="e.g., P.O. BOX 31-80402")
