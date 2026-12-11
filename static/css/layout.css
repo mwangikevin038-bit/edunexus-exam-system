@@ -29,11 +29,11 @@
     display: none;
 }
 
-/* ── Brand Panel (green — continues the sidebar rail to the top) ─ */
+/* ── Brand Panel (white — the wordmark shares the header surface) ─ */
 .header-brand {
     width: 260px;
     flex: 0 0 260px;
-    background: var(--en-green, #4CAF50);
+    background: var(--en-bg-elevated, #ffffff);
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -53,17 +53,17 @@
 .brand-text {
     font-size: 1.2rem;
     font-weight: 800;
-    color: #ffffff;
+    color: #0f172a;
     letter-spacing: -0.5px;
     white-space: nowrap;
     display: inline-block;
 }
 
-/* Two-tone wordmark — mirrors the logo (MAINA dark / METRICS light).
-   The brand bar behind it is --en-green, so the light half stays white and
-   the dark half uses the same charcoal as the logo for a matched pair. */
-.brand-text-dark {
-    color: #0f172a;
+/* Two-tone wordmark: MAINA in black (inherits from .brand-text) and
+   METRICS in the system green — the same colour break as the logo, on the
+   white header surface where both halves stay legible. */
+.brand-accent {
+    color: var(--en-green, #4CAF50);
 }
 
 /* ── Surface Panel (white — client name + controls) ─────────── */
