@@ -34,6 +34,10 @@
     width: 260px;
     flex: 0 0 260px;
     background: var(--en-bg-elevated, #ffffff);
+    /* Hairline between the two headings: the wordmark and the school name
+       sit on the same white surface now, so without this divider they read
+       as one continuous line. Matches the rule under the whole header. */
+    border-right: 1px solid var(--en-border);
     display: flex;
     align-items: center;
     gap: var(--space-3);
