@@ -1,5 +1,5 @@
 {% extends 'students/base.html' %}
-{% load nav %}
+{% load nav %}{% load static %}
 
 {% block title %}Message · MAINAMETRICS{% endblock %}
 
@@ -22,6 +22,10 @@
   --txt:#16241c; --txt2:#4c6154; --txt3:#83968b;
   --line:#e2ebe4; --line2:#eef4ef; --bg:#f4f7f5; --card:#ffffff;
   --mute:#f1f4f2; --mute-t:#66786e;
+  /* Table grid: --line/--line2 are near-white (#e2ebe4 / #eef4ef) and the
+     spec's ruled table read as borderless with them, so the tables get
+     their own clearly visible slate rule. */
+  --grid:#cbd5e1;
   --r:18px; --r-sm:12px;
   --sh:0 10px 28px -20px rgba(18,48,25,.45);
   --sh-lg:0 24px 60px -34px rgba(18,48,25,.55);
@@ -172,8 +176,232 @@
 .sms-empty{ text-align:center; padding:26px 14px; color:var(--txt3); font-size:13px }
 .sms-empty i{ display:block; font-size:26px; margin-bottom:8px; opacity:.55 }
 
-/* ── compose: split screen ──────────────────────────────────── */
-.sms-compose{ display:grid; grid-template-columns:1.05fr .95fr; gap:16px; align-items:start }
+/* ?? spec card: numbered stepper, sized to match the other cards ???????? */
+.cm-steps{ margin-top:16px; padding-left:16px }
+/* the step column is indented; the active step's band bleeds back out to
+   the card's content edge, exactly like the spec */
+.cm-step-head{ margin-left:-16px; padding-left:16px }
+.cm-step-head.is-on{ background:var(--line); padding-top:12px;
+  padding-bottom:12px }
+/* collapsed/expanded states driven by the stepper */
+.cm-radios[hidden], #cmNext[hidden], .cm-step-body[hidden]{ display:none }
+.cm-dot i{ font-size:15px; line-height:1 }
+.cm-step{ display:grid; grid-template-columns:26px minmax(0,1fr);
+  column-gap:14px; align-items:start }
+.cm-dot{ width:26px; height:26px; border-radius:50%; border:0; padding:0;
+  display:grid; place-items:center; font:inherit; font-size:13px;
+  font-weight:700; color:#fff; background:var(--txt2) }
+button.cm-dot{ cursor:pointer }
+.cm-dot-on{ background:var(--g) }
+.cm-rail{ width:1px; height:16px; background:var(--line);
+  margin:4px 0 4px 13px }
+.cm-step-t{ font-size:14.5px; font-weight:700; color:var(--ink);
+  line-height:1.45; padding-top:3px }
+.cm-step-t b{ font-weight:700; color:var(--g) }
+.cm-radios{ display:flex; flex-wrap:wrap; gap:12px 34px; margin-top:12px }
+.cm-radio{ display:inline-flex; align-items:center; gap:9px; cursor:pointer;
+  font-size:14px; font-weight:500; color:var(--txt) }
+.cm-radio input{ appearance:none; -webkit-appearance:none; margin:0; flex:none;
+  width:18px; height:18px; border-radius:50%; border:2px solid var(--txt3);
+  background:#fff; cursor:pointer; transition:.15s ease }
+.cm-radio input:checked{ border-color:var(--g); background:var(--g);
+  box-shadow:inset 0 0 0 3px #fff }
+.cm-radio input:disabled{ opacity:.5; cursor:default }
+#cmNext{ margin-top:14px }
+/* the wizard's Next buttons sit tighter than the shared .sms-btn */
+#cmNext, #cmNext2, #cmSend, #cmBack, #cmBack3{ padding:7px 14px }
+/* the space the spec shows under step 2 before it is opened */
+#cmStep2 .cm-step-b{ min-height:44px }
+.cm-step-b{ min-width:0 }
+
+/* step 2: message-type checkboxes + the Back control */
+.cm-step-body{ margin-left:40px }
+.cm-opts{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:12px 24px; margin-top:12px }
+.cm-opt{ display:inline-flex; align-items:flex-start; gap:10px;
+  cursor:pointer; font-size:14px; font-weight:500; color:var(--txt);
+  line-height:1.45 }
+.cm-opt input{ appearance:none; -webkit-appearance:none; margin:0; flex:none;
+  width:20px; height:20px; border:2px solid var(--txt3); border-radius:4px;
+  background:#fff; cursor:pointer; transition:.15s ease }
+.cm-opt input:checked{ border-color:var(--g);
+  background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat }
+.cm-actions{ display:flex; gap:14px; margin-top:14px }
+.cm-back{ border:0; border-radius:6px; cursor:pointer;
+  font:inherit; font-size:14px; font-weight:600; color:var(--txt2);
+  background:var(--mute); padding:7px 16px; transition:.15s ease }
+.cm-back:hover{ background:var(--ok-t2); color:var(--g2) }
+
+/* the optional form a picked message type reveals */
+.cm-extra{ margin-top:16px }
+.cm-sec{ font-size:15px; font-weight:500; color:var(--txt3) }
+.cm-fld-lbl{ display:block; margin-top:6px; font-size:15px; font-weight:600;
+  color:var(--ink) }
+.cm-step-body .cm-select{ width:300px; max-width:100%;
+  padding:5px 34px 5px 13px; background-color:var(--ok-t);
+  border-color:var(--ok-t2); border-radius:8px; font-size:13.5px;
+  color:var(--txt2) }
+/* the placeholder reads grey until a real option is picked */
+.cm-step-body .cm-select:not(.is-set){ color:var(--txt3) }
+
+/* the student multi-select — same pale-green field as the grade picker */
+.cm-multi{ position:relative; width:100% }
+.cm-multi-head{ display:flex; align-items:center; justify-content:space-between;
+  gap:10px; width:100%; min-height:32px; padding:5px 12px;
+  text-align:left; font:inherit; font-size:13.5px; color:var(--txt2);
+  cursor:pointer; border:1px solid #2563eb; border-radius:8px;
+  background:var(--ok-t) }
+.cm-multi-head i{ color:#4c6154; flex:none }
+.cm-multi-chips{ display:flex; flex-wrap:wrap; gap:6px; align-items:center;
+  min-width:0 }
+.cm-multi-ph{ color:var(--txt3) }
+.cm-hint{ font-weight:400; color:var(--txt3) }
+.cm-chip{ display:inline-flex; align-items:center; gap:6px; padding:2px 8px;
+  border-radius:6px; background:#fff; border:1px solid var(--ok-t2);
+  font-size:12.5px; font-weight:600; color:var(--ink) }
+.cm-chip button{ border:0; background:none; padding:0; cursor:pointer;
+  color:var(--txt3); font-size:14px; line-height:1 }
+.cm-chip button:hover{ color:var(--red) }
+.cm-multi-list{ position:absolute; z-index:30; left:0; right:0;
+  top:calc(100% + 4px); max-height:260px; overflow:auto; background:#fff;
+  border:1px solid #2563eb; border-radius:8px;
+  box-shadow:0 14px 30px -22px rgba(18,48,25,.7) }
+.cm-opt-row{ display:flex; align-items:center; gap:10px; padding:8px 12px;
+  cursor:pointer; font-size:13.5px; color:var(--txt) }
+.cm-opt-row:hover{ background:var(--ok-t) }
+.cm-opt-row input{ appearance:none; -webkit-appearance:none; margin:0; flex:none;
+  width:18px; height:18px; border:2px solid var(--txt3); border-radius:4px;
+  background:#fff; cursor:pointer; transition:.15s ease }
+.cm-opt-row input:checked{ border-color:var(--g); background:var(--g)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='9' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+  center/11px no-repeat }
+.cm-opt-row .adm{ margin-left:auto; font-size:12px; color:var(--txt3);
+  font-variant-numeric:tabular-nums }
+.cm-multi-empty{ padding:14px 12px; font-size:13px; color:var(--txt3) }
+/* exam list: term+year headers stay pinned while the exams scroll under */
+.cm-group{ position:sticky; top:0; z-index:1; padding:9px 12px 5px;
+  background:#fff; font-size:12px; font-weight:700; color:var(--txt3);
+  border-bottom:1px solid var(--grid) }
+/* the final step's performance levels: 4 across, 2 rows - the (0,2,0)
+   selector outranks the base .cm-checks flex column whichever comes first */
+.cm-checks.cm-checks-grid{ display:grid;
+  grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px 18px }
+/* inline required-field errors (the target's red notes). The id scope
+   out-specifies base.css's :not() chain, which is what paints the field
+   royal blue everywhere else. */
+.cm-err{ margin-top:6px; font-size:12.5px; font-weight:600; color:var(--red) }
+#cmStep3ExamBody .cm-input.is-err,
+#cmStep3TeacherBody .cm-input.is-err,
+#cmStep3OthersBody .cm-input.is-err{ border-color:var(--red) }
+/* the Others window's grey phone box — label sits inside, target-sized */
+.cm-phone-box{ background:#e9edf2; border:1px solid #2563eb; border-radius:8px;
+  padding:9px 14px 11px; min-height:75px }
+.cm-phone-box:focus-within{ box-shadow:0 0 0 3px rgba(37, 99, 235, 0.15) }
+#cmStep3OthersBody .cm-phone-box.is-err{ border-color:var(--red) }
+.cm-phone-lbl{ display:block; font-size:13.5px; font-weight:600; color:var(--txt2);
+  margin-bottom:4px }
+.cm-phone-row{ display:flex; flex-wrap:wrap; gap:7px; align-items:center;
+  min-height:30px }
+.cm-phone-chips{ display:flex; flex-wrap:wrap; gap:7px; align-items:center;
+  flex:1 1 auto; min-width:0 }
+.cm-phone-chip{ display:inline-flex; align-items:center; gap:9px; padding:5px 11px;
+  border-radius:999px; background:#d5dae1; font-size:14px; font-weight:600;
+  color:var(--txt); font-variant-numeric:tabular-nums }
+.cm-phone-chip button{ border:0; background:none; padding:0; cursor:pointer;
+  color:#5b6470; font-size:15px; line-height:1 }
+.cm-phone-chip button:hover{ color:var(--red) }
+.cm-phone{ flex:1 1 130px; min-width:130px; min-height:28px; padding:0;
+  border:none; background:none; font:inherit; font-size:15px; color:var(--txt);
+  outline:none }
+.cm-phone:focus{ box-shadow:none }
+.cm-phone::placeholder{ color:var(--txt3) }
+
+/* ── step 3: final step ─────────────────────────────────────────────── */
+.cm-row2{ display:grid; grid-template-columns:1fr 1fr; gap:20px;
+  margin-top:14px }
+.cm-fld{ margin-top:12px }
+.cm-req{ color:var(--red); font-style:normal; margin-left:3px }
+.cm-input{ width:100%; padding:5px 12px; font:inherit; font-size:13.5px;
+  color:var(--txt); background:var(--ok-t); border:1px solid var(--ok-t2);
+  border-radius:8px; outline:none; transition:.15s ease }
+.cm-input::placeholder{ color:var(--txt3) }
+.cm-input:focus{ border-color:var(--g); background:#fff;
+  box-shadow:0 0 0 3px rgba(76,175,80,.16) }
+select.cm-input{ appearance:none; -webkit-appearance:none; cursor:pointer;
+  padding-right:38px; background-repeat:no-repeat;
+  background-position:right 14px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='%234c6154' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") }
+textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
+.cm-count{ margin-top:6px; text-align:right; font-size:15px; color:var(--ink) }
+.cm-note{ margin-top:5px; text-align:center; font-size:15px; color:var(--ink);
+  line-height:1.5 }
+.cm-check{ display:inline-flex; align-items:center; gap:10px;
+  font-size:16px; font-weight:600; color:var(--ink); cursor:pointer }
+.cm-checks{ display:flex; flex-direction:column; gap:14px;
+  align-items:flex-start; margin-top:14px }
+.cm-actions-split{ justify-content:space-between }
+.cm-check input{ appearance:none; -webkit-appearance:none; margin:0; flex:none;
+  width:22px; height:22px; border:2px solid var(--txt3); border-radius:4px;
+  background:#fff; cursor:pointer; transition:.15s ease }
+.cm-check input:checked{ border-color:var(--g); background:var(--g)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' stroke='%23ffffff' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat }
+
+@media (max-width:900px){
+  .cm-opts{ grid-template-columns:repeat(2, minmax(0,1fr)) }
+}
+@media (max-width:640px){
+  .cm-radios{ gap:12px 20px }
+  .cm-opts{ grid-template-columns:1fr }
+  .cm-row2{ grid-template-columns:1fr; gap:14px }
+}
+
+/* ── premium phone views for the compose wizard ───────────────────────── */
+@media (max-width:767px){
+  .cm-step-body{ margin-left:30px }
+  .cm-step-head.is-on{ padding-top:10px; padding-bottom:10px }
+  .cm-step-t{ font-size:14px }
+  .cm-step-t b{ font-size:14px }
+  .cm-fld-lbl{ font-size:14px; margin-top:4px }
+  .cm-sec{ font-size:14px }
+  .cm-note, .cm-count{ font-size:13.5px }
+  .cm-actions{ gap:10px; margin-top:16px }
+  .cm-actions .cm-back,
+  .cm-actions .sms-btn{ flex:1; justify-content:center; min-height:40px }
+  #cmNext{ display:flex; width:100%; justify-content:center; min-height:40px }
+  .cm-actions-split .cm-back,
+  .cm-actions-split .sms-btn{ flex:1 }
+  .cm-checks{ gap:12px }
+  .cm-checks.cm-checks-grid{ gap:11px 14px }
+  .cm-multi-head{ min-height:38px; padding-top:7px; padding-bottom:7px }
+  .cm-opt-row{ padding:10px 12px }
+  .cm-phone-box{ min-height:70px; padding:8px 12px 10px }
+  .cm-phone-chip{ padding:6px 12px; font-size:13.5px }
+  .cm-phone{ font-size:16px }   /* iOS:16px stops the auto-zoom on focus */
+  .cm-group{ font-size:11.5px; padding:8px 10px 4px }
+  .cm-multi-list{ max-height:250px }
+  .cm-msg{ min-height:120px }
+}
+@media (max-width:560px){
+  .cm-step-body{ margin-left:22px }
+  .cm-step-head{ margin-left:-14px; padding-left:14px }
+  .cm-radios{ gap:10px 16px }
+  .cm-note{ font-size:12.5px }
+  .cm-count{ font-size:12.5px }
+  .cm-checks.cm-checks-grid{ gap:10px 10px }
+  .cm-phone{ min-width:110px }
+  .cm-step-t{ font-size:13.5px }
+  .cm-actions{ gap:8px }
+  .cm-fld-lbl{ font-size:13.5px }
+}
+@media (max-width:360px){
+  .cm-step-body{ margin-left:18px }
+  .cm-step-head{ margin-left:-12px; padding-left:12px }
+  .cm-note, .cm-count{ font-size:11.5px }
+  .cm-radios{ gap:8px 14px }
+  .cm-checks.cm-checks-grid{ gap:9px 8px }
+  .cm-phone-box{ min-height:66px; padding:8px 10px 9px }
+  .cm-phone-chip{ padding:5px 9px; font-size:13px }
+}
 .sms-field{ margin-bottom:14px }
 .sms-label{ display:block; font-size:10.5px; font-weight:800; letter-spacing:.1em;
   text-transform:uppercase; color:var(--txt2); margin-bottom:7px }
@@ -193,31 +421,6 @@
   background-repeat:no-repeat; background-position:right 13px center; padding-right:34px }
 .sms-row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px }
 .sms-row3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px }
-
-.sms-pills{ display:flex; flex-wrap:wrap; gap:8px }
-.sms-pill{
-  display:inline-flex; align-items:center; gap:7px; border:1.5px solid var(--line);
-  background:var(--bg); color:var(--txt2); font:inherit; font-size:12.5px; font-weight:750;
-  padding:8px 14px; border-radius:999px; cursor:pointer; transition:.15s;
-}
-.sms-pill:hover{ border-color:var(--ok-t2); background:var(--ok-t); color:var(--g2) }
-.sms-pill.is-on{ background:linear-gradient(135deg, var(--g2), var(--deep));
-  border-color:transparent; color:#fff; box-shadow:0 10px 22px -16px rgba(27,94,32,.9) }
-.sms-pill .cnt{ font-size:10.5px; background:rgba(255,255,255,.22); border-radius:99px;
-  padding:1px 6px; font-weight:800 }
-.sms-pill:not(.is-on) .cnt{ background:var(--ok-t2); color:var(--g2) }
-
-.sms-chips{ display:flex; flex-wrap:wrap; gap:7px; max-height:150px; overflow:auto;
-  padding:2px; border:1px dashed var(--line); border-radius:12px; padding:10px;
-  background:var(--bg) }
-.sms-chip{
-  border:1px solid var(--line); background:#fff; color:var(--txt2); font:inherit;
-  font-size:12px; font-weight:700; padding:5px 11px; border-radius:9px; cursor:pointer;
-  transition:.14s;
-}
-.sms-chip:hover{ border-color:var(--ok-t2); color:var(--g2) }
-.sms-chip.is-on{ background:var(--ok-t); border-color:var(--g); color:var(--g2);
-  font-weight:800 }
 
 .sms-varbar{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
 .sms-var{
@@ -410,44 +613,90 @@
 .sms-ledger-filters{ display:flex; flex-wrap:wrap; gap:10px; align-items:center;
   margin-bottom:13px }
 
-/* ── settings ───────────────────────────────────────────────── */
-.sms-set-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start }
-.sms-tpl{ border:1px solid var(--line); border-radius:14px; padding:13px 15px;
-  margin-bottom:10px; background:var(--bg); transition:.15s }
-.sms-tpl:hover{ border-color:var(--ok-t2); background:#fff }
-.sms-tpl-top{ display:flex; align-items:flex-start; justify-content:space-between;
-  gap:10px }
-.sms-tpl-title{ font-size:13.5px; font-weight:800; color:var(--ink); display:flex;
-  align-items:center; gap:8px; flex-wrap:wrap }
-.sms-tpl-body{ font-size:12.5px; color:var(--txt2); line-height:1.55; margin-top:7px;
-  white-space:pre-wrap; word-break:break-word }
-.sms-tpl-actions{ display:flex; gap:7px; flex-wrap:wrap; margin-top:9px }
+/* ── Opt Outs: spec card — title, labelled search, ruled table, pager ──── */
+.oo-card{ padding:22px 26px 20px }
+.oo-title{ margin:0; font-size:24px; font-weight:800; color:var(--ink);
+  letter-spacing:-.01em; line-height:1.25 }
+.oo-sub{ margin:8px 0 0; font-size:15px; color:var(--txt2); line-height:1.6 }
+.oo-search{ display:flex; align-items:flex-end; gap:18px; flex-wrap:wrap;
+  margin:22px 0 20px }
+.oo-fld{ display:flex; flex-direction:column; gap:7px }
+.oo-lbl{ font-size:14px; font-weight:600; color:var(--ink) }
+.oo-input{ width:300px; max-width:100%; padding:9px 13px; font:inherit;
+  font-size:14px; color:var(--txt); background:#fff;
+  border:1px solid var(--grid); border-radius:8px; outline:none }
+.oo-input::placeholder{ color:#9aa8a0 }
+.oo-input:focus{ border-color:var(--g);
+  box-shadow:0 0 0 3px rgba(76,175,80,.16) }
+.oo-go{ display:inline-flex; align-items:center; gap:8px; height:34px;
+  padding:0 16px; border:0; border-radius:8px; cursor:pointer; font:inherit;
+  font-size:13.5px; font-weight:700; color:#fff;
+  background:linear-gradient(135deg, var(--g), var(--gd));
+  box-shadow:0 12px 26px -16px rgba(67,160,71,.95); transition:.18s ease }
+.oo-go:hover{ filter:brightness(.97) }
+.oo-go i{ font-size:15px }
 
-.sms-optout{ display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:11px 14px; border:1px solid var(--line); border-radius:13px;
-  margin-bottom:9px; background:var(--bg); flex-wrap:wrap }
-.sms-optout .oo-phone{ font-weight:800; color:var(--ink); font-size:13.5px;
+/* the spec's table: 15px text, generously ruled rows, two-line Details cell.
+   Prefixed with .oo-card so it out-specifies the shared .sms-table rules
+   (font-size:12.5px, the 6px 8px header padding) whatever their order. */
+.oo-card .oo-table{ font-size:15px }
+.oo-card .oo-table thead th{
+  font-size:15px; font-weight:800; color:var(--ink); background:#f8fafc;
+  padding:11px 15px; vertical-align:middle;
+  white-space:normal; letter-spacing:normal }
+.oo-card .oo-table thead th:first-child{ border-top-left-radius:9px }
+.oo-card .oo-table thead th:last-child{ border-top-right-radius:9px }
+.oo-card .oo-table tbody td{
+  padding:13px 15px; font-size:15px; color:var(--txt2);
+  vertical-align:middle }
+.oo-c-name{ width:28% }
+.oo-c-type{ width:17% }
+.oo-c-details{ width:18% }
+.oo-c-phone{ width:17% }
+.oo-c-date{ width:20% }
+.oo-card .oo-table .oo-name{ font-weight:800; color:var(--ink) }
+.oo-d1{ display:block; color:var(--txt2);
   font-variant-numeric:tabular-nums }
-.sms-optout .oo-meta{ font-size:11.5px; color:var(--txt3); font-weight:650 }
+.oo-d2{ display:block; color:var(--ink); font-weight:700; margin-top:2px }
+.oo-num{ font-variant-numeric:tabular-nums; white-space:nowrap }
 
-.sms-status-card{ display:flex; align-items:center; gap:14px; background:var(--bg);
-  border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px }
-.sms-status-ico{ width:42px; height:42px; border-radius:12px; display:grid;
-  place-items:center; font-size:20px; background:var(--ok-t); color:var(--g2); flex:none }
-.sms-status-card.pending .sms-status-ico{ background:var(--blue-t); color:var(--blue) }
-.sms-status-txt{ flex:1; min-width:0 }
-.sms-status-txt b{ display:block; font-size:14px; color:var(--ink); font-weight:800 }
-.sms-status-txt span{ font-size:12px; color:var(--txt3); font-weight:650 }
+/* pager: chevrons either side of the green page chip, right-aligned */
+.oo-pager{ display:flex; align-items:center; justify-content:flex-end;
+  gap:6px; margin-top:14px }
+.oo-arrow{ width:30px; height:30px; display:grid; place-items:center;
+  border:0; background:transparent; border-radius:8px; cursor:pointer;
+  color:var(--txt3); font-size:17px; transition:.15s ease }
+.oo-arrow:hover{ background:var(--mute); color:var(--ink) }
+.oo-arrow:disabled{ opacity:.35; cursor:default; background:transparent }
+.oo-page{ min-width:34px; height:34px; padding:0 10px; display:grid;
+  place-items:center; border-radius:9px; background:var(--g); color:#fff;
+  font-size:14px; font-weight:800; font-variant-numeric:tabular-nums }
+
+@media (max-width:760px){
+  .oo-card{ padding:20px 18px }
+  .oo-search{ gap:14px; margin:22px 0 20px }
+  .oo-fld, .oo-input, .oo-go{ width:100% }
+  .oo-card .oo-table{ font-size:14px }
+  .oo-card .oo-table thead th,
+  .oo-card .oo-table tbody td{ padding:13px 11px; font-size:14px }
+}
+
 
 /* ── modals ─────────────────────────────────────────────────── */
 .sms-overlay{
   position:fixed; inset:0; z-index:200; display:none; align-items:center;
-  justify-content:center; padding:20px; background:rgba(12,23,18,.55);
+  justify-content:center;
+  /* start below the fixed top nav so a centred modal never sits on top of
+     it, then centre in the space that is left */
+  padding:calc(var(--global-header-height, 64px) + 14px) 20px 20px;
+  background:rgba(12,23,18,.55);
   backdrop-filter:blur(3px);
 }
 .sms-overlay.is-open{ display:flex; animation:smsFade .18s ease }
 .sms-modal{
-  width:min(560px,100%); max-height:88vh; overflow:auto; background:var(--card);
+  width:min(560px,100%);
+  max-height:calc(100dvh - var(--global-header-height, 64px) - 34px);
+  overflow:auto; background:var(--card);
   border-radius:22px; box-shadow:0 40px 90px -40px rgba(0,0,0,.6); padding:24px;
   animation:smsPop .24s cubic-bezier(.2,.9,.3,1.25);
 }
@@ -565,10 +814,8 @@
 
 /* ── responsive ─────────────────────────────────────────────── */
 @media (max-width:1080px){
-  .sms-compose{ grid-template-columns:1fr }
   .sms-grid2{ grid-template-columns:1fr }
   .sms-buy{ grid-template-columns:1fr }
-  .sms-set-grid{ grid-template-columns:1fr }
   .sms-kpis{ grid-template-columns:repeat(2,1fr) }
 }
 @media (max-width:760px){
@@ -595,27 +842,60 @@
 }
 
 /* ── inbox: message table (matches the target layout) ───────── */
-.sms-inbox-card{ padding:0; overflow-x:auto; overflow-y:hidden }
-.sms-inbox-head{ padding:20px 22px 6px }
+/* Square corners: the spec calls for a box, not a rounded card. Scoped to
+   the table cards only — buttons and badges keep their radii. */
+.sms-inbox-card{ padding:0; border-radius:0; overflow-x:auto; overflow-y:hidden }
+.sms-inbox-head{ padding:20px 24px 12px }
 .sms-inbox-title{ margin:0; font-size:1.15rem; font-weight:800; color:var(--ink); letter-spacing:-.01em }
-.sms-table{ width:100%; border-collapse:collapse; font-size:13.5px }
+/* The spec's grid: a true box - an outer rule, a divider between every
+   column and every row - with dark, title-case headers on white instead of
+   the old grey uppercase band. All rules use --grid so they are actually
+   visible; --line/--line2 are near-white. */
+/* min-width:0 kills the legacy 720px min-width that forced a scrollbar;
+   compact padding per spec. */
+.sms-table{ width:100%; min-width:0; border-collapse:collapse; font-size:12.5px;
+  border:1px solid var(--grid) }
 .sms-table thead th{
-  text-align:left; font-size:11px; font-weight:800; text-transform:uppercase;
-  letter-spacing:.05em; color:var(--txt3); background:var(--mute);
-  padding:11px 18px; border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  text-align:left; font-size:12.5px; font-weight:800;
+  text-transform:none; color:var(--ink); background:transparent;
+  /* the legacy .sms-table th rule sets white-space:nowrap, which makes every
+     header's full width a hard minimum and is what keeps forcing the table
+     wider than the card. The spec wraps these headers onto two lines. */
+  white-space:normal;
+  padding:6px 8px;
+  border-top:0; border-bottom:1px solid var(--grid);
+  border-right:1px solid var(--grid);
 }
+.sms-table thead th:last-child{ border-right:0 }
 .sms-table tbody td{
-  padding:14px 18px; border-bottom:1px solid var(--line2); color:var(--txt2);
+  padding:7px 8px; border-bottom:1px solid var(--grid);
+  border-right:1px solid var(--grid); color:var(--txt2);
   vertical-align:middle;
 }
+.sms-table tbody td:last-child{ border-right:0 }
+/* Gutter without overflow: width:100% PLUS 24px margins pushed the table
+   48px past the right edge, which is what opened the scrollbar and ate the
+   right-hand space. Sizing it to the space between the margins keeps a
+   24px gutter on both sides and removes the scroll entirely. */
+.sms-inbox-card > .sms-table{ width:calc(100% - 48px); margin:0 24px 16px }
+#usageDetailView > .sms-card > .sms-table{ width:calc(100% - 48px); margin:12px 24px 16px }
+.sms-inbox-card > .sms-pager,
+#usageDetailView > .sms-card > .sms-pager{ padding:0 24px 16px }
 .sms-table tbody tr.sms-row{ cursor:pointer; transition:background .14s }
 .sms-table tbody tr.sms-row:hover{ background:var(--mute) }
 .sms-table tbody tr.sms-row.is-open{ background:var(--ok-t) }
+/* Zebra matches the rest of the system: even rows on #f8fafc, exactly like
+   .rc-table, .td-table, .gs-sample-table and the teacher lists. The detail
+   table interleaves message-panel rows, so it gets the class from JS instead */
+#inboxTable tbody tr:nth-child(even) td,
+#usageTable tbody tr:nth-child(even) td,
+.sms-table tbody tr.row-alt td{ background:#f8fafc }
 .sms-table tbody tr.sms-row:focus-visible{ outline:2px solid var(--g); outline-offset:-2px }
 .sms-row .c-num{ width:54px; color:var(--txt3); font-weight:700 }
-.sms-row .c-from{ font-weight:800; color:var(--ink); white-space:nowrap }
+.sms-row .c-from{ font-weight:800; color:var(--ink) }
 .sms-row .c-subject{ color:var(--ink); font-weight:600 }
-.sms-row .c-date{ white-space:nowrap; color:var(--txt3); font-weight:650; font-variant-numeric:tabular-nums }
+.sms-row .c-date{ color:var(--txt3); font-weight:650; font-variant-numeric:tabular-nums;
+  min-width:70px }
 .sms-row .c-caret{ width:36px; color:var(--txt3); text-align:right }
 .sms-row .c-caret i{ display:inline-block; transition:transform .16s ease }
 .sms-row.is-open .c-caret i{ transform:rotate(90deg) }
@@ -642,12 +922,112 @@
 .sms-pager-btn:disabled{ opacity:.4; cursor:not-allowed }
 
 /* ── Track SMS Usage: credits hero, usage table, detail ─────────────── */
-.sms-credits{ padding:20px 24px 22px }
+/* The credits block sits inside the usage card; the rule beneath it runs
+   the full card width (the card is padding:0) and separates the two
+   sections exactly as the spec does. */
+.sms-credits{ padding:20px 24px 18px; border-bottom:1px solid var(--grid) }
 .sms-credits-lbl{ font-size:.98rem; font-weight:700; color:var(--ink); margin-bottom:4px }
 .sms-credits-num{ font-size:2.7rem; font-weight:800; color:var(--g2);
   letter-spacing:-.02em; line-height:1.05 }
-.sms-table .c-n{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
-.sms-table thead th.c-n{ text-align:right }
+/* numbers are left-aligned under their headers, as in the spec; they may
+   wrap ("898 / Credits") exactly as the spec's own cells do */
+.sms-table .c-n{ font-variant-numeric:tabular-nums }
+/* No width on the Title column: in auto table layout a percentage width is
+   treated as a MINIMUM, so 38% plus every other column's min-content is
+   wider than the card — that is what opened the horizontal scrollbar. The
+   title still takes the lion's share of spare space because it carries the
+   largest content, and overflow-wrap lets a narrow screen break a long word
+   instead of scrolling. */
+.sms-table th, .sms-table td{ overflow-wrap:anywhere }
+/* The spec's Title column takes a real share of the row, so the table reads
+   as a list of messages rather than a grid of equal cells. No viewport gate:
+   overflow-wrap:anywhere keeps every cell's minimum tiny, so the wider Title
+   cannot push the table past the card even on a narrow screen. */
+#usageTable th:nth-child(2){ width:30% }
+#inboxTable th:nth-child(4){ width:34% }
+/* badges render uppercase by default; the Type pill keeps the spec's
+   "SMS Msg" casing */
+.sms-badge.type{ text-transform:none; letter-spacing:0 }
+
+/* ── Buy SMS: target layout — balance card beside notice card ───────────── */
+/* The balance card and the card beside it (the notice, or SMS Purchases once
+   opened) are placed by #tab-buy's own grid so both states share the spec's
+   layout: narrow balance card on the left, wide card on the right. */
+/* scoped to .is-active: a bare #tab-buy{display:grid} would out-specify
+   .sms-panel{display:none} and leak this card onto every other tab */
+#tab-buy.is-active{ display:grid; grid-template-columns:258px minmax(0,1fr);
+  gap:16px; align-items:start }
+.buy-split{ display:contents }
+.buy-balance{ grid-column:1; grid-row:1 }
+.buy-notice{ grid-column:2; grid-row:1 }
+#buyLedger{ grid-column:2; grid-row:1; min-width:0 }
+#buyPurchase{ grid-column:1 / -1; grid-row:2 }
+.buy-balance{ position:relative; overflow:hidden; padding:18px 18px 18px;
+  display:flex; flex-direction:column; gap:4px }
+.buy-balance-lbl{ font-size:.98rem; font-weight:800; color:var(--ink);
+  line-height:1.3 }
+.buy-balance-num{ font-size:2rem; font-weight:800; color:var(--g2);
+  letter-spacing:-.02em; line-height:1.1; margin-top:6px }
+.buy-cta{ margin-top:auto; width:100%; justify-content:center;
+  padding:11px 12px; font-size:.85rem }
+/* the spec's decorative circles in the card's top-right corner */
+.buy-balance::after{ content:""; position:absolute; top:-52px; right:-34px;
+  width:150px; height:150px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 32% 32%, rgba(76,175,80,.12),
+    rgba(76,175,80,0) 68%) }
+.buy-notice{ padding:24px 26px; display:flex; flex-direction:column }
+.buy-notice-p{ margin:0 0 14px; font-size:15px; line-height:1.65;
+  color:var(--txt) }
+.buy-link{ background:none; border:none; padding:0; font:inherit;
+  font-weight:700; color:var(--blue); cursor:pointer;
+  text-decoration:underline; text-underline-offset:2px }
+.buy-rule{ height:1px; background:var(--grid); margin:auto -26px 0 }
+.buy-rate-row{ display:flex; align-items:center; justify-content:space-between;
+  gap:16px; padding-top:18px; flex-wrap:wrap }
+.buy-rate{ font-size:15px; color:var(--txt) }
+.buy-rate b{ color:var(--ink); font-weight:800 }
+
+/* ── Make Payment modal — compact: every field and both buttons must fit a
+   short viewport without scrolling (measured 577px of content in a 526px
+   window before this pass) ──────────────────────────────────────────── */
+#buyOverlay .sms-modal{ padding:12px 18px }
+.buy-modal-b{ padding:0 4px 2px }
+.buy-pay-badge{ display:flex; flex-direction:column; align-items:center;
+  gap:5px; padding:0 0 6px }
+.buy-pay-badge-halo{ width:44px; height:44px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 38%, #e8f5e9, #f7fcf8);
+  box-shadow:0 6px 16px -12px rgba(76,175,80,.55) }
+.buy-pay-badge-halo img{ width:30px; height:30px; border-radius:8px;
+  box-shadow:0 3px 8px rgba(15,23,42,.16) }
+.buy-pay-badge-t{ font-size:.7rem; font-weight:800; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--txt2) }
+.buy-pay-badge-t b{ color:var(--g2) }
+.buy-fld{ display:block; margin-bottom:7px }
+.buy-fld-lbl{ display:block; font-size:.8rem; font-weight:700;
+  color:var(--txt); margin-bottom:3px }
+.buy-fld-lbl i{ color:var(--red); font-style:normal }
+.buy-phone{ display:flex; align-items:stretch; border:1.5px solid #2563eb;
+  border-radius:9px; overflow:hidden; background:#fff;
+  transition:border-color .15s, box-shadow .15s }
+.buy-phone:focus-within{ border-color: #2563eb;
+  box-shadow:0 0 0 3px rgba(37, 99, 235, .15) }
+.buy-flag{ display:flex; align-items:center; padding:0 8px; font-size:16px;
+  background:var(--mute); border-right:1px solid var(--line) }
+.buy-cc{ display:flex; align-items:center; gap:4px; padding:0 9px;
+  font-size:.84rem; font-weight:700; color:var(--txt); white-space:nowrap;
+  background:var(--mute); border-right:1px solid var(--line) }
+.buy-cc i{ font-size:11px; color:var(--txt3) }
+.buy-phone-in{ flex:1; min-width:0; border:none; outline:none;
+  padding:9px 10px; font:inherit; font-size:.92rem; color:var(--ink);
+  background:#fff }
+.buy-fld .sms-input{ width:100%; padding:9px 10px }
+
+@media (max-width:900px){
+  #tab-buy.is-active{ grid-template-columns:1fr }
+  .buy-balance, .buy-notice, #buyLedger{ grid-column:1; grid-row:auto }
+  .buy-rate-row .sms-btn{ width:100%; justify-content:center }
+}
 .sms-table .c-view{ width:74px; text-align:center }
 .sms-table .c-adm{ white-space:nowrap; color:var(--txt2); font-weight:650 }
 .sms-table .c-delivery{ font-size:12.5px; color:var(--txt2); line-height:1.55;
@@ -664,18 +1044,23 @@
 .sms-detail-head{ display:flex; align-items:center; justify-content:space-between;
   gap:12px; padding:20px 24px 2px; flex-wrap:wrap }
 /* wide tables scroll horizontally instead of being clipped on phones */
-#usageDetailView > .sms-card{ overflow-x:auto; overflow-y:hidden }
+#usageDetailView > .sms-card{ border-radius:0; overflow-x:auto; overflow-y:hidden }
 .sms-detail-head-l{ display:flex; align-items:center; gap:10px; flex-wrap:wrap;
   min-width:0 }
 .sms-detail-head-l .sms-inbox-title{ word-break:break-word }
 .sms-detail-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,330px);
   gap:16px; padding:14px 24px 0 }
-.sms-fact{ width:100%; border-collapse:collapse; border:1px solid var(--line) }
-.sms-fact th, .sms-fact td{ padding:11px 14px; font-size:13px;
-  border-bottom:1px solid var(--line2); text-align:left }
+/* The spec's two tables: each is its own bordered box, with the label
+   column separated from its value by a vertical rule. --line/--line2 are
+   near-white, so these use --grid to stay clearly visible. */
+.sms-fact{ width:100%; border-collapse:collapse; border:1px solid var(--grid) }
+.sms-fact th, .sms-fact td{ padding:10px 14px; font-size:13px;
+  border-bottom:1px solid var(--grid); text-align:left }
 .sms-fact tr:last-child th, .sms-fact tr:last-child td{ border-bottom:0 }
-.sms-fact th{ background:var(--mute); color:var(--ink); font-weight:700 }
+.sms-fact th{ background:#fff; color:var(--ink); font-weight:800;
+  border-right:1px solid var(--grid); width:150px }
 .sms-fact td{ color:var(--txt2) }
+.sms-fact-r th{ width:auto }
 .sms-fact-r td{ text-align:right; font-weight:800; color:var(--ink);
   font-variant-numeric:tabular-nums }
 .sms-detail-tools{ display:flex; align-items:flex-end; gap:16px;
@@ -703,6 +1088,13 @@
 }
 .sms-note-body p{ margin:0 0 10px }
 .sms-note-body p:last-child{ margin-bottom:0 }
+
+/* one compact control height across the whole Message section — every
+   input, select and textarea shares the wizard's padding and type size so
+   no single box reads taller than its neighbours */
+.sms-input, .sms-select, .sms-textarea, .oo-input, .cm-input,
+.buy-fld .sms-input, .buy-phone-in{
+  padding-top:5px; padding-bottom:5px; font-size:13.5px }
 </style>
 <div class="sms-page">
 
@@ -724,7 +1116,6 @@
             <th>Type</th>
             <th>Subject</th>
             <th class="c-date">Date</th>
-            <th class="c-caret"><span class="sr-only">Open</span></th>
           </tr>
         </thead>
         <tbody>
@@ -737,7 +1128,6 @@
             <td><span class="sms-badge {% if a.level == 'FEATURE' %}b-blue{% elif a.level == 'ALERT' %}b-red{% elif a.level == 'MAINTENANCE' %}b-gray{% else %}b-green{% endif %}">{{ a.level_label }}</span></td>
             <td class="c-subject">{{ a.title }}</td>
             <td class="c-date">{{ a.created_at|date:"D, M j, y" }}</td>
-            <td class="c-caret"><i class="ph ph-caret-right"></i></td>
           </tr>
           <tr class="sms-detail" id="inbox-detail-{{ forloop.counter }}">
             <td colspan="6">
@@ -752,7 +1142,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="6" class="sms-empty"><i class="ph ph-inbox"></i>
+            <td colspan="5" class="sms-empty"><i class="ph ph-inbox"></i>
               No notices right now — you are all caught up.</td>
           </tr>
           {% endfor %}
@@ -833,200 +1223,400 @@
 
   <!-- ═══════════ COMPOSE ═══════════ -->
   <section class="sms-panel" id="tab-compose">
-    <div class="sms-compose">
 
-      <!-- ── left: builder ── -->
-      <div class="sms-card sms-mt0">
-        <div class="sms-card-h">
-          <div>
-            <h2 class="sms-card-t"><i class="ph ph-note-pencil"></i> New message</h2>
-            <p class="sms-card-s">Pick who receives it, write once, preview before you pay.</p>
+    <!-- ── spec card: title bar + numbered stepper ─────────────────────── -->
+    <div class="sms-card sms-mt0">
+      <h2 class="sms-card-t">Complete Message…</h2>
+
+      <div class="cm-steps">
+
+        <div class="cm-step is-on" id="cmStep1">
+          <button type="button" class="cm-dot cm-dot-on" id="cmDot1"
+            aria-label="Step 1">1</button>
+          <div class="cm-step-b">
+            <div class="cm-step-t">Recipients: <b id="cmRecipient">Parents</b></div>
+
+            <div class="cm-radios" id="cmRadios">
+              <label class="cm-radio is-on">
+                <input type="radio" name="cmRecipient" value="ALL" checked>
+                <span>Parents</span></label>
+              <label class="cm-radio">
+                <input type="radio" name="cmRecipient" value="TEACHERS">
+                <span>Teachers</span></label>
+              <label class="cm-radio">
+                <input type="radio" name="cmRecipient" value="CUSTOM">
+                <span>Others</span></label>
+            </div>
+
+            <button type="button" class="sms-btn" id="cmNext">Next</button>
           </div>
-          <button class="sms-btn ghost xs" id="clearCompose"><i class="ph ph-x-circle"></i> Clear</button>
         </div>
 
-        <div class="sms-row2">
-          <div class="sms-field">
-            <label class="sms-label" for="cTitle">Campaign title</label>
-            <input class="sms-input" id="cTitle" maxlength="150" placeholder="e.g. Term 2 results blast">
+        <div class="cm-rail" aria-hidden="true"></div>
+
+        <div class="cm-step-head" id="cmStep2Head">
+          <div class="cm-step" id="cmStep2">
+            <button type="button" class="cm-dot" id="cmDot2"
+              aria-label="Step 2">2</button>
+            <div class="cm-step-b">
+              <div class="cm-step-t">Message Type: <b id="cmMsgType"></b></div>
+            </div>
           </div>
-          <div class="sms-field">
-            <label class="sms-label" for="cCategory">Category</label>
-            <select class="sms-select" id="cCategory">
-              <option value="EXAM_RESULTS">Exam Results</option>
-              <option value="FEE_REMINDER">Fee Reminder</option>
-              <option value="ATTENDANCE">Attendance</option>
-              <option value="EVENTS">Events</option>
-              <option value="EMERGENCY">Emergency</option>
-              <option value="GENERAL" selected>General</option>
+        </div>
+
+        <div class="cm-step-body" id="cmStep2Body" hidden>
+          <div class="cm-opts" id="cmOpts">
+            <label class="cm-opt">
+              <input type="checkbox" value="ALL">
+              <span>All Parents</span></label>
+            <label class="cm-opt">
+              <input type="checkbox" value="INDIVIDUAL">
+              <span>Parents of Specific Students</span></label>
+            <label class="cm-opt">
+              <input type="checkbox" value="CLASS_STREAM">
+              <span>Specific Classes</span></label>
+            <label class="cm-opt">
+              <input type="checkbox" value="EXAM_RESULTS">
+              <span>Exam Results</span></label>
+          </div>
+
+          <!-- Teachers get their own pair of message types (no groups) -->
+          <div class="cm-opts" id="cmOptsTeachers" hidden>
+            <label class="cm-opt">
+              <input type="checkbox" value="TEACHERS"><span>All Teachers</span></label>
+            <label class="cm-opt">
+              <input type="checkbox" value="SPECIFIC_TEACHERS"><span>Specific Teachers</span></label>
+          </div>
+
+          <!-- Specific Teachers → the school's staff, picked as chips -->
+          <div class="cm-fld" id="cmTeachersFld" hidden>
+            <label class="cm-fld-lbl" for="cTeachersHead">Teachers</label>
+            <div class="cm-multi" id="cTeachers">
+              <button type="button" class="cm-multi-head" id="cTeachersHead"
+                aria-haspopup="listbox" aria-expanded="false">
+                <span class="cm-multi-chips" id="cTeachersChips">
+                  <span class="cm-multi-ph">Select teachers</span>
+                </span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </button>
+              <div class="cm-multi-list" id="cTeachersList" role="listbox"
+                aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+
+          <!-- Parents of Specific Students → the school's grades -->
+          <div class="cm-fld" id="cmGradeFld" hidden>
+            <label class="cm-fld-lbl" for="cGrade">Grade</label>
+            <select class="cm-input" id="cGrade">
+              <option value="">Select Grade</option>
+              {% for g in grades %}
+              <option value="{{ g.name }}">{{ g.name }}</option>
+              {% endfor %}
             </select>
           </div>
-        </div>
 
-        <div class="sms-field">
-          <label class="sms-label" for="cTemplate">Start from a template <span class="hint">optional</span></label>
-          <select class="sms-select" id="cTemplate">
-            <option value="">— Blank message —</option>
-          </select>
-        </div>
-
-        <div class="sms-divider"></div>
-
-        <!-- audience -->
-        <div class="sms-field">
-          <label class="sms-label">Audience</label>
-          <div class="sms-pills" id="audiencePills">
-            <button class="sms-pill is-on" data-aud="ALL"><i class="ph ph-users-three"></i> Everyone</button>
-            <button class="sms-pill" data-aud="CLASS_STREAM"><i class="ph ph-stack"></i> Classes &amp; streams</button>
-            <button class="sms-pill" data-aud="FEE_DEFAULTERS"><i class="ph ph-hand-coins"></i> Fee defaulters</button>
-            <button class="sms-pill" data-aud="EXAM_RESULTS"><i class="ph ph-chart-line-up"></i> Exam results</button>
-            <button class="sms-pill" data-aud="TEACHERS"><i class="ph ph-chalkboard-teacher"></i> All teachers</button>
-            <button class="sms-pill" data-aud="SPECIFIC_TEACHERS"><i class="ph ph-user-plus"></i> Specific teachers</button>
-            <button class="sms-pill" data-aud="CUSTOM"><i class="ph ph-phone"></i> Numbers I paste</button>
-          </div>
-        </div>
-
-        <!-- TEACHERS (no extra options — every active staff number) -->
-        <div class="sms-aud-panel" id="audTEACHERS" style="display:none">
-          <div class="sms-note plain" style="margin-bottom:0">
-            <i class="ph ph-chalkboard-teacher"></i>
-            <span>Messages every active teacher in this school at their official phone
-              number — use <code>{{ '{' }}{{ '{' }}teacher_name{{ '}' }}{{ '}' }}</code> to greet each one by title and name.</span>
-          </div>
-        </div>
-
-        <!-- SPECIFIC_TEACHERS -->
-        <div class="sms-aud-panel" id="audSPECIFIC_TEACHERS" style="display:none">
-          <div class="sms-field">
-            <label class="sms-label">Teachers <span class="hint">none selected = none — pick at least one</span></label>
-            <div class="sms-chips" id="teacherChips"></div>
-          </div>
-        </div>
-
-        <!-- CLASS_STREAM -->
-        <div class="sms-aud-panel" id="audCLASS_STREAM" style="display:none">
-          <div class="sms-field">
-            <label class="sms-label">Grades <span class="hint">none selected = all grades</span></label>
-            <div class="sms-chips" id="gradeChips"></div>
-          </div>
-          <div class="sms-field">
-            <label class="sms-label">Streams <span class="hint">none selected = all streams</span></label>
-            <div class="sms-chips" id="streamChips"></div>
-          </div>
-        </div>
-
-        <!-- FEE_DEFAULTERS -->
-        <div class="sms-aud-panel" id="audFEE_DEFAULTERS" style="display:none">
-          <div class="sms-field">
-            <label class="sms-label" for="cMinBal">Minimum arrears (KES)</label>
-            <input class="sms-input" type="number" id="cMinBal" min="0" step="100" value="1000">
-            <p class="sms-card-s" style="margin-top:6px">Only parents owing at least this much — requires fee balances in Settings.</p>
-          </div>
-        </div>
-
-        <!-- EXAM_RESULTS -->
-        <div class="sms-aud-panel" id="audEXAM_RESULTS" style="display:none">
-          <div class="sms-field">
-            <label class="sms-label" for="cExam">Exam</label>
-            <select class="sms-select" id="cExam"><option value="">— select an exam —</option></select>
-          </div>
-          <div class="sms-field">
-            <label class="sms-label" for="cExamClass">Restrict to class <span class="hint">optional</span></label>
-            <select class="sms-select" id="cExamClass"><option value="">All classes in this exam</option></select>
-          </div>
-        </div>
-
-        <!-- CUSTOM -->
-        <div class="sms-aud-panel" id="audCUSTOM" style="display:none">
-          <div class="sms-field">
-            <label class="sms-label" for="cPhones">Phone numbers <span class="hint">one per line or comma-separated</span></label>
-            <textarea class="sms-textarea" id="cPhones" style="min-height:110px"
-              placeholder="0712345678&#10;254722000111&#10;+254110002233"></textarea>
-          </div>
-        </div>
-
-        <div class="sms-divider"></div>
-
-        <!-- body -->
-        <div class="sms-field">
-          <label class="sms-label" for="cBody">Message <span class="hint">variables are replaced per parent</span></label>
-          <textarea class="sms-textarea" id="cBody"
-            placeholder="Dear Parent, {{ '{' }}{{ '{' }}student_name{{ '}' }}{{ '}' }} of {{ '{' }}{{ '{' }}class_name{{ '}' }}{{ '}' }} scored {{ '{' }}{{ '{' }}mean_score{{ '}' }}{{ '}' }}…"></textarea>
-          <div class="sms-varbar" id="varBar"></div>
-          <div class="sms-enc">
-            <span class="sms-seg" id="encBadge"><i class="ph ph-check-circle"></i> GSM-7</span>
-            <span><b id="encChars">0</b> chars</span>
-            <span>· <b id="encUnits">0</b> unit<span id="encPlural">s</span> per SMS</span>
-            <span id="encWarn" style="color:var(--red);font-weight:750;display:none">
-              <i class="ph ph-warning-circle"></i> Unicode halves the character limit (70 → 67/part)
-            </span>
-          </div>
-        </div>
-
-        <div class="sms-field">
-          <label class="sms-label" for="cSchedule">Schedule <span class="hint">leave empty to send now</span></label>
-          <input class="sms-input" type="datetime-local" id="cSchedule">
-        </div>
-      </div>
-
-      <!-- ── right: preview + pre-flight ── -->
-      <div>
-        <div class="sms-card sms-mt0">
-          <div class="sms-card-h">
-            <div>
-              <h2 class="sms-card-t"><i class="ph ph-phone"></i> Live preview</h2>
-              <p class="sms-card-s">Exactly what a parent sees</p>
+          <!-- the learners in that grade; picked ones show as chips -->
+          <div class="cm-fld" id="cmStudentsFld" hidden>
+            <label class="cm-fld-lbl" for="cStudentsHead">Students</label>
+            <div class="cm-multi" id="cStudents">
+              <button type="button" class="cm-multi-head" id="cStudentsHead"
+                aria-haspopup="listbox" aria-expanded="false">
+                <span class="cm-multi-chips" id="cStudentsChips">
+                  <span class="cm-multi-ph">Select students</span>
+                </span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </button>
+              <div class="cm-multi-list" id="cStudentsList" role="listbox"
+                aria-multiselectable="true" hidden></div>
             </div>
-            <span class="sms-badge b-blue" id="previewCount">0 recipients</span>
           </div>
 
-          <div class="sms-phone">
-            <div class="sms-phone-screen">
-              <div class="sms-phone-bar">
-                <span class="av"><i class="ph ph-chats-circle"></i></span>
-                <div>
-                  <b id="phoneSender">MAINAMETRICS</b>
-                  <span id="phoneSchool">{{ wallet.provider|default:"SMS" }} gateway · SMS</span>
+          <!-- Specific Classes → the streams of that grade, all ticked by
+               default; click a chip's × to drop one -->
+          <div class="cm-fld" id="cmClsStreamsFld" hidden>
+            <label class="cm-fld-lbl" for="cClsStreamsHead">Select Streams
+              <span class="cm-hint">(All streams selected by default)</span></label>
+            <div class="cm-multi" id="cClsStreams">
+              <button type="button" class="cm-multi-head" id="cClsStreamsHead"
+                aria-haspopup="listbox" aria-expanded="false">
+                <span class="cm-multi-chips" id="cClsStreamsChips">
+                  <span class="cm-multi-ph">Select stream...</span>
+                </span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </button>
+              <div class="cm-multi-list" id="cClsStreamsList" role="listbox"
+                aria-multiselectable="true" hidden></div>
+            </div>
+          </div>
+
+          <!-- Exam Results → the exams this grade actually sat, grouped by
+               term and year -->
+          <div class="cm-fld" id="cmExamFld" hidden>
+            <label class="cm-fld-lbl" for="cExamHead">Exam</label>
+            <div class="cm-multi" id="cExam">
+              <button type="button" class="cm-multi-head" id="cExamHead"
+                aria-haspopup="listbox" aria-expanded="false">
+                <span class="cm-multi-chips" id="cExamChips">
+                  <span class="cm-multi-ph">Select exam...</span>
+                </span>
+                <i class="ph ph-caret-down" aria-hidden="true"></i>
+              </button>
+              <div class="cm-multi-list" id="cExamList" role="listbox" hidden></div>
+            </div>
+          </div>
+
+          <!-- revealed once a message type is picked -->
+          <div class="cm-extra" id="cmExtra" hidden>
+            <div class="cm-sec">Optional</div>
+            <label class="cm-fld-lbl" for="cmGender">Gender</label>
+            <select class="sms-select cm-select" id="cmGender">
+              <option value="">Optional</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="N/A">N/a</option>
+              <option value="Not Specified">Not specified</option>
+            </select>
+          </div>
+
+          <div class="cm-actions">
+            <button type="button" class="cm-back" id="cmBack">Back</button>
+            <button type="button" class="sms-btn" id="cmNext2" hidden>Next</button>
+          </div>
+        </div>
+
+        <!-- ── step 3: final step ───────────────────────────────────────── -->
+        <div id="cmStep3Wrap" hidden>
+          <div class="cm-rail" aria-hidden="true"></div>
+
+          <div class="cm-step-head is-on" id="cmStep3Head">
+            <div class="cm-step" id="cmStep3">
+              <span class="cm-dot cm-dot-on" id="cmDot3">3</span>
+              <div class="cm-step-b">
+                <div class="cm-step-t">Final Step</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cm-step-body" id="cmStep3Body">
+            <div class="cm-row2">
+              <div>
+                <label class="cm-fld-lbl" for="cTitle">Subject <i class="cm-req">*</i></label>
+                <input class="cm-input" id="cTitle" maxlength="150"
+                  placeholder="Message Subject">
+              </div>
+              <div>
+                <label class="cm-fld-lbl" for="cCategory">Category <i class="cm-req">*</i></label>
+                <select class="cm-input" id="cCategory">
+                  <option value="" selected>Message category</option>
+                  <option value="INFORMATION">Information</option>
+                  <option value="MEETING">Meeting</option>
+                  <option value="DISCIPLINE">Discipline</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="cBody">Message <i class="cm-req">*</i></label>
+              <textarea class="cm-input cm-msg" id="cBody"></textarea>
+              <div class="cm-count">Message Count: <b id="cmMsgUnits">0</b>
+                (<span id="cmMsgChars">0</span> characters)</div>
+              <div class="cm-note">(The school's name shall be appended to the end of
+                each message because the school does not have a unique Sender ID)</div>
+            </div>
+
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="cCopy">Send a copy of the message to:</label>
+              <select class="cm-input" id="cCopy">
+                <option value="">Select recipients</option>
+                <optgroup label="Teaching Staff">
+                  {% for t in teachers %}
+                  <option value="{{ t.id }}">{{ t.name }}</option>
+                  {% endfor %}
+                </optgroup>
+              </select>
+            </div>
+
+            <div class="cm-checks">
+              <label class="cm-check">
+                <input type="checkbox" id="cSms" checked>
+                <span>Send Text Message</span>
+              </label>
+              <label class="cm-check">
+                <input type="checkbox" id="cEmail">
+                <span>Send Email</span>
+              </label>
+            </div>
+
+            <div class="cm-actions cm-actions-split">
+              <button type="button" class="cm-back" id="cmBack3">Back</button>
+              <button type="button" class="sms-btn" id="cmSend">Send</button>
+            </div>
+          </div>
+
+          <!-- the Final Step as the target shows it for Exam Results -->
+          <div class="cm-step-body" id="cmStep3ExamBody" hidden>
+            <div class="cm-fld-lbl">Send Results To</div>
+            <div class="cm-radios" id="cResTo">
+              <label class="cm-radio is-on">
+                <input type="radio" name="cResTo" value="ALL" checked>
+                <span>All Grade <b id="cResGrade"></b> students</span></label>
+              <label class="cm-radio">
+                <input type="radio" name="cResTo" value="STREAM">
+                <span>Specific Stream</span></label>
+              <label class="cm-radio">
+                <input type="radio" name="cResTo" value="STUDENT">
+                <span>Specific Student</span></label>
+            </div>
+
+            <!-- Specific Stream: the required picker over the grade's streams -->
+            <div class="cm-fld" id="cResStreamSelFld" hidden>
+              <label class="cm-fld-lbl" for="cResStreamSel">Select Stream
+                <i class="cm-req">*</i></label>
+              <select class="cm-input" id="cResStreamSel">
+                <option value="">Select Stream</option>
+              </select>
+              <div class="cm-err" id="cResStreamErr" hidden>
+                Select stream is required</div>
+            </div>
+
+            <div class="cm-fld" id="cResStreamsFld">
+              <div class="cm-fld-lbl">Send to students with the selected grades</div>
+              <div class="cm-checks cm-checks-grid" id="cResStreams"></div>
+              <div class="cm-err" id="cResLevelsErr" hidden>
+                Select at least one grade</div>
+            </div>
+
+            <!-- Specific Student borrows the step-2 learner picker -->
+            <div id="cResStudentsWrap" hidden>
+              <div class="cm-err" id="cResStudentsErr" hidden>
+                Students is required</div>
+            </div>
+
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="cResBody">Optional Message</label>
+              <textarea class="cm-input cm-msg" id="cResBody"
+                placeholder="Optional message to be sent along with the exam results"></textarea>
+            </div>
+
+            <div class="cm-checks">
+              <label class="cm-check">
+                <input type="checkbox" id="cResOnly">
+                <span>Only send the optional message (exam results won't be
+                  sent along)</span>
+              </label>
+              <label class="cm-check">
+                <input type="checkbox" id="cResEmail">
+                <span>Send Email</span>
+              </label>
+            </div>
+
+            <div class="cm-actions cm-actions-split">
+              <button type="button" class="cm-back" id="cmBack3Exam">Back</button>
+              <button type="button" class="sms-btn" id="cmSendExam">Send</button>
+            </div>
+          </div>
+
+          <!-- the Final Step for Teachers: subject + body only (same school,
+               no category), then a copy to any of the staff by name -->
+          <div class="cm-step-body" id="cmStep3TeacherBody" hidden>
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="tTitle">Subject <i class="cm-req">*</i></label>
+              <input class="cm-input" id="tTitle" maxlength="150"
+                placeholder="Message Subject">
+              <div class="cm-err" id="tTitleErr" hidden>Subject is required</div>
+            </div>
+
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="tBody">Message <i class="cm-req">*</i></label>
+              <textarea class="cm-input cm-msg" id="tBody"></textarea>
+              <div class="cm-count">Message Count: <b id="tMsgUnits">0</b>
+                (<span id="tMsgChars">0</span> characters)</div>
+              <div class="cm-note">(The school's name shall be appended to the end of
+                each message because the school does not have a unique Sender ID)</div>
+              <div class="cm-err" id="tBodyErr" hidden>Message is required</div>
+            </div>
+
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="tCopy">Send a copy of the message to:</label>
+              <select class="cm-input" id="tCopy">
+                <option value="">Select recipients</option>
+                <optgroup label="Teaching Staff">
+                  {% for t in teachers %}
+                  <option value="{{ t.id }}">{{ t.name }}</option>
+                  {% endfor %}
+                </optgroup>
+              </select>
+            </div>
+
+            <div class="cm-actions cm-actions-split">
+              <button type="button" class="cm-back" id="cmBack3Teachers">Back</button>
+              <button type="button" class="sms-btn" id="cmSendTeachers">Send</button>
+            </div>
+          </div>
+
+          <!-- Others: a two-step wizard — Recipients straight to this Final
+                 Step (numbered 2). No send-a-copy: these recipients are
+                 outside the school. -->
+          <div class="cm-step-body" id="cmStep3OthersBody" hidden>
+            <div class="cm-radios" id="oMode">
+              <label class="cm-radio is-on">
+                <input type="radio" name="oMode" value="KEYPAD" checked>
+                <span>Key in phone numbers</span></label>
+            </div>
+
+            <div class="cm-fld">
+              <div class="cm-phone-box" id="oPhonesBox">
+                <label class="cm-phone-lbl" for="cPhonesInput">Phone Number</label>
+                <div class="cm-phone-row" id="oPhonesRow">
+                  <span class="cm-phone-chips" id="oPhonesChips"></span>
+                  <input class="cm-phone" id="cPhonesInput" type="text"
+                    placeholder="New Phone..." autocomplete="off">
+                  <input type="hidden" id="cPhones">
                 </div>
               </div>
-              <div class="sms-phone-body" id="phoneBody">
-                <div class="sms-bubble empty">Start typing your message — the preview updates live.</div>
-              </div>
+              <div class="cm-err" id="oPhonesErr" hidden>
+                Phone numbers are required</div>
             </div>
-          </div>
 
-          <!-- pre-flight -->
-          <div class="sms-preflight" id="preflight" style="display:none">
-            <div class="sms-pf-h">
-              <b><i class="ph ph-shield-check"></i> Pre-flight audit</b>
-              <span class="sms-badge" id="pfOk">ready</span>
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="oTitle">Subject <i class="cm-req">*</i></label>
+              <input class="cm-input" id="oTitle" maxlength="150"
+                placeholder="Message Subject">
+              <div class="cm-err" id="oTitleErr" hidden>Subject is required</div>
             </div>
-            <div class="sms-pf-grid">
-              <div class="sms-pf-cell"><div class="v" id="pfSelected">0</div><div class="l">Matched</div></div>
-              <div class="sms-pf-cell"><div class="v" id="pfValid">0</div><div class="l">Will send</div></div>
-              <div class="sms-pf-cell warn"><div class="v" id="pfOptout">0</div><div class="l">Opted out</div></div>
-              <div class="sms-pf-cell bad"><div class="v" id="pfInvalid">0</div><div class="l">Invalid</div></div>
-              <div class="sms-pf-cell"><div class="v" id="pfDupes">0</div><div class="l">Duplicates</div></div>
-              <div class="sms-pf-cell"><div class="v" id="pfUnits">0</div><div class="l">Units needed</div></div>
-            </div>
-            <div class="sms-pf-cost">
-              <div class="sms-cost-pill"><span>Balance now</span><b id="pfBalance">0</b></div>
-              <div class="sms-cost-pill" id="pfAfterPill"><span>After send</span><b id="pfAfter">0</b></div>
-              <div class="sms-cost-pill no" id="pfShortPill" style="display:none">
-                <span>Short by</span><b id="pfShort">0</b></div>
-            </div>
-            <div class="sms-samples" id="pfSamples"></div>
-          </div>
 
-          <div style="display:flex;gap:10px;margin-top:15px;flex-wrap:wrap">
-            <button class="sms-btn ghost" id="btnPreview" style="flex:1">
-              <i class="ph ph-shield-check"></i> Run pre-flight</button>
-            <button class="sms-btn" id="btnSend" style="flex:2" disabled>
-              <i class="ph ph-paper-plane-tilt"></i> <span id="sendLabel">Send messages</span></button>
+            <div class="cm-fld">
+              <label class="cm-fld-lbl" for="oBody">Message <i class="cm-req">*</i></label>
+              <textarea class="cm-input cm-msg" id="oBody"></textarea>
+              <div class="cm-count">Message Count: <b id="oMsgUnits">0</b>
+                (<span id="oMsgChars">0</span> characters)</div>
+              <div class="cm-note">(The school's name shall be appended to the end of
+                each message because the school does not have a unique Sender ID)</div>
+              <div class="cm-err" id="oBodyErr" hidden>Message is required</div>
+            </div>
+
+            <div class="cm-checks">
+              <label class="cm-check">
+                <input type="checkbox" id="oSms" checked>
+                <span>Send Text Message</span>
+              </label>
+              <label class="cm-check">
+                <input type="checkbox" id="oEmail">
+                <span>Send Email</span>
+              </label>
+            </div>
+
+            <div class="cm-actions cm-actions-split">
+              <button type="button" class="cm-back" id="cmBack3Others">Back</button>
+              <button type="button" class="sms-btn" id="cmSendOthers">Send</button>
+            </div>
           </div>
         </div>
+
       </div>
     </div>
+
+    <!-- ── everything else: hidden until the wizard reaches it ─────────── -->
   </section>
 
   <!-- ═══════════ TRACK SMS USAGE ═══════════ -->
@@ -1034,12 +1624,11 @@
 
     <!-- ═══════════ LIST VIEW ═══════════ -->
     <div id="usageListView">
-      <div class="sms-card sms-mt0 sms-credits">
-        <div class="sms-credits-lbl">Remaining SMS Credits</div>
-        <div class="sms-credits-num"><span id="usageBalance">&mdash;</span> Texts</div>
-      </div>
-
-      <div class="sms-card sms-inbox-card">
+      <div class="sms-card sms-mt0 sms-inbox-card sms-usage-card">
+        <div class="sms-credits">
+          <div class="sms-credits-lbl">Remaining SMS Credits</div>
+          <div class="sms-credits-num"><span id="usageBalance">&mdash;</span> Texts</div>
+        </div>
         <div class="sms-inbox-head">
           <h2 class="sms-inbox-title">SMS Usage</h2>
         </div>
@@ -1146,32 +1735,34 @@
 
   <!-- ═══════════ BUY SMS ═══════════ -->
   <section class="sms-panel" id="tab-buy">
-    <div class="sms-hero">
-      <div class="sms-hero-left">
-        <span class="sms-hero-eyebrow"><i class="ph ph-wallet"></i> SMS wallet · {{ provider|capfirst }}</span>
-        <div class="sms-hero-num" id="heroBalance">0</div>
-        <div class="sms-hero-unit">units available <b id="heroLowFlag" style="display:none">· low balance</b></div>
-        <div class="sms-health">
-          <div class="sms-health-bar" id="healthBar"><i id="healthFill" style="width:0%"></i></div>
-          <div class="sms-health-lbl">
-            <span id="healthLabel">Loading wallet…</span>
-            <span id="healthThreshold"></span>
-          </div>
-        </div>
+    <!-- Target layout: a balance card beside a notice card. The package
+         picker and the ledger stay in the markup but are revealed by the
+         two buttons, so the default view is exactly the spec. -->
+    <div class="buy-split">
+      <div class="sms-card buy-balance">
+        <div class="buy-balance-lbl">Remaining<br>SMS Credits</div>
+        <div class="buy-balance-num"><span id="buyBalance">0</span> Texts</div>
+        <button type="button" class="sms-btn ink buy-cta" id="openBuy">
+          <i class="ph ph-wallet"></i> Buy SMS</button>
       </div>
-      <div class="sms-hero-right">
-        <div class="sms-threshold">
-          <label for="thresholdInput">Low-balance alert at</label>
-          <div class="sms-threshold-in">
-            <input type="number" id="thresholdInput" min="0" max="1000000" step="50" value="200">
-            <button class="sms-btn sm ghost" id="thresholdSave" style="color:#1b5e20">Save</button>
-          </div>
+
+      <div class="sms-card buy-notice" id="buyNotice">
+        <p class="buy-notice-p">SMS purchases are made by M-Pesa STK push —
+          enter your number, approve the prompt and your credits arrive
+          immediately.</p>
+        <p class="buy-notice-p">To purchase via STK click
+          <button type="button" class="buy-link" id="openBuy2">here</button></p>
+        <div class="buy-rule"></div>
+        <div class="buy-rate-row">
+          <span class="buy-rate">SMS charges are Ksh.
+            <b>{{ custom_rate }}</b>/- per SMS</span>
+          <button type="button" class="sms-btn ink" id="openLedger">
+            <i class="ph ph-receipt"></i> View SMS Purchases</button>
         </div>
-        <button class="sms-btn" data-goto="buy"><i class="ph ph-hand-coins"></i> Top up wallet</button>
-        <div class="sms-hero-meta"><span class="sms-dot"></span> Gateway <b id="heroProvider">—</b> · updated <b id="heroUpdated">—</b></div>
       </div>
     </div>
 
+    <div id="buyPurchase" hidden>
     <div class="sms-card">
       <div class="sms-card-h">
         <div>
@@ -1213,7 +1804,7 @@
             </div>
             <div class="sms-field">
               <label class="sms-label" for="bPhone">M-Pesa number</label>
-              <input class="sms-input" id="bPhone" inputmode="tel" placeholder="0712345678">
+              <input class="sms-input" id="bPhone" inputmode="tel" value="{{ user_phone }}" placeholder="0712345678">
             </div>
           </div>
           <div class="sms-note plain" style="margin-bottom:0">
@@ -1234,50 +1825,39 @@
       </div>
     </div>
 
-    <!-- ledger -->
-    <div class="sms-card">
-      <div class="sms-card-h">
-        <div>
-          <h2 class="sms-card-t"><i class="ph ph-receipt"></i> Transaction ledger</h2>
-          <p class="sms-card-s">Immutable audit trail — every credit, debit and refund.</p>
+    </div>
+
+    <div id="buyLedger" hidden>
+      <div class="sms-card sms-inbox-card">
+        <div class="sms-detail-head">
+          <h2 class="sms-inbox-title">SMS Purchases</h2>
+          <button type="button" class="sms-btn ink sm" id="txBack">
+            <i class="ph ph-arrow-left"></i> Back</button>
         </div>
-        <div class="sms-ledger-filters" style="margin:0">
-          <select class="sms-select" id="txType" style="width:auto">
-            <option value="">All types</option>
-            <option value="CREDIT">Credits</option>
-            <option value="DEBIT">Debits</option>
-            <option value="REFUND">Refunds</option>
-          </select>
-          <select class="sms-select" id="txStatus" style="width:auto">
-            <option value="">All states</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="PENDING">Pending</option>
-            <option value="FAILED">Failed</option>
-          </select>
-          <div class="sms-search" style="min-width:190px">
-            <i class="ph ph-magnifying-glass"></i>
-            <input class="sms-input" id="txSearch" placeholder="Ref / description…">
-          </div>
-        </div>
-      </div>
-      <div class="sms-table-wrap">
-        <table class="sms-table">
+
+        <table class="sms-table" id="txTable">
           <thead>
             <tr>
-              <th>Date</th><th>Type</th><th>Description</th><th>Units</th>
-              <th>Amount</th><th>Balance</th><th>Reference</th><th></th>
+              <th class="c-num">#</th>
+              <th>Date</th>
+              <th>Phone Number</th>
+              <th>MPESA Code</th>
+              <th>Amount</th>
+              <th>View Receipt</th>
             </tr>
           </thead>
           <tbody id="txBody">
-            <tr><td colspan="8" class="sms-empty"><i class="ph ph-spinner"></i>Loading ledger…</td></tr>
+            <tr><td colspan="6" class="sms-empty">
+              <i class="ph ph-spinner"></i> Loading purchases…</td></tr>
           </tbody>
         </table>
-        <div class="sms-pager">
-          <span class="sms-pager-info" id="txPagerInfo"></span>
-          <div class="sms-pager-btns">
-            <button class="sms-btn ghost xs" id="txPrev">‹ Prev</button>
-            <button class="sms-btn ghost xs" id="txNext">Next ›</button>
-          </div>
+
+        <div class="sms-pager" id="txPager" hidden>
+          <span class="sms-pager-text" id="txPagerText">0 of 0</span>
+          <button type="button" class="sms-pager-btn" id="txPrev"
+                  aria-label="Previous page"><i class="ph ph-arrow-left"></i></button>
+          <button type="button" class="sms-pager-btn" id="txNext"
+                  aria-label="Next page"><i class="ph ph-arrow-right"></i></button>
         </div>
       </div>
     </div>
@@ -1285,137 +1865,102 @@
 
   <!-- ═══════════ OPT OUTS ═══════════ -->
   <section class="sms-panel" id="tab-optouts">
-    <div class="sms-card sms-mt0">
-      <div class="sms-card-h">
-        <div>
-          <h2 class="sms-card-t"><i class="ph ph-prohibit"></i> Opt-out (STOP) list</h2>
-          <p class="sms-card-s">Suppressed numbers are skipped at zero cost — they never consume a single unit.</p>
+    <div class="sms-card sms-mt0 oo-card">
+      <h2 class="oo-title">Opt Outs</h2>
+      <p class="oo-sub">View the phone numbers that have opted out of SMS from your school.</p>
+
+      <div class="oo-search">
+        <div class="oo-fld">
+          <label class="oo-lbl" for="ooName">Search By User Name</label>
+          <input class="oo-input" id="ooName" type="search"
+            placeholder="username@schoolcode" autocomplete="off">
         </div>
-        <span class="sms-badge b-red"><span id="optoutCount">0</span> suppressed</span>
+        <div class="oo-fld">
+          <label class="oo-lbl" for="ooPhone">Search By Phone Number</label>
+          <input class="oo-input" id="ooPhone" type="search" inputmode="tel"
+            placeholder="07XXXXXXXX" autocomplete="off">
+        </div>
+        <button type="button" class="oo-go" id="ooSearch">
+          <i class="ph ph-magnifying-glass"></i> Search</button>
       </div>
 
-      <div class="sms-note plain">
-        <i class="ph ph-shield-check"></i>
-        <span>Parents who reply <b>STOP</b> land here automatically (and get a free
-          confirmation back). Add a number manually only when a parent asks you
-          directly — re-subscribing requires their clear request.</span>
-      </div>
+      <table class="sms-table oo-table" id="ooTable">
+        <thead>
+          <tr>
+            <th class="oo-c-name">Name</th>
+            <th class="oo-c-type">User Type</th>
+            <th class="oo-c-details">Details</th>
+            <th class="oo-c-phone">Phone No.</th>
+            <th class="oo-c-date">Opt Out Date</th>
+          </tr>
+        </thead>
+        <tbody id="ooBody">
+          <tr><td colspan="5" class="sms-empty">
+            <i class="ph ph-spinner"></i> Loading opt-outs&hellip;</td></tr>
+        </tbody>
+      </table>
 
-      <div style="display:flex;gap:9px;margin-bottom:14px">
-        <input class="sms-input" id="optoutInput" inputmode="tel"
-          placeholder="Add a number manually…">
-        <button class="sms-btn ghost" id="optoutAdd"><i class="ph ph-prohibit"></i> Suppress</button>
-      </div>
-
-      <div id="optoutList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading…</div></div>
-    </div>
-  </section>
-
-  <!-- ═══════════ SETTINGS ═══════════ -->
-  <section class="sms-panel" id="tab-settings">
-    <div class="sms-set-grid">
-
-      <!-- left column -->
-      <div>
-        <div class="sms-card sms-mt0">
-          <div class="sms-card-h">
-            <div>
-              <h2 class="sms-card-t"><i class="ph ph-key"></i> Sender ID &amp; alerts</h2>
-              <p class="sms-card-s">How your messages appear on a parent's phone.</p>
-            </div>
-          </div>
-
-          <div class="sms-status-card {% if sender_status != 'ACTIVE' %}pending{% endif %}" id="senderCard">
-            <span class="sms-status-ico"><i class="ph ph-key"></i></span>
-            <div class="sms-status-txt">
-              <b id="senderName">{{ wallet.effective_sender_id }}</b>
-              <span id="senderStatusText">{{ wallet.sender_id_status|capfirst }}</span>
-            </div>
-            <span class="sms-badge" id="senderBadge">{{ wallet.sender_id_status }}</span>
-          </div>
-
-          <div class="sms-field">
-            <label class="sms-label" for="senderInput">Custom Sender ID
-              <span class="hint">max 11 letters/digits</span></label>
-            <div style="display:flex;gap:9px">
-              <input class="sms-input" id="senderInput" maxlength="11"
-                placeholder="e.g. LUNGA" style="text-transform:uppercase">
-              <button class="sms-btn" id="senderSave">Save</button>
-            </div>
-            <p class="sms-card-s" style="margin-top:7px">Alphanumeric IDs require carrier
-              approval before they go live — we'll show “Pending” until then.</p>
-          </div>
-        </div>
-
-        <div class="sms-card">
-          <div class="sms-card-h">
-            <div>
-              <h2 class="sms-card-t"><i class="ph ph-hand-coins"></i> Fee balances</h2>
-              <p class="sms-card-s">Powers the “Fee defaulters” audience and
-                <code>{{ '{' }}{{ '{' }}fee_balance{{ '}' }}{{ '}' }}</code>.</p>
-            </div>
-          </div>
-          <div class="sms-note">
-            <i class="ph ph-file-text"></i>
-            <span>Paste one row per line as <b>admission number, balance</b> —
-              existing rows are updated, unknown admissions are skipped.</span>
-          </div>
-          <textarea class="sms-textarea" id="feeInput" style="min-height:130px"
-            placeholder="ADM/0142, 15000&#10;ADM/0207, 0"></textarea>
-          <div style="display:flex;gap:10px;margin-top:11px;align-items:center;flex-wrap:wrap">
-            <button class="sms-btn" id="feeSave"><i class="ph ph-download-simple"></i> Import balances</button>
-            <span class="sms-inline-load" id="feeResult" style="display:none"></span>
-          </div>
-        </div>
-      </div>
-
-      <!-- right column: templates -->
-      <div>
-        <div class="sms-card sms-mt0">
-          <div class="sms-card-h">
-            <div>
-              <h2 class="sms-card-t"><i class="ph ph-copy"></i> Message templates</h2>
-              <p class="sms-card-s">Reusable bodies with variables — built-in ones are locked.</p>
-            </div>
-            <button class="sms-btn sm" id="tplNew"><i class="ph ph-user-plus"></i> New</button>
-          </div>
-
-          <div id="tplForm" style="display:none;margin-bottom:14px">
-            <div class="sms-row2">
-              <div class="sms-field">
-                <label class="sms-label" for="tplTitle">Title</label>
-                <input class="sms-input" id="tplTitle" maxlength="100" placeholder="e.g. Mid-term reminder">
-              </div>
-              <div class="sms-field">
-                <label class="sms-label" for="tplCategory">Category</label>
-                <select class="sms-select" id="tplCategory">
-                  <option value="EXAM_RESULTS">Exam Results</option>
-                  <option value="FEE_REMINDER">Fee Reminder</option>
-                  <option value="ATTENDANCE">Attendance</option>
-                  <option value="EVENTS">Events</option>
-                  <option value="EMERGENCY">Emergency</option>
-                  <option value="GENERAL" selected>General</option>
-                </select>
-              </div>
-            </div>
-            <div class="sms-field">
-              <label class="sms-label" for="tplBody">Body</label>
-              <textarea class="sms-textarea" id="tplBody" style="min-height:120px"
-                placeholder="Dear {{ '{' }}{{ '{' }}parent_name{{ '}' }}{{ '}' }}, …"></textarea>
-            </div>
-            <div style="display:flex;gap:9px">
-              <button class="sms-btn" id="tplSave">Save template</button>
-              <button class="sms-btn ghost" id="tplCancel">Cancel</button>
-            </div>
-          </div>
-
-          <div id="tplList"><div class="sms-empty"><i class="ph ph-spinner"></i>Loading templates…</div></div>
-        </div>
+      <div class="oo-pager" id="ooPager" hidden>
+        <button type="button" class="oo-arrow" id="ooPrev"
+          aria-label="Previous page"><i class="ph ph-caret-left"></i></button>
+        <span class="oo-page" id="ooPageNum">1</span>
+        <button type="button" class="oo-arrow" id="ooNext"
+          aria-label="Next page"><i class="ph ph-caret-right"></i></button>
       </div>
     </div>
   </section>
 
   <!-- ═══════════ MODALS ═══════════ -->
+
+  <!-- Make Payment modal — opens from the Buy SMS button (spec) -->
+  <div class="sms-overlay" id="buyOverlay">
+    <div class="sms-modal" style="max-width:440px">
+      <div class="sms-modal-h">
+        <div>
+          <h3 class="sms-modal-t">Make Payment</h3>
+        </div>
+        <button class="sms-x" data-close="buyOverlay" aria-label="Close">✕</button>
+      </div>
+
+      <div class="buy-modal-b">
+        <div class="buy-pay-badge">
+          <span class="buy-pay-badge-halo">
+            <img src="{% static 'images/mainametrics_logo_192.png' %}" alt="">
+          </span>
+          <span class="buy-pay-badge-t">Mainametrics <b>Pay</b></span>
+        </div>
+
+        <label class="buy-fld">
+          <span class="buy-fld-lbl">Payment Method <i>*</i></span>
+          <select class="sms-select" id="payMethod" style="width:100%">
+            <option>M-Pesa</option>
+          </select>
+        </label>
+
+        <label class="buy-fld">
+          <span class="buy-fld-lbl">Phone Number <i>*</i></span>
+          <span class="buy-phone">
+            <span class="buy-flag">🇰🇪</span>
+            <span class="buy-cc">+254 <i class="ph ph-caret-down"></i></span>
+            <input class="buy-phone-in" id="payPhoneIn" inputmode="tel"
+                   autocomplete="tel" data-raw="{{ user_phone }}"
+                   value="{{ user_phone }}" placeholder="722249254">
+          </span>
+        </label>
+
+        <label class="buy-fld">
+          <span class="buy-fld-lbl">Amount <i>*</i></span>
+          <input class="sms-input" id="payAmountIn" inputmode="numeric"
+                 placeholder="Amount">
+        </label>
+      </div>
+
+      <div class="sms-modal-f">
+        <button class="sms-btn ghost" data-close="buyOverlay">Close</button>
+        <button class="sms-btn" id="payNowBtn">Pay Now</button>
+      </div>
+    </div>
+  </div>
 
   <!-- payment / STK modal -->
   <div class="sms-overlay" id="payOverlay">
@@ -1621,7 +2166,7 @@
   // closing the dialog (X / backdrop / Cancel) resolves false via closeModal
 
   /* ── tab routing (?tab= deep links) ──────────────────────── */
-  const TABS = ['inbox','compose','usage','buy','optouts','settings'];
+  const TABS = ['inbox','compose','usage','buy','optouts'];
   const loaded = {inbox: true};
 
   /* The six tabs live in the shared green top sub-nav (sub_nav tag),
@@ -1649,7 +2194,6 @@
       if (name === 'usage')    { initUsage(); }
       if (name === 'buy')      { loadLedger(); }
       if (name === 'optouts')  { loadOptouts(); }
-      if (name === 'settings') { loadTemplates(); }
     }
   }
   $$('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
@@ -1684,23 +2228,9 @@
     const headChip = $('#headBalChip');
     if (headChip) headChip.classList.toggle('low', low);
 
-    $('#heroBalance').textContent = fmt(bal);
-    $('#heroLowFlag').style.display = low ? 'inline' : 'none';
-    $('#thresholdInput').value = thr;
-    $('#heroProvider').textContent = wallet.provider || PROVIDER;
-    $('#heroUpdated').textContent = wallet.updated_at
-      ? new Date(wallet.updated_at).toLocaleTimeString('en-KE',
-          {hour:'2-digit', minute:'2-digit'}) : '—';
-
-    // health: balance against a 5× threshold reference (capped at 100%)
-    const ref = Math.max(thr * 5, 500);
-    const pct = Math.max(3, Math.min(100, Math.round(100 * bal / ref)));
-    $('#healthFill').style.width = pct + '%';
-    $('#healthBar').classList.toggle('low', low);
-    $('#healthLabel').textContent = low
-      ? 'Low — parents may not be reachable'
-      : (pct > 60 ? 'Healthy — good to send' : 'Watch — consider topping up');
-    $('#healthThreshold').textContent = 'alert ≤ ' + fmt(thr);
+    // The green wallet hero (balance, health bar, gateway stamp) was removed
+    // from the Buy SMS tab, so its elements no longer exist — writing to them
+    // threw and took the rest of the script down with it.
 
     // The KPI cards this used to paint (sent today / this month / delivery
     // rate / opted out) were replaced by the target's "SMS Usage" table, so
@@ -1708,7 +2238,60 @@
     // the script down with it.
     const pf = $('#pfBalance');
     if (pf) pf.textContent = fmt(bal);
+    const buyBal = $('#buyBalance');
+    if (buyBal) buyBal.textContent = fmt(bal);
   }
+
+  /* Buy SMS: the spec's two-card default view reveals the picker and the
+     ledger behind its two buttons instead of stacking everything at once. */
+  function showBuy(which) {
+    const p = $('#buyPurchase'), l = $('#buyLedger'), n = $('#buyNotice');
+    if (!p || !l) return;
+    const ledger = which === 'ledger';
+    p.hidden = true;   // the picker is reached through the payment modal now
+    l.hidden = !ledger;
+    // the notice card is swapped for the purchases table, keeping the balance
+    // card beside it — exactly the spec's layout
+    if (n) n.hidden = ledger;
+    if (ledger) {
+      loadLedger();
+      l.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+  /* Buy SMS opens the Make Payment modal (spec). The bundle picker stays in
+     the markup behind it and is driven by the modal's Pay Now button, so the
+     existing STK validation, gateway call, waiting modal and polling are all
+     reused rather than duplicated. */
+  function openBuyModal() {
+    const inp = $('#payPhoneIn');
+    // show the national part: the flag and +254 already carry the country
+    if (inp && inp.dataset.raw) inp.value = inp.dataset.raw.replace(/^0/, '');
+    openModal('buyOverlay');
+  }
+  $('#openBuy').addEventListener('click', openBuyModal);
+  $('#openBuy2').addEventListener('click', openBuyModal);
+  $('#openLedger').addEventListener('click', () => showBuy('ledger'));
+
+  $('#payNowBtn').addEventListener('click', () => {
+    const phone = ($('#payPhoneIn').value || '').trim();
+    const raw = ($('#payAmountIn').value || '').replace(/[^\d.]/g, '');
+    const amount = parseFloat(raw);
+    if (!phone) return toast('Phone needed',
+      'Enter the M-Pesa number to receive the prompt.', 'err');
+    if (!amount || amount <= 0) return toast('Amount needed',
+      'Enter the amount to pay in KES.', 'err');
+    const units = Math.floor(amount / CUSTOM_RATE);
+    if (units < 1) return toast('Amount too small',
+      'That buys less than one SMS at KES ' + CUSTOM_RATE.toFixed(2) + ' each.', 'err');
+    // drive the hidden form the existing purchase handler already reads
+    $('#bPhone').value = phone;
+    $('#bUnits').value = units;
+    selectedPack = { pack: 'custom', units: units,
+      price: Math.round(units * CUSTOM_RATE * 100) / 100, name: 'Custom amount' };
+    updateSummary();
+    closeModal('buyOverlay');
+    $('#btnBuy').click();
+  });
 
   function refreshWallet() {
     return api('/api/sms/wallet').then(w => {
@@ -1716,17 +2299,9 @@
     }).catch(() => null);
   }
 
-  $('#thresholdSave').addEventListener('click', async () => {
-    const v = parseInt($('#thresholdInput').value, 10);
-    if (isNaN(v) || v < 0) return toast('Invalid threshold',
-      'Enter a whole number of units.', 'err');
-    try {
-      const w = await api('/api/sms/settings',
-        {method:'PATCH', body:{low_balance_threshold: v}});
-      Object.assign(wallet, w); renderWallet();
-      toast('Threshold saved', 'Alert fires at ' + fmt(v) + ' units.');
-    } catch (e) { toast('Could not save', e.message, 'err'); }
-  });
+  /* The low-balance threshold control lived inside the removed green wallet
+     hero; its listener went with it (a listener on a missing element throws
+     at parse time and kills every handler after it). */
 
   /* ── overview: usage chart + activity ────────────────────── */
   let usageChart = null;
@@ -1797,337 +2372,1090 @@
     }).catch(() => {});
   }
 
-  /* ── compose: audience ───────────────────────────────────── */
+  /* ── compose: recipients (spec stepper — Parents / Teachers / Others) ── */
   let audience = 'ALL';
-  const selectedGrades = new Set();
-  const selectedStreams = new Set();
-  const selectedTeachers = new Set();
+  const RECIP_LABEL = {ALL: 'Parents', TEACHERS: 'Teachers', CUSTOM: 'Others'};
 
-  function buildChips(container, items, set) {
-    container.innerHTML = items.map(v =>
-      '<button class="sms-chip" data-v="' + esc(v) + '">' + esc(v) + '</button>'
-    ).join('');
-    container.addEventListener('click', e => {
-      const b = e.target.closest('.sms-chip'); if (!b) return;
-      const v = b.dataset.v;
-      if (set.has(v)) set.delete(v); else set.add(v);
-      b.classList.toggle('is-on', set.has(v));
-      schedulePreview();
+  function showAudience(kind) {
+    audience = kind;
+    const lbl = $('#cmRecipient');
+    if (lbl) lbl.textContent = RECIP_LABEL[kind] || 'Parents';
+    // only "Others" needs extra input — the numbers you paste
+    $$('.sms-aud-panel').forEach(p => {
+      p.style.display = (p.id === 'audCUSTOM' && kind === 'CUSTOM') ? '' : 'none';
     });
-  }
-  buildChips($('#gradeChips'), GRADES.map(g => g.name), selectedGrades);
-  buildChips($('#streamChips'), STREAMS, selectedStreams);
+    $$('#cmRadios .cm-radio').forEach(l =>
+      l.classList.toggle('is-on', l.querySelector('input').value === kind));
 
-  // teacher picker — labels are names, values are teacher ids
-  (function buildTeacherChips() {
-    const c = $('#teacherChips');
-    if (!c) return;
-    if (!TEACHERS.length) {
-      c.innerHTML = '<span class="sms-card-s">No active teachers with a phone ' +
-        'number on file — add staff numbers in Staff settings first.</span>';
-      return;
+    // Teachers and Others swap the four parent message types for their own
+    const forTeachers = kind === 'TEACHERS';
+    const forOthers = kind === 'CUSTOM';
+    $('#cmOpts').hidden = forTeachers || forOthers;
+    $('#cmOptsTeachers').hidden = !forTeachers;
+    if (forTeachers || forOthers) {
+      if (forTeachers) {
+        teacherOptions().forEach(o => { o.checked = false; });
+        teacherState.picked.clear();
+        renderTeacherChips();
+      }
+      $('#cmTeachersFld').hidden = true;
+      $('#cmMsgType').textContent = '';
+      $('#cmExtra').hidden = true;
+      $('#cmGradeFld').hidden = true;
+      $('#cmStudentsFld').hidden = true;
+      $('#cmClsStreamsFld').hidden = true;
+      $('#cmExamFld').hidden = true;
+    } else {
+      const picked = msgOptions().find(o => o.checked);
+      $('#cmMsgType').textContent = picked
+        ? picked.closest('.cm-opt').querySelector('span').textContent : '';
+      syncTypeFields();
     }
-    c.innerHTML = TEACHERS.map(t =>
-      '<button class="sms-chip" data-v="' + t.id + '" title="' +
-      esc(t.phone || '') + '">' + esc(t.name) +
-      (t.subject ? ' · ' + esc(t.subject) : '') + '</button>').join('');
-    c.addEventListener('click', e => {
-      const b = e.target.closest('.sms-chip'); if (!b) return;
-      const v = b.dataset.v;
-      if (selectedTeachers.has(v)) selectedTeachers.delete(v);
-      else selectedTeachers.add(v);
-      b.classList.toggle('is-on', selectedTeachers.has(v));
-      schedulePreview();
-    });
-  })();
+    // Others runs a two-step wizard: its Final Step borrows the number 2,
+    // so the message-type stage must come back for every other audience
+    if (!forOthers) $('#cmStep2Head').hidden = false;
+    syncStep2Next();
+  }
 
-  $$('#audiencePills .sms-pill').forEach(p => p.addEventListener('click', () => {
-    audience = p.dataset.aud;
-    $$('#audiencePills .sms-pill').forEach(x =>
-      x.classList.toggle('is-on', x === p));
-    $$('.sms-aud-panel').forEach(panel =>
-      panel.style.display = panel.id === 'aud' + audience ? '' : 'none');
-    schedulePreview();
+  $$('#cmRadios input[type="radio"]').forEach(r =>
+    r.addEventListener('change', () => showAudience(r.value)));
+
+  /* Next collapses step 1 to its edit affordance and opens step 2 — or,
+     for Others, jumps straight to the Final Step (a two-step wizard) */
+  function openStep2() {
+    $('#cmStep1').classList.remove('is-on');
+    $('#cmStep1').classList.add('is-done');
+    $('#cmRadios').hidden = true;
+    const paste = $('#audCUSTOM');
+    if (paste) paste.style.display = 'none';
+    $('#cmNext').hidden = true;
+    $('#cmDot1').innerHTML = '<i class="ph ph-pencil-simple"></i>';
+    $('#cmStep2').classList.add('is-on');
+    $('#cmDot2').classList.add('cm-dot-on');
+    $('#cmStep2Head').classList.add('is-on');
+    $('#cmStep2Body').hidden = false;
+  }
+
+  /* Others: Recipients → Final Step only. The Final Step borrows the
+     number 2 and the message-type stage disappears entirely. */
+  function openOthersFinal() {
+    $('#cmStep1').classList.remove('is-on');
+    $('#cmStep1').classList.add('is-done');
+    $('#cmRadios').hidden = true;
+    $('#cmNext').hidden = true;
+    $('#cmDot1').innerHTML = '<i class="ph ph-pencil-simple"></i>';
+    $('#cmStep2Head').hidden = true;
+    $('#cmStep2Body').hidden = true;
+    $('#cmDot3').textContent = '2';
+    $('#cmStep3Body').hidden = true;
+    $('#cmStep3ExamBody').hidden = true;
+    $('#cmStep3TeacherBody').hidden = true;
+    $('#cmStep3OthersBody').hidden = false;
+    $('#cmStep3Wrap').hidden = false;
+  }
+
+  function reopenOthers() {
+    if ($('#cmStep3Wrap').hidden) return;
+    $('#cmStep3Wrap').hidden = true;
+    $('#cmDot3').textContent = '3';
+    $('#cmStep2Head').hidden = false;
+    $('#cmStep1').classList.add('is-on');
+    $('#cmStep1').classList.remove('is-done');
+    $('#cmRadios').hidden = false;
+    $('#cmNext').hidden = false;
+    $('#cmDot1').textContent = '1';
+  }
+
+  // the pencil on step 1, or step 2's Back, returns to editing recipients
+  function reopenStep1() {
+    $('#cmStep1').classList.add('is-on');
+    $('#cmStep1').classList.remove('is-done');
+    $('#cmRadios').hidden = false;
+    $('#cmNext').hidden = false;
+    $('#cmDot1').textContent = '1';
+    $('#cmStep2').classList.remove('is-on');
+    $('#cmDot2').classList.remove('cm-dot-on');
+    $('#cmStep2Head').classList.remove('is-on');
+    $('#cmStep2Body').hidden = true;
+    // closing whatever Final Step was open (Others borrows step 2's slot)
+    $('#cmStep3Wrap').hidden = true;
+    $('#cmDot3').textContent = '3';
+    $('#cmStep2Head').hidden = false;
+    const picked = $('#cmRadios input:checked');
+    if (picked) showAudience(picked.value);
+  }
+
+  $('#cmNext').addEventListener('click', () => {
+    if (audience === 'CUSTOM') openOthersFinal();
+    else openStep2();
+  });
+  $('#cmDot1').addEventListener('click', reopenStep1);
+  $('#cmBack').addEventListener('click', reopenStep1);
+
+  /* step 2: picking a message type appends it to the step label and reveals
+     that type's optional form plus the Next control. Single-select — the four
+     types are alternative scopes, and the spec shows one value in the label. */
+  const msgOptions = () => $$('#cmOpts input[type="checkbox"]');
+  const isSpecificStudents = () =>
+    !!msgOptions().find(o => o.value === 'INDIVIDUAL' && o.checked);
+  const isClasses = () =>
+    !!msgOptions().find(o => o.value === 'CLASS_STREAM' && o.checked);
+  const isExam = () =>
+    !!msgOptions().find(o => o.value === 'EXAM_RESULTS' && o.checked);
+
+  /* the parent-scoped fields follow whichever message type is ticked;
+     reused when the audience radio flips back from Teachers */
+  function syncTypeFields() {
+    const picked = msgOptions().find(o => o.checked);
+    const specific = isSpecificStudents();
+    const classes = isClasses();
+    const exam = isExam();
+    // the three scoped types swap the optional Gender block for their own
+    // pickers; All Parents and Exam Results' siblings keep Gender alone
+    $('#cmExtra').hidden = !picked || specific || classes || exam;
+    $('#cmGradeFld').hidden = !specific && !classes && !exam;
+    $('#cmStudentsFld').hidden = !(specific && $('#cGrade').value);
+    $('#cmClsStreamsFld').hidden = !classes;
+    $('#cmExamFld').hidden = !exam || !$('#cGrade').value;
+    return {picked: picked, specific: specific, classes: classes, exam: exam};
+  }
+
+  msgOptions().forEach(cb => cb.addEventListener('change', () => {
+    if (cb.checked) msgOptions().forEach(o => { if (o !== cb) o.checked = false; });
+    const picked = msgOptions().find(o => o.checked);
+    $('#cmMsgType').textContent = picked
+      ? picked.closest('.cm-opt').querySelector('span').textContent : '';
+    const s = syncTypeFields();
+    if (!s.specific && !s.classes && !s.exam) { $('#cGrade').value = ''; loadStudents(''); }
+    // entering a scoped type with a grade already chosen loads its box
+    if (s.classes) loadStreams($('#cGrade').value);
+    else if (s.exam) loadExams($('#cGrade').value);
+    else if (s.specific) loadStudents($('#cGrade').value);
+    syncStep2Next();
   }));
 
-  // exam selects
-  (function fillExams() {
-    const sel = $('#cExam');
-    EXAMS.forEach((e, i) => {
-      const o = document.createElement('option');
-      o.value = i;
-      o.textContent = e.exam_name + ' · T' + e.term + ' ' + e.year +
-        ' (' + e.school_section + ', ' + e.students + ' learners)';
-      sel.appendChild(o);
-    });
-  })();
-  $('#cExam').addEventListener('change', () => {
-    const cls = $('#cExamClass');
-    cls.innerHTML = '<option value="">All classes in this exam</option>';
-    const idx = $('#cExam').value;
-    if (idx !== '') {
-      const sec = EXAMS[idx].school_section;
-      GRADES.filter(g => !sec || g.section === sec).forEach(g => {
-        const o = document.createElement('option');
-        o.value = g.name; o.textContent = g.name; cls.appendChild(o);
-      });
-    }
-    schedulePreview();
-  });
-  $('#cExamClass').addEventListener('change', schedulePreview);
+  /* ── step 2 for Teachers: All Teachers / Specific Teachers — the pair the
+     target shows (no "groups of teachers"), single-select like the parents */
+  const teacherOptions = () => $$('#cmOptsTeachers input[type="checkbox"]');
+  const isSpecificTeachers = () =>
+    audience === 'TEACHERS' &&
+    !!teacherOptions().find(o => o.value === 'SPECIFIC_TEACHERS' && o.checked);
+  const teacherState = {picked: new Map()};   // id -> name
 
-  function buildCriteria() {
-    if (audience === 'CLASS_STREAM') {
-      return {type:'CLASS_STREAM',
-        grades: Array.from(selectedGrades),
-        streams: Array.from(selectedStreams)};
+  function renderTeacherChips() {
+    const box = $('#cTeachersChips');
+    const names = [...teacherState.picked.values()];
+    if (!names.length) {
+      box.innerHTML = '<span class="cm-multi-ph">Select teachers</span>';
+      return;
     }
-    if (audience === 'FEE_DEFAULTERS') {
-      return {type:'FEE_DEFAULTERS',
-        min_balance: parseFloat($('#cMinBal').value) || 0};
-    }
-    if (audience === 'EXAM_RESULTS') {
-      const idx = $('#cExam').value;
-      if (idx === '') return {type:'ALL'};   // nothing chosen yet
-      const e = EXAMS[idx];
-      const exam = {exam_name: e.exam_name, term: e.term, year: e.year,
-                    school_section: e.school_section};
-      const cls = $('#cExamClass').value;
-      if (cls) exam.class_name = cls;
-      return {type:'EXAM_RESULTS', exam: exam};
-    }
-    if (audience === 'CUSTOM') {
-      const phones = $('#cPhones').value.split(/[\n,;]+/)
-        .map(s => s.trim()).filter(Boolean);
-      return {type:'CUSTOM', phones: phones};
-    }
-    if (audience === 'TEACHERS') return {type:'TEACHERS'};
-    if (audience === 'SPECIFIC_TEACHERS') {
-      return {type:'SPECIFIC_TEACHERS',
-        teacher_ids: Array.from(selectedTeachers).map(Number)};
-    }
-    return {type:'ALL'};
+    box.innerHTML = names.map(n =>
+      `<span class="cm-chip">${n}<button type="button" data-drop="${n}" ` +
+      `aria-label="Remove ${n}">&times;</button></span>`).join('');
+    box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      const name = b.getAttribute('data-drop');
+      const id = [...teacherState.picked].find(([, v]) => v === name)?.[0];
+      if (id !== undefined) {
+        teacherState.picked.delete(id);
+        const row = $(`#cTeachersList input[value="${id}"]`);
+        if (row) row.checked = false;
+      }
+      renderTeacherChips();
+      syncStep2Next();
+    }));
   }
 
-  /* ── compose: encoding meter (mirrors sms/encoding.py) ───── */
-  const GSM7 = "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0" +
-    "123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿" +
-    "abcdefghijklmnopqrstuvwxyzäöñüà";
+  function renderTeacherRows() {
+    const list = $('#cTeachersList');
+    if (!TEACHERS.length) {
+      list.innerHTML = '<div class="cm-multi-empty">No teachers on file.</div>';
+      return;
+    }
+    // names only — a clean, premium list with no subject clutter
+    list.innerHTML = TEACHERS.map(t =>
+      `<label class="cm-opt-row"><input type="checkbox" value="${t.id}">` +
+      `<span>${t.name}</span></label>`).join('');
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb =>
+      cb.addEventListener('change', () => {
+        const t = TEACHERS.find(x => String(x.id) === cb.value);
+        if (cb.checked) teacherState.picked.set(cb.value, t ? t.name : cb.value);
+        else teacherState.picked.delete(cb.value);
+        renderTeacherChips();
+        syncStep2Next();
+      }));
+  }
+
+  teacherOptions().forEach(cb => cb.addEventListener('change', () => {
+    if (cb.checked) teacherOptions().forEach(o => { if (o !== cb) o.checked = false; });
+    const picked = teacherOptions().find(o => o.checked);
+    $('#cmMsgType').textContent = picked
+      ? picked.closest('.cm-opt').querySelector('span').textContent : '';
+    const specific = picked && picked.value === 'SPECIFIC_TEACHERS';
+    $('#cmTeachersFld').hidden = !specific;
+    if (specific) renderTeacherRows();
+    else { teacherState.picked.clear(); renderTeacherChips(); }
+    syncStep2Next();
+  }));
+
+  // the staff field opens like the other multi-selects
+  $('#cTeachersHead').addEventListener('click', () => {
+    const list = $('#cTeachersList');
+    const open = list.hidden;
+    if (open && !list.innerHTML) renderTeacherRows();
+    list.hidden = !open;
+    $('#cTeachersHead').setAttribute('aria-expanded', String(open));
+  });
+
+  /* ── the student multi-select ─────────────────────────────────────────
+     Picking a grade loads that grade's learners into the Students field;
+     any number can be ticked, and the picked ones sit inside the field as
+     removable chips. Next stays hidden until at least one is chosen. */
+  const studentsState = { rows: [], picked: new Map() };   // id -> name
+
+  function syncStep2Next() {
+    if (audience === 'CUSTOM') {
+      // Others never opens the message-type stage — Next lives on step 1
+      $('#cmNext2').hidden = true;
+      return;
+    }
+    if (audience === 'TEACHERS') {
+      const t = teacherOptions().find(o => o.checked);
+      if (!t) { $('#cmNext2').hidden = true; return; }
+      const specific = t.value === 'SPECIFIC_TEACHERS';
+      $('#cmNext2').hidden = specific && !teacherState.picked.size;
+      return;
+    }
+    const picked = msgOptions().find(o => o.checked);
+    if (!picked) { $('#cmNext2').hidden = true; return; }
+    if (isSpecificStudents()) {
+      $('#cmNext2').hidden = !($('#cGrade').value && studentsState.picked.size);
+      return;
+    }
+    if (isClasses()) {
+      $('#cmNext2').hidden = !($('#cGrade').value && streamState.picked.size);
+      return;
+    }
+    if (isExam()) {
+      $('#cmNext2').hidden = !($('#cGrade').value && examState.row);
+      return;
+    }
+    $('#cmNext2').hidden = false;
+  }
+
+  function renderChips() {
+    const box = $('#cStudentsChips');
+    const names = [...studentsState.picked.values()];
+    if (!names.length) {
+      box.innerHTML = '<span class="cm-multi-ph">Select students</span>';
+      return;
+    }
+    box.innerHTML = names.map(n =>
+      `<span class="cm-chip">${n}<button type="button" data-drop="${n}" ` +
+      `aria-label="Remove ${n}">&times;</button></span>`).join('');
+    box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      const name = b.getAttribute('data-drop');
+      const id = [...studentsState.picked].find(([, v]) => v === name)?.[0];
+      if (id !== undefined) {
+        studentsState.picked.delete(id);
+        const row = $(`#cStudentsList input[value="${id}"]`);
+        if (row) row.checked = false;
+      }
+      renderChips();
+      syncStep2Next();
+    }));
+  }
+
+  function renderStudentRows() {
+    const list = $('#cStudentsList');
+    if (!studentsState.rows.length) {
+      list.innerHTML = '<div class="cm-multi-empty">No learners in this grade.</div>';
+      return;
+    }
+    list.innerHTML = studentsState.rows.map(r =>
+      `<label class="cm-opt-row"><input type="checkbox" value="${r.id}">` +
+      `<span>${r.name}</span>` +
+      (r.admission_no ? `<span class="adm">${r.admission_no}</span>` : '') +
+      `</label>`).join('');
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb =>
+      cb.addEventListener('change', () => {
+        const id = cb.value;
+        const row = studentsState.rows.find(r => String(r.id) === id);
+        if (cb.checked) studentsState.picked.set(id, row ? row.name : id);
+        else studentsState.picked.delete(id);
+        renderChips();
+        syncStep2Next();
+      }));
+  }
+
+  function loadStudents(grade) {
+    studentsState.rows = [];
+    studentsState.picked.clear();
+    renderChips();
+    renderStudentRows();
+    syncStep2Next();
+    if (!grade) return;
+    fetch(`/api/sms/students?grade=${encodeURIComponent(grade)}`, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        if ($('#cGrade').value !== grade) return;   // grade changed again
+        studentsState.rows = data.rows || [];
+        renderStudentRows();
+      }).catch(() => {
+        $('#cStudentsList').innerHTML =
+          '<div class="cm-multi-empty">Could not load learners.</div>';
+      });
+  }
+
+  /* ── Specific Classes: the second box shows only the streams that really
+     exist in the chosen grade (Grade 1 → Main, Grade 7 → Yellow + Blue),
+     all ticked by default; drop the ones the message shouldn't reach with
+     the × on each chip (or untick them in the list). */
+  const streamState = { all: [], picked: new Set() };
+
+  function renderStreamChips() {
+    const box = $('#cClsStreamsChips');
+    const names = [...streamState.picked];
+    if (!names.length) {
+      box.innerHTML = '<span class="cm-multi-ph">Select stream...</span>';
+      return;
+    }
+    box.innerHTML = names.map(n =>
+      `<span class="cm-chip">${n}<button type="button" data-drop="${n}" ` +
+      `aria-label="Remove ${n}">&times;</button></span>`).join('');
+    box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      streamState.picked.delete(b.getAttribute('data-drop'));
+      renderStreamChips();
+      const row = $(`#cClsStreamsList input[value="${b.getAttribute('data-drop')}"]`);
+      if (row) row.checked = false;
+      syncStep2Next();
+    }));
+  }
+
+  function renderStreamList() {
+    const list = $('#cClsStreamsList');
+    if (!$('#cGrade').value) {
+      list.innerHTML = '<div class="cm-multi-empty">Pick a grade first.</div>';
+      return;
+    }
+    if (!streamState.all.length) {
+      list.innerHTML = '<div class="cm-multi-empty">No streams in this grade.</div>';
+      return;
+    }
+    list.innerHTML = streamState.all.map(s =>
+      `<label class="cm-opt-row"><input type="checkbox" value="${s}" ` +
+      `${streamState.picked.has(s) ? 'checked' : ''}><span>${s}</span></label>`).join('');
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb =>
+      cb.addEventListener('change', () => {
+        if (cb.checked) streamState.picked.add(cb.value);
+        else streamState.picked.delete(cb.value);
+        renderStreamChips();
+        syncStep2Next();
+      }));
+  }
+
+  function loadStreams(grade) {
+    streamState.all = [];
+    streamState.picked.clear();
+    renderStreamChips();
+    renderStreamList();
+    syncStep2Next();
+    if (!grade) return;
+    fetch(`/api/sms/students?grade=${encodeURIComponent(grade)}`, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        if ($('#cGrade').value !== grade) return;   // grade changed again
+        streamState.all = data.streams || [];
+        streamState.picked = new Set(streamState.all);
+        renderStreamChips();
+        renderStreamList();
+        syncStep2Next();
+      }).catch(() => {
+        $('#cClsStreamsList').innerHTML =
+          '<div class="cm-multi-empty">Could not load streams.</div>';
+      });
+  }
+
+  /* ── Exam Results: only the exams this grade actually sat, listed under
+     pinned "Grade X – Term N (Year)" headers. One exam per message. */
+  const examState = { row: null, rows: [], streams: [], levels: [] };
+
+  function renderExamChips() {
+    const box = $('#cExamChips');
+    if (!examState.row) {
+      box.innerHTML = '<span class="cm-multi-ph">Select exam...</span>';
+      return;
+    }
+    box.innerHTML =
+      `<span class="cm-chip">${examState.row.exam_name}` +
+      `<button type="button" data-clear aria-label="Clear exam">&times;</button></span>`;
+    box.querySelector('[data-clear]').addEventListener('click', e => {
+      e.stopPropagation();
+      examState.row = null;
+      renderExamChips();
+      syncStep2Next();
+    });
+  }
+
+  function renderExamList(grade) {
+    const list = $('#cExamList');
+    if (!grade) {
+      list.innerHTML = '<div class="cm-multi-empty">Pick a grade first.</div>';
+      return;
+    }
+    if (!examState.rows.length) {
+      list.innerHTML = '<div class="cm-multi-empty">No exams for this grade.</div>';
+      return;
+    }
+    let html = '', lastKey = '';
+    examState.rows.forEach((r, i) => {
+      const key = `${r.year}|${r.term}`;
+      if (key !== lastKey) {
+        lastKey = key;
+        html += `<div class="cm-group">${grade} &ndash; ${r.term} (${r.year})</div>`;
+      }
+      html += `<label class="cm-opt-row"><input type="radio" name="cmExamPick" ` +
+        `value="${i}"><span>${r.exam_name}</span></label>`;
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('input[type="radio"]').forEach(rb =>
+      rb.addEventListener('change', () => {
+        examState.row = examState.rows[Number(rb.value)];
+        renderExamChips();
+        list.hidden = true;
+        $('#cExamHead').setAttribute('aria-expanded', 'false');
+        syncStep2Next();
+      }));
+  }
+
+  function loadExams(grade) {
+    examState.row = null;
+    examState.rows = [];
+    examState.streams = [];
+    examState.levels = [];
+    renderExamChips();
+    renderExamList(grade);
+    syncStep2Next();
+    if (!grade) return;
+    fetch(`/api/sms/exams?grade=${encodeURIComponent(grade)}`, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        if ($('#cGrade').value !== grade) return;   // grade changed again
+        examState.rows = data.rows || [];
+        examState.levels = data.levels || [];
+        renderExamList(grade);
+      }).catch(() => {
+        $('#cExamList').innerHTML =
+          '<div class="cm-multi-empty">Could not load exams.</div>';
+      });
+    // this grade's streams feed the final step's checkboxes
+    fetch(`/api/sms/students?grade=${encodeURIComponent(grade)}`, {
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    }).then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => {
+        if ($('#cGrade').value === grade) examState.streams = data.streams || [];
+      }).catch(() => {});
+  }
+
+  // the Exam field opens like the other multi-selects
+  $('#cExamHead').addEventListener('click', () => {
+    const list = $('#cExamList');
+    const open = list.hidden;
+    if (open) renderExamList($('#cGrade').value);
+    list.hidden = !open;
+    $('#cExamHead').setAttribute('aria-expanded', String(open));
+  });
+
+  // the Streams field appears the moment Specific Classes is ticked
+  $('#cClsStreamsHead').addEventListener('click', () => {
+    const list = $('#cClsStreamsList');
+    const open = list.hidden;
+    if (open) renderStreamList();
+    list.hidden = !open;
+    $('#cClsStreamsHead').setAttribute('aria-expanded', String(open));
+  });
+
+  // each scoped type reacts to the grade the moment it is picked
+  $('#cGrade').addEventListener('change', () => {
+    const grade = $('#cGrade').value;
+    $('#cmStudentsFld').hidden = !isSpecificStudents() || !grade;
+    $('#cmClsStreamsFld').hidden = !isClasses();
+    $('#cmExamFld').hidden = !isExam() || !grade;
+    if (isClasses()) loadStreams(grade);
+    else if (isExam()) loadExams(grade);
+    else loadStudents(grade);
+  });
+
+  // open/close the dropdown
+  $('#cStudentsHead').addEventListener('click', () => {
+    const list = $('#cStudentsList');
+    const open = list.hidden;
+    list.hidden = !open;
+    $('#cStudentsHead').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    [['#cStudents', '#cStudentsList', '#cStudentsHead'],
+     ['#cClsStreams', '#cClsStreamsList', '#cClsStreamsHead'],
+     ['#cExam', '#cExamList', '#cExamHead'],
+     ['#cTeachers', '#cTeachersList', '#cTeachersHead']]
+      .forEach(([wrapSel, listSel, headSel]) => {
+        const wrap = $(wrapSel);
+        if (wrap && !wrap.contains(e.target)) {
+          $(listSel).hidden = true;
+          $(headSel).setAttribute('aria-expanded', 'false');
+        }
+      });
+  });
+
+  /* the Gender select: grey placeholder until a real option is chosen */
+  $('#cmGender').addEventListener('change', e => {
+    e.target.classList.toggle('is-set', !!e.target.value);
+  });
+
+  /* step 3: the Final Step opens from step 2's Next, collapsing step 2 to
+     its edit affordance exactly the way step 1 did */
+  function openStep3() {
+    $('#cmStep2').classList.remove('is-on');
+    $('#cmStep2').classList.add('is-done');
+    $('#cmStep2Head').classList.remove('is-on');
+    $('#cmStep2Body').hidden = true;
+    $('#cmDot2').innerHTML = '<i class="ph ph-pencil-simple"></i>';
+    $('#cmNext2').hidden = true;
+    // each type opens its own final window: parents generic, exam results
+    // the target's results window, teachers subject + body only
+    const exam = isExam();
+    const teachers = audience === 'TEACHERS';
+    const others = audience === 'CUSTOM';
+    $('#cmStep3Body').hidden = exam || teachers || others;
+    $('#cmStep3ExamBody').hidden = !exam;
+    $('#cmStep3TeacherBody').hidden = !(teachers && !exam);
+    $('#cmStep3OthersBody').hidden = !(others && !exam);
+    if (exam) initExamFinal();
+    $('#cmStep3Wrap').hidden = false;
+  }
+
+  // the pencil on step 2 returns to the message-type choices
+  function reopenStep2() {
+    if ($('#cmStep3Wrap').hidden) return;
+    $('#cmStep3Wrap').hidden = true;
+    homeStudentsFld();
+    $('#cmStudentsFld').hidden =
+      !(isSpecificStudents() && $('#cGrade').value);
+    $('#cmStep2').classList.add('is-on');
+    $('#cmStep2').classList.remove('is-done');
+    $('#cmStep2Head').classList.add('is-on');
+    $('#cmStep2Body').hidden = false;
+    $('#cmDot2').textContent = '2';
+    syncStep2Next();
+  }
+
+  $('#cmNext2').addEventListener('click', openStep3);
+  $('#cmDot2').addEventListener('click', reopenStep2);
+
+  /* step 3: live message count — GSM-7 aware, mirrors students/sms/encoding.py */
+  const GSM7_BASIC = [
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΘΨΣΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿",
+    "abcdefghijklmnopqrstuvwxyzäöñüà",
+  ].join('');
   const GSM7_EXT = "\f^{}\\[~]|€";
-  function analyze(text) {
-    if (!text) return {encoding:'GSM-7', chars:0, units:0, multipart:false};
+
+  function smsUnits(text) {
+    const chars = Array.from(text).length;
+    if (!chars) return {chars: 0, units: 0};
     let septets = 0, unicode = false;
     for (const ch of text) {
-      if (GSM7.indexOf(ch) >= 0) septets += 1;
+      if (GSM7_BASIC.indexOf(ch) >= 0) septets += 1;
       else if (GSM7_EXT.indexOf(ch) >= 0) septets += 2;
       else { unicode = true; break; }
     }
-    if (unicode) {
-      const chars = Array.from(text).length;
-      const units = chars <= 70 ? 1 : Math.ceil(chars / 67);
-      return {encoding:'Unicode', chars, units, multipart: units > 1};
-    }
-    const units = septets <= 160 ? 1 : Math.ceil(septets / 153);
-    return {encoding:'GSM-7', chars: septets, units, multipart: units > 1};
-  }
-  function renderEnc(info) {
-    const uni = info.encoding === 'Unicode';
-    $('#encBadge').innerHTML = '<i class="ph ' +
-      (uni ? 'ph-warning-circle' : 'ph-check-circle') + '"></i> ' + info.encoding;
-    $('#encBadge').classList.toggle('unicode', uni);
-    $('#encChars').textContent = fmt(info.chars);
-    $('#encUnits').textContent = info.units;
-    $('#encPlural').textContent = info.units === 1 ? '' : 's';
-    $('#encWarn').style.display = uni ? '' : 'none';
+    if (unicode) return {chars, units: chars <= 70 ? 1 : Math.ceil(chars / 67)};
+    return {chars, units: septets <= 160 ? 1 : Math.ceil(septets / 153)};
   }
 
-  /* ── compose: variable chips ─────────────────────────────── */
-  (function fillVars() {
-    $('#varBar').innerHTML = VARS.map(v =>
-      '<button class="sms-var" data-v="' + esc(v) + '">' +
-      '{{' + esc(v) + '}}</button>').join('');
-    $('#varBar').addEventListener('click', e => {
-      const b = e.target.closest('.sms-var'); if (!b) return;
-      const ta = $('#cBody');
-      const token = '{{' + b.dataset.v + '}}';
-      const start = ta.selectionStart || ta.value.length;
-      ta.value = ta.value.slice(0, start) + token + ta.value.slice(ta.selectionEnd || start);
-      ta.focus();
-      ta.selectionStart = ta.selectionEnd = start + token.length;
-      onBodyInput();
+  function updateMsgCount() {
+    const m = smsUnits($('#cBody').value);
+    $('#cmMsgUnits').textContent = fmt(m.units);
+    $('#cmMsgChars').textContent = fmt(m.chars);
+  }
+  $('#cBody').addEventListener('input', updateMsgCount);
+
+  /* the Teachers window counts its own body exactly the same way */
+  function updateTeacherCount() {
+    const m = smsUnits($('#tBody').value);
+    $('#tMsgUnits').textContent = fmt(m.units);
+    $('#tMsgChars').textContent = fmt(m.chars);
+  }
+  $('#tBody').addEventListener('input', updateTeacherCount);
+
+  /* step 3: Back returns to the message-type choices */
+  $('#cmBack3').addEventListener('click', reopenStep2);
+  $('#cmBack3Exam').addEventListener('click', reopenStep2);
+  $('#cmBack3Teachers').addEventListener('click', reopenStep2);
+  $('#cmBack3Others').addEventListener('click', reopenOthers);
+
+  /* ── step 3 (Others): the grey phone box, then subject + body only —
+     no send-a-copy; every field shows the target's inline red error */
+  /* one number per Enter — each lands as a removable chip while the caret
+     stays ready for the next one (the target's capture box) */
+  const phoneList = [];
+
+  function syncPhones() {
+    $('#cPhones').value = phoneList.join('\n');   // buildCriteria + Send read this
+  }
+
+  function renderPhoneChips() {
+    $('#oPhonesChips').innerHTML = phoneList.map(n =>
+      `<span class="cm-phone-chip">${n}<button type="button" data-del="${n}" ` +
+      `aria-label="Remove ${n}">&times;</button></span>`).join('');
+    $('#oPhonesChips').querySelectorAll('[data-del]').forEach(b =>
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        const n = b.getAttribute('data-del');
+        const i = phoneList.indexOf(n);
+        if (i > -1) phoneList.splice(i, 1);
+        renderPhoneChips();
+        syncPhones();
+        $('#cPhonesInput').focus();
+      }));
+  }
+
+  function addPhone(raw) {
+    const parts = String(raw).split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+    let added = false;
+    parts.forEach(p => {
+      if (!phoneList.includes(p)) { phoneList.push(p); added = true; }
     });
-  })();
-
-  /* ── compose: live preview (phone + pre-flight) ──────────── */
-  function renderPhone(body, samples) {
-    const box = $('#phoneBody');
-    const sender = wallet.effective_sender_id || 'MAINAMETRICS';
-    $('#phoneSender').textContent = sender;
-    if (!body.trim()) {
-      box.innerHTML = '<div class="sms-bubble empty">Start typing your message — ' +
-        'the preview updates live.</div>';
-      return;
-    }
-    if (samples && samples.length) {
-      box.innerHTML = samples.map(s =>
-        '<div class="sms-bubble"><span class="who">' +
-        esc(s.name || 'Recipient') + ' · ' + esc(s.phone) + '</span>' +
-        esc(s.body).replace(/\n/g, '<br>') +
-        '<span class="meta"><span>' + esc(sender) + '</span>' +
-        '<span>now</span></span></div>').join('');
-    } else {
-      // render locally with placeholder values until the server answers
-      const demo = body
-        .replace(/\{\{student_name\}\}/g, 'Amina Wanjiru')
-        .replace(/\{\{parent_name\}\}/g, 'Mr. Kimani')
-        .replace(/\{\{teacher_name\}\}/g, 'Mr. Otieno')
-        .replace(/\{\{class_name\}\}/g, 'Grade 7')
-        .replace(/\{\{stream\}\}/g, 'Blue')
-        .replace(/\{\{adm_no\}\}/g, 'ADM/0142')
-        .replace(/\{\{school_name\}\}/g, 'Lungalunga School')
-        .replace(/\{\{mean_score\}\}/g, '68.4')
-        .replace(/\{\{mean_grade\}\}/g, 'C')
-        .replace(/\{\{rank\}\}/g, '12')
-        .replace(/\{\{fee_balance\}\}/g, '4,500.00');
-      box.innerHTML = '<div class="sms-bubble"><span class="who">Preview</span>' +
-        esc(demo).replace(/\n/g, '<br>') +
-        '<span class="meta"><span>' + esc(sender) + '</span><span>now</span></span></div>';
-    }
+    if (added) { renderPhoneChips(); syncPhones(); }
+    return added;
   }
 
-  let previewTimer = null, previewSeq = 0;
-  function schedulePreview() {
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(runPreview, 480);
-  }
-
-  async function runPreview(silent) {
-    const body = $('#cBody').value;
-    renderEnc(analyze(body));
-    if (!body.trim()) {
-      $('#preflight').style.display = 'none';
-      $('#btnSend').disabled = true;
-      renderPhone('', null);
-      $('#previewCount').textContent = '0 recipients';
-      return null;
+  $('#cPhonesInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (addPhone(e.target.value)) e.target.value = '';
+    } else if (e.key === 'Backspace' && !e.target.value && phoneList.length) {
+      phoneList.pop();
+      renderPhoneChips();
+      syncPhones();
     }
-    const seq = ++previewSeq;
-    if (!silent) $('#btnPreview').disabled = true;
-    try {
-      const d = await api('/api/sms/preview',
-        {method:'POST', body:{body: body, criteria: buildCriteria()}});
-      if (seq !== previewSeq) return null;   // stale response
-      renderPreflight(d, body);
-      return d;
-    } catch (e) {
-      if (seq !== previewSeq) return null;
-      toast('Preview failed', e.message, 'err');
-      return null;
-    } finally {
-      $('#btnPreview').disabled = false;
-    }
-  }
-
-  function renderPreflight(d, body) {
-    const b = d.breakdown || {}, c = d.cost || {};
-    $('#preflight').style.display = '';
-    $('#pfSelected').textContent = fmt(b.total_selected);
-    $('#pfValid').textContent = fmt(b.valid);
-    $('#pfOptout').textContent = fmt(b.skipped_unsubscribed);
-    $('#pfInvalid').textContent = fmt(b.skipped_invalid);
-    $('#pfDupes').textContent = fmt(b.duplicates_merged);
-    $('#pfUnits').textContent = fmt(c.total_units);
-    $('#pfBalance').textContent = fmt(c.balance);
-    $('#pfAfter').textContent = fmt(c.remaining_after);
-
-    const short = !c.sufficient_balance && c.total_units > 0;
-    $('#pfShortPill').style.display = short ? '' : 'none';
-    $('#pfAfterPill').style.display = short ? 'none' : '';
-    if (short) $('#pfShort').textContent = fmt(c.total_units - c.balance);
-
-    const ok = $('#pfOk');
-    if (short) { ok.className = 'sms-badge b-red'; ok.textContent = 'top up first'; }
-    else if (!b.valid) { ok.className = 'sms-badge b-red'; ok.textContent = 'no recipients'; }
-    else { ok.className = 'sms-badge b-green'; ok.textContent = 'ready to send'; }
-
-    $('#previewCount').textContent = fmt(b.valid) + ' recipients';
-    const noun = (audience === 'TEACHERS' || audience === 'SPECIFIC_TEACHERS')
-      ? 'teacher' : audience === 'CUSTOM' ? 'number' : 'parent';
-    $('#sendLabel').textContent = 'Send ' + fmt(c.total_units) + ' unit' +
-      (c.total_units === 1 ? '' : 's') + ' → ' + fmt(b.valid) + ' ' + noun +
-      (b.valid === 1 ? '' : 's');
-    $('#btnSend').disabled = !b.valid || short;
-
-    $('#pfSamples').innerHTML = (d.samples || []).map(s =>
-      '<div class="sms-sample"><span class="to"><i class="ph ph-phone"></i> ' +
-      esc(s.name || 'Recipient') + ' · ' + esc(s.phone) + '</span>' +
-      esc(s.body) + '</div>').join('') ||
-      '<div class="sms-sample">No deliverable numbers in this audience.</div>';
-
-    renderPhone(body, d.samples);
-  }
-
-  $('#cBody').addEventListener('input', () => {
-    renderEnc(analyze($('#cBody').value));
-    renderPhone($('#cBody').value, null);
-    schedulePreview();
   });
-  $('#btnPreview').addEventListener('click', () => runPreview());
-  ['#cMinBal','#cPhones'].forEach(sel =>
-    $(sel).addEventListener('input', schedulePreview));
+  $('#cPhonesInput').addEventListener('paste', e => {
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (text && /[\n,;\s]/.test(text.trim())) {
+      e.preventDefault();
+      addPhone(text);
+      e.target.value = '';
+    }
+  });
+  $('#oPhonesBox').addEventListener('click', e => {
+    if (e.target.closest('[data-del]')) return;
+    $('#cPhonesInput').focus();
+  });
 
-  /* ── compose: send ───────────────────────────────────────── */
-  $('#btnSend').addEventListener('click', async () => {
-    const body = $('#cBody').value;
-    if (!body.trim()) return;
-    const pre = await runPreview(true);
-    if (!pre) return;
-    const c = pre.cost || {}, b = pre.breakdown || {};
-    const scheduled = $('#cSchedule').value;
-    const ok = await confirmBox(
-      scheduled ? 'Schedule this campaign?' : 'Send these messages?',
-      scheduled ? 'It will fire automatically at the chosen time.'
-                : 'Units are deducted now and cannot be reversed.',
-      '<div class="sms-sum-line"><span>Recipients</span><b>' + fmt(b.valid) +
-      '</b></div><div class="sms-sum-line"><span>Units to debit</span><b>' +
-      fmt(c.total_units) + '</b></div><div class="sms-sum-line"><span>Balance after</span><b>' +
-      fmt(c.remaining_after) + '</b></div>',
-      scheduled ? 'Schedule' : 'Send now', false);
+  [['#cPhonesInput', '#oPhonesErr', '#oPhonesBox'], ['#oTitle', '#oTitleErr', '#oTitle'],
+   ['#oBody', '#oBodyErr', '#oBody']].forEach(([field, err, cls]) =>
+    $(field).addEventListener('input', () => {
+      $(err).hidden = true;
+      $(cls).classList.remove('is-err');
+    }));
+
+  function updateOthersCount() {
+    const m = smsUnits($('#oBody').value);
+    $('#oMsgUnits').textContent = fmt(m.units);
+    $('#oMsgChars').textContent = fmt(m.chars);
+  }
+  $('#oBody').addEventListener('input', updateOthersCount);
+
+  $('#cmSendOthers').addEventListener('click', async () => {
+    const title = $('#oTitle').value.trim();
+    const body = $('#oBody').value;
+    const phones = $('#cPhones').value.split(/[\n,;]+/)
+      .map(s => s.trim()).filter(Boolean);
+    let bad = false;
+    if (!phones.length) {
+      $('#oPhonesErr').hidden = false;
+      $('#oPhonesBox').classList.add('is-err');
+      bad = true;
+    }
+    if (!title) {
+      $('#oTitleErr').hidden = false;
+      $('#oTitle').classList.add('is-err');
+      bad = true;
+    }
+    if (!body.trim()) {
+      $('#oBodyErr').hidden = false;
+      $('#oBody').classList.add('is-err');
+      bad = true;
+    }
+    if (bad) return;
+
+    const criteria = buildCriteria();
+    let pre;
+    try {
+      pre = await api('/api/sms/preview',
+        {method: 'POST', body: {body: body, criteria: criteria}});
+    } catch (e) {
+      return toast('Preview failed', e.message, 'err');
+    }
+    const b = pre.breakdown || {}, c = pre.cost || {};
+    const ok = await confirmBox('Send these messages?',
+      'Units are deducted now and cannot be reversed.',
+      '<div class="sms-sum-line"><span>Recipients</span><b>' +
+        fmt(b.valid) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Units to debit</span><b>' +
+        fmt(c.total_units) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Balance after</span><b>' +
+        fmt(c.remaining_after) + '</b></div>',
+      'Send', false);
     if (!ok) return;
 
-    const btn = $('#btnSend');
-    btn.disabled = true;
     try {
-      const payload = {
-        title: $('#cTitle').value.trim() || 'Broadcast',
-        category: $('#cCategory').value,
-        body: body,
-        criteria: buildCriteria()
-      };
-      if (scheduled) payload.scheduled_at = new Date(scheduled).toISOString();
-      const d = await api('/api/sms/send', {method:'POST', body: payload});
-      toast(scheduled ? 'Campaign scheduled' : 'Campaign queued',
-        fmt(d.cost.total_units) + ' units · ' +
+      const d = await api('/api/sms/send', {method: 'POST',
+        body: {title: title, category: 'GENERAL', body: body,
+               criteria: criteria}});
+      toast('Campaign queued', fmt(d.cost.total_units) + ' units – ' +
         fmt(d.campaign.total_queued) + ' recipients');
-      $('#cTitle').value = '';
       await refreshWallet();
-      loaded.usage = true;
       showTab('usage');
       loadUsageList();
     } catch (e) {
       toast('Send failed', e.message, 'err');
-      btn.disabled = false;
     }
   });
 
-  $('#clearCompose').addEventListener('click', () => {
-    $('#cTitle').value = ''; $('#cBody').value = '';
-    $('#cPhones').value = ''; $('#cSchedule').value = '';
-    $('#cTemplate').value = '';
-    selectedTeachers.clear();
-    $$('#teacherChips .sms-chip.is-on').forEach(c => c.classList.remove('is-on'));
-    renderEnc(analyze('')); runPreview();
+  /* ── step 3 (Teachers): subject + body only — no category — with the
+     target's inline red errors; a copy goes to any staff member by name */
+  $('#tTitle').addEventListener('input', () => {
+    $('#tTitleErr').hidden = true;
+    $('#tTitle').classList.remove('is-err');
   });
+  $('#tBody').addEventListener('input', () => {
+    $('#tBodyErr').hidden = true;
+    $('#tBody').classList.remove('is-err');
+  });
+
+  $('#cmSendTeachers').addEventListener('click', async () => {
+    const title = $('#tTitle').value.trim();
+    const body = $('#tBody').value;
+    let bad = false;
+    if (!title) {
+      $('#tTitleErr').hidden = false;
+      $('#tTitle').classList.add('is-err');
+      bad = true;
+    }
+    if (!body.trim()) {
+      $('#tBodyErr').hidden = false;
+      $('#tBody').classList.add('is-err');
+      bad = true;
+    }
+    if (bad) return;
+
+    const criteria = buildCriteria();
+    let pre;
+    try {
+      pre = await api('/api/sms/preview',
+        {method: 'POST', body: {body: body, criteria: criteria}});
+    } catch (e) {
+      return toast('Preview failed', e.message, 'err');
+    }
+    const b = pre.breakdown || {}, c = pre.cost || {};
+    const ok = await confirmBox('Send these messages?',
+      'Units are deducted now and cannot be reversed.',
+      '<div class="sms-sum-line"><span>Recipients</span><b>' +
+        fmt(b.valid) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Units to debit</span><b>' +
+        fmt(c.total_units) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Balance after</span><b>' +
+        fmt(c.remaining_after) + '</b></div>',
+      'Send', false);
+    if (!ok) return;
+
+    try {
+      const d = await api('/api/sms/send', {method: 'POST',
+        body: {title: title, category: 'GENERAL', body: body,
+               criteria: criteria}});
+      toast('Campaign queued', fmt(d.cost.total_units) + ' units – ' +
+        fmt(d.campaign.total_queued) + ' recipients');
+      await refreshWallet();
+      showTab('usage');
+      loadUsageList();
+    } catch (e) {
+      toast('Send failed', e.message, 'err');
+    }
+  });
+
+  /* ── step 3 (Exam Results): the target's own final window ───────────── */
+  // the learner picker physically travels into this window when
+  // "Specific Student" is chosen, then returns to step 2 afterwards
+  function homeStudentsFld() {
+    const fld = $('#cmStudentsFld');
+    const anchor = $('#cmClsStreamsFld');
+    if (fld.nextElementSibling !== anchor) {
+      anchor.parentElement.insertBefore(fld, anchor);
+    }
+  }
+
+  function syncResRadios() {
+    $$('#cResTo .cm-radio').forEach(l =>
+      l.classList.toggle('is-on', l.querySelector('input').checked));
+  }
+
+  function initExamFinal() {
+    const grade = $('#cGrade').value;
+    // "All Grade 10 students" - the label wants the number, not the name
+    $('#cResGrade').textContent = grade.replace(/^Grade\s+/i, '') || grade;
+    // every performance level one exam can award, all ticked - exactly
+    // what the target shows under "students with the selected grades"
+    const box = $('#cResStreams');
+    box.innerHTML = examState.levels.length
+      ? examState.levels.map(lv =>
+          `<label class="cm-check"><input type="checkbox" value="${lv}" checked>` +
+          `<span>${lv}</span></label>`).join('')
+      : '<div class="cm-multi-empty">No performance levels available.</div>';
+    // the required "Select Stream" dropdown over this grade's streams
+    const sel = $('#cResStreamSel');
+    sel.innerHTML = '<option value="">Select Stream</option>' +
+      examState.streams.map(s => `<option value="${s}">${s}</option>`).join('');
+    sel.classList.remove('is-err');
+    $('#cResStreamErr').hidden = true;
+    $('#cResLevelsErr').hidden = true;
+    $('#cResStudentsErr').hidden = true;
+    const all = $('#cResTo input[value="ALL"]');
+    all.checked = true;
+    syncResRadios();
+    $('#cResStreamSelFld').hidden = true;
+    $('#cResStreamsFld').hidden = false;
+    $('#cResStudentsWrap').hidden = true;
+    homeStudentsFld();
+    $('#cmStudentsFld').hidden = true;
+    $('#cmStudentsFld .cm-fld-lbl').innerHTML = 'Students';
+  }
+
+  $$('#cResTo .cm-radio input').forEach(rb =>
+    rb.addEventListener('change', () => {
+      syncResRadios();
+      const mode = $('#cResTo input:checked').value;
+      const student = mode === 'STUDENT';
+      $('#cResStreamSelFld').hidden = mode !== 'STREAM';
+      $('#cResStreamsFld').hidden = student;
+      $('#cResStudentsWrap').hidden = !student;
+      const fld = $('#cmStudentsFld');
+      const lbl = $('#cmStudentsFld .cm-fld-lbl');
+      if (student) {
+        const wrap = $('#cResStudentsWrap');
+        if (fld.parentElement !== wrap) wrap.insertBefore(fld, wrap.firstChild);
+        fld.hidden = false;
+        lbl.innerHTML = 'Students <i class="cm-req">*</i>';
+        $('#cResStudentsErr').hidden = true;
+        loadStudents($('#cGrade').value);
+      } else {
+        homeStudentsFld();
+        fld.hidden = true;
+        lbl.innerHTML = 'Students';
+      }
+      if (mode !== 'STREAM') {
+        $('#cResStreamErr').hidden = true;
+        $('#cResStreamSel').classList.remove('is-err');
+      }
+    }));
+
+  // picking a value clears the matching inline error
+  $('#cResStreamSel').addEventListener('change', () => {
+    $('#cResStreamErr').hidden = true;
+    $('#cResStreamSel').classList.remove('is-err');
+  });
+  $('#cResStreams').addEventListener('change', () => {
+    $('#cResLevelsErr').hidden = true;
+  });
+  $('#cResStudentsWrap').addEventListener('change', () => {
+    $('#cResStudentsErr').hidden = true;
+  });
+
+  /* the results text the system composes; the optional message rides along
+     underneath it (or alone when "Only send the optional message" is ticked) */
+  const RESULTS_BODY =
+    'Exam Results for {{student_name}} ({{adm_no}}) - {{class_name}}\n' +
+    '{{subject_scores}}\n' +
+    'Mean: {{mean_score}} | Grade: {{mean_grade}} | Position: {{rank}}';
+
+  $('#cmSendExam').addEventListener('click', async () => {
+    const grade = $('#cGrade').value;
+    const ex = examState.row;
+    if (!ex) return toast('Exam needed', 'Pick the exam first.', 'err');
+    const optional = $('#cResBody').value;
+    let body;
+    if ($('#cResOnly').checked) {
+      body = optional;
+      if (!body.trim()) return toast('Optional message needed',
+        'Write the optional message first.', 'err');
+    } else {
+      body = RESULTS_BODY + (optional.trim() ? '\n\n' + optional.trim() : '');
+    }
+
+    const criteria = buildCriteria();
+    const mode = $('#cResTo input:checked').value;
+    if (mode === 'STUDENT') {
+      const ids = [...studentsState.picked.keys()].map(Number);
+      if (!ids.length) {
+        $('#cResStudentsErr').hidden = false;
+        return;
+      }
+      criteria.student_ids = ids;
+    } else {
+      if (mode === 'STREAM') {
+        const stream = $('#cResStreamSel').value;
+        if (!stream) {
+          $('#cResStreamSel').classList.add('is-err');
+          $('#cResStreamErr').hidden = false;
+          return;
+        }
+        criteria.streams = [stream];
+      }
+      // the performance levels kept ticked; all eight ticked = every
+      // learner who sat the exam, so the key stays off the criteria
+      const boxes = $$('#cResStreams input[type="checkbox"]');
+      const kept = boxes.filter(b => b.checked);
+      if (!kept.length) {
+        $('#cResLevelsErr').hidden = false;
+        return;
+      }
+      if (kept.length < boxes.length) {
+        criteria.levels = kept.map(b => b.value);
+      }
+    }
+
+    let pre;
+    try {
+      pre = await api('/api/sms/preview',
+        {method: 'POST', body: {body: body, criteria: criteria}});
+    } catch (e) {
+      return toast('Preview failed', e.message, 'err');
+    }
+    const b = pre.breakdown || {}, c = pre.cost || {};
+    const ok = await confirmBox('Send these results?',
+      'Units are deducted now and cannot be reversed.',
+      '<div class="sms-sum-line"><span>Recipients</span><b>' +
+        fmt(b.valid) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Units to debit</span><b>' +
+        fmt(c.total_units) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Balance after</span><b>' +
+        fmt(c.remaining_after) + '</b></div>',
+      'Send', false);
+    if (!ok) return;
+
+    try {
+      const d = await api('/api/sms/send', {method: 'POST',
+        body: {title: ex.exam_name + ' - ' + grade,
+               category: 'INFORMATION', body: body, criteria: criteria}});
+      toast('Campaign queued', fmt(d.cost.total_units) + ' units – ' +
+        fmt(d.campaign.total_queued) + ' recipients');
+      await refreshWallet();
+      showTab('usage');
+      loadUsageList();
+    } catch (e) {
+      toast('Send failed', e.message, 'err');
+    }
+  });
+
+  /* step 3: Send — validate, confirm against a real pre-flight, dispatch */
+  $('#cmSend').addEventListener('click', async () => {
+    const title = $('#cTitle').value.trim();
+    const category = $('#cCategory').value;
+    const body = $('#cBody').value;
+    if (!title) return toast('Subject needed',
+      'Give this message a subject before sending.', 'err');
+    if (!category) return toast('Category needed',
+      'Pick one of the three categories.', 'err');
+    if (!body.trim()) return toast('Message needed',
+      'Write the message first.', 'err');
+
+    const criteria = buildCriteria();
+    let pre;
+    try {
+      pre = await api('/api/sms/preview',
+        {method: 'POST', body: {body: body, criteria: criteria}});
+    } catch (e) {
+      return toast('Preview failed', e.message, 'err');
+    }
+    const b = pre.breakdown || {}, c = pre.cost || {};
+    const ok = await confirmBox('Send these messages?',
+      'Units are deducted now and cannot be reversed.',
+      '<div class="sms-sum-line"><span>Recipients</span><b>' +
+        fmt(b.valid) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Units to debit</span><b>' +
+        fmt(c.total_units) + '</b></div>' +
+      '<div class="sms-sum-line"><span>Balance after</span><b>' +
+        fmt(c.remaining_after) + '</b></div>',
+      'Send', false);
+    if (!ok) return;
+
+    try {
+      const d = await api('/api/sms/send', {method: 'POST',
+        body: {title: title, category: category, body: body,
+               criteria: criteria}});
+      toast('Campaign queued', fmt(d.cost.total_units) + ' units · ' +
+        fmt(d.campaign.total_queued) + ' recipients');
+      await refreshWallet();
+      showTab('usage');
+      loadUsageList();
+    } catch (e) {
+      toast('Send failed', e.message, 'err');
+    }
+  });
+
+  function buildCriteria() {
+    const gender = $('#cmGender') ? $('#cmGender').value : '';
+    if (audience === 'TEACHERS') {
+      if (isSpecificTeachers()) {
+        const ids = [...teacherState.picked.keys()].map(Number);
+        if (ids.length) return {type: 'SPECIFIC_TEACHERS', teacher_ids: ids};
+      }
+      return {type: 'TEACHERS'};
+    }
+    if (audience === 'CUSTOM') {
+      const phones = $('#cPhones').value.split(/[\n,;]+/)
+        .map(s => s.trim()).filter(Boolean);
+      return {type: 'CUSTOM', phones: phones};
+    }
+    // step 2: the exact learners ticked in the Students field
+    if (isSpecificStudents()) {
+      const ids = [...studentsState.picked.keys()].map(Number);
+      const grade = $('#cGrade').value;
+      const c = ids.length
+        ? {type: 'INDIVIDUAL', student_ids: ids}
+        : {type: 'CLASS_STREAM', grades: grade ? [grade] : []};
+      if (gender) c.gender = gender;
+      return c;
+    }
+    // step 2: one grade, minus the streams the admin dropped
+    if (isClasses()) {
+      const grade = $('#cGrade').value;
+      return {
+        type: 'CLASS_STREAM',
+        grades: grade ? [grade] : [],
+        streams: [...streamState.picked],
+      };
+    }
+    // step 2: one exam, sat by exactly this grade
+    if (isExam()) {
+      const r = examState.row;
+      const c = {type: 'EXAM_RESULTS', exam: {}};
+      if (r) {
+        c.exam = {
+          exam_name: r.exam_name, term: r.term, year: r.year,
+          school_section: r.school_section, class_name: $('#cGrade').value,
+        };
+      }
+      return c;
+    }
+    return gender ? {type: 'ALL', gender: gender} : {type: 'ALL'};
+  }
 
   /* ── Track SMS Usage: list → detail → message ───────────────────── */
   let usagePage = 1, usagePages = 1, usageTimer = null;
@@ -2173,7 +3501,7 @@
         '<td class="c-num">' + n + '</td>' +
         '<td class="c-subject">' + esc(c.title) + '</td>' +
         '<td class="c-from">' + esc(c.sent_by || 'Platform') + '</td>' +
-        '<td><span class="sms-badge ' + (USAGE_TYPE_BADGE[c.status] || 'b-gray') +
+        '<td><span class="sms-badge type ' + (USAGE_TYPE_BADGE[c.status] || 'b-gray') +
           '">SMS Msg</span></td>' +
         '<td class="c-n">' + fmt(c.total_targeted) + '</td>' +
         '<td class="c-n">' + fmt(p.delivered || 0) + '</td>' +
@@ -2271,7 +3599,8 @@
       const who = r.recipient_name || r.student_name || r.parent_name ||
                   r.teacher_name || r.phone_display;
       const n = (udPage - 1) * 10 + i + 1;
-      return '<tr class="sms-row" data-id="' + r.id + '">' +
+      return '<tr class="sms-row' + (i % 2 ? ' row-alt' : '') +
+        '" data-id="' + r.id + '">' +
         '<td class="c-num">' + n + '</td>' +
         '<td class="c-adm">' + esc(r.admission_no || '\u2014') + '</td>' +
         '<td class="c-from">' + esc(who) + '</td>' +
@@ -2501,57 +3830,61 @@
 
   async function loadLedger() {
     const body = $('#txBody');
-    body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
-      '<i class="ph ph-spinner"></i>Loading ledger…</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="sms-empty">' +
+      '<i class="ph ph-spinner"></i> Loading purchases…</td></tr>';
     try {
-      const d = await api('/api/sms/transactions?page=' + txPage + '&page_size=12' +
-        '&type=' + encodeURIComponent($('#txType').value) +
-        '&status=' + encodeURIComponent($('#txStatus').value) +
-        '&q=' + encodeURIComponent($('#txSearch').value.trim()));
+      // purchases only — the spec's table is money IN, not the full ledger
+      const d = await api('/api/sms/transactions?type=CREDIT&page=' + txPage +
+        '&page_size=10');
       txPages = d.pages || 1;
       if (!d.rows.length) {
-        body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
-          '<i class="ph ph-receipt"></i>No transactions match this filter.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" class="sms-empty">' +
+          '<i class="ph ph-receipt"></i> No purchases yet.</td></tr>';
       } else {
-        body.innerHTML = d.rows.map(t => {
-          const badge = TX_BADGE[t.type] || 'b-gray';
-          const signed = (t.signed_units > 0 ? '+' : '') + fmt(t.signed_units);
-          return '<tr data-id="' + t.id + '">' +
-            '<td class="sms-td-sub">' + when(t.created_at) + '</td>' +
-            '<td><span class="sms-badge ' + badge + '">' + esc(t.type) + '</span>' +
-              '<div class="sms-td-sub">' + esc(t.status) + '</div></td>' +
-            '<td><div class="sms-td-main">' + esc(t.description || '—') + '</div>' +
-              (t.initiated_by ? '<div class="sms-td-sub">' + esc(t.initiated_by) + '</div>' : '') +
-            '</td>' +
-            '<td class="num" style="color:' +
-              (t.signed_units > 0 ? 'var(--g2)' : 'var(--red)') + '">' + signed + '</td>' +
-            '<td class="num">' + (t.amount_paid ? money(t.amount_paid) : '—') + '</td>' +
-            '<td class="num">' + fmt(t.balance_after) + '</td>' +
-            '<td class="mono sms-td-sub">' + esc(t.payment_reference || '—') + '</td>' +
-            '<td>' + (t.type === 'CREDIT' && t.status === 'COMPLETED'
-              ? '<button class="sms-btn ghost xs" data-act="receipt">Receipt</button>' : '') +
-            '</td></tr>';
+        body.innerHTML = d.rows.map((t, i) => {
+          // the spec: "Fri 30 Oct 2026" (weekday day month year, no comma)
+          const dt = t.created_at ? new Date(t.created_at) : null;
+          const dateStr = dt && !isNaN(dt)
+            ? dt.toLocaleDateString('en-GB', {weekday:'short', day:'numeric',
+                month:'short', year:'numeric'}).replace(/,/g, '')
+            : '—';
+          // the spec shows the bare number, and the M-Pesa code without "+"
+          const amount = t.amount_paid != null
+            ? String(Math.round(parseFloat(t.amount_paid))) : '—';
+          const phone = (t.phone_number || '').replace(/^\+/, '') || '—';
+          const code = t.provider_reference || '—';
+          const canReceipt = t.type === 'CREDIT' && t.status === 'COMPLETED';
+          return '<tr class="sms-row' + (i % 2 ? ' row-alt' : '') +
+            '" data-id="' + t.id + '">' +
+            '<td class="c-num">' + ((txPage - 1) * 10 + i + 1) + '</td>' +
+            '<td class="c-date">' + esc(dateStr) + '</td>' +
+            '<td class="c-adm mono">' + esc(phone) + '</td>' +
+            '<td class="c-adm mono">' + esc(code) + '</td>' +
+            '<td class="c-n">' + amount + '</td>' +
+            '<td class="c-view">' + (canReceipt
+              ? '<button type="button" class="sms-eye" data-act="receipt" ' +
+                'aria-label="View receipt"><i class="ph ph-eye"></i></button>'
+              : '') + '</td>' +
+          '</tr>';
         }).join('');
       }
-      $('#txPagerInfo').textContent = 'Page ' + d.page + ' of ' + d.pages +
-        ' · ' + fmt(d.total) + ' entries';
-      $('#txPrev').disabled = d.page <= 1;
-      $('#txNext').disabled = d.page >= d.pages;
+      $('#txPagerText').textContent = (d.rows && d.rows.length)
+        ? ((txPage - 1) * 10 + 1) + ' - ' +
+          ((txPage - 1) * 10 + d.rows.length) + ' of ' + fmt(d.total)
+        : '0 of 0';
+      $('#txPager').hidden = !(d.pages > 1);
+      $('#txPrev').disabled = txPage <= 1;
+      $('#txNext').disabled = txPage >= d.pages;
       if (d.balance != null) { wallet.balance = d.balance; renderWallet(); }
     } catch (e) {
-      body.innerHTML = '<tr><td colspan="8" class="sms-empty">' +
+      body.innerHTML = '<tr><td colspan="6" class="sms-empty">' +
         esc(e.message) + '</td></tr>';
     }
   }
 
-  $('#txType').addEventListener('change', () => { txPage = 1; loadLedger(); });
-  $('#txStatus').addEventListener('change', () => { txPage = 1; loadLedger(); });
-  let txTimer = null;
-  $('#txSearch').addEventListener('input', () => {
-    clearTimeout(txTimer); txPage = 1; txTimer = setTimeout(loadLedger, 420);
-  });
   $('#txPrev').addEventListener('click', () => { if (txPage > 1) { txPage--; loadLedger(); } });
   $('#txNext').addEventListener('click', () => { if (txPage < txPages) { txPage++; loadLedger(); } });
+  $('#txBack').addEventListener('click', () => showBuy('notice'));
 
   $('#txBody').addEventListener('click', async e => {
     const btn = e.target.closest('[data-act="receipt"]'); if (!btn) return;
@@ -2593,251 +3926,95 @@
   });
   $('#receiptPrint').addEventListener('click', () => window.print());
 
-  /* ── settings: sender ID ─────────────────────────────────── */
-  $('#senderSave').addEventListener('click', async () => {
-    const v = $('#senderInput').value.trim().toUpperCase();
-    try {
-      const w = await api('/api/sms/settings',
-        {method:'PATCH', body:{sender_id: v}});
-      Object.assign(wallet, w);
-      $('#senderName').textContent = w.effective_sender_id;
-      $('#senderStatusText').textContent =
-        w.sender_id_status === 'ACTIVE' ? 'Active'
-        : w.sender_id_status === 'PENDING_APPROVAL' ? 'Pending carrier approval'
-        : 'System Sender ID';
-      const badge = $('#senderBadge');
-      badge.textContent = w.sender_id_status;
-      badge.className = 'sms-badge ' +
-        (w.sender_id_status === 'ACTIVE' ? 'b-green' : 'b-blue');
-      $('#senderCard').classList.toggle('pending', w.sender_id_status !== 'ACTIVE');
-      $('#senderInput').value = '';
-      toast('Sender ID saved', w.sender_id_status === 'PENDING_APPROVAL'
-        ? 'Awaiting carrier approval.' : 'Applied.');
-    } catch (e) { toast('Could not save', e.message, 'err'); }
-  });
+  /* ── Opt Outs: spec table (Name / User Type / Details / Phone / Date) ── */
+  let ooPage = 1, ooPages = 1;
 
-  /* ── settings: opt-outs ──────────────────────────────────── */
+  function ooDate(iso) {
+    if (!iso) return '\u2014';
+    const d = new Date(iso);
+    if (isNaN(d)) return '\u2014';
+    // the spec renders it as "Sep 7, 2026"
+    return d.toLocaleDateString('en-US',
+      {month:'short', day:'numeric', year:'numeric'});
+  }
+
+  function ooDetails(r) {
+    // two-line cell — admission no over "Class Stream" per the spec; numbers
+    // with no learner on file fall back to why they were suppressed
+    if (r.admission_no) {
+      return '<span class="oo-d1">' + esc(r.admission_no) + '</span>' +
+        (r.class_stream
+          ? '<span class="oo-d2">' + esc(r.class_stream) + '</span>' : '');
+    }
+    const why = (r.reason_label || r.reason || '').replace(/_/g, ' ');
+    return why ? '<span class="oo-d1">' + esc(why) + '</span>' : '\u2014';
+  }
+
   async function loadOptouts() {
-    const box = $('#optoutList');
+    const body = $('#ooBody');
+    body.innerHTML = '<tr><td colspan="5" class="sms-empty">' +
+      '<i class="ph ph-spinner"></i> Loading opt-outs\u2026</td></tr>';
     try {
-      const d = await api('/api/sms/opt-outs');
-      const rows = (d.rows || []).filter(r => r.is_active);
-      $('#optoutCount').textContent = rows.length;
-      if (!rows.length) {
-        box.innerHTML = '<div class="sms-empty"><i class="ph ph-shield-check"></i>' +
-          'No opted-out numbers — everyone can receive your messages.</div>';
-        return;
-      }
-      box.innerHTML = rows.slice(0, 60).map(r =>
-        '<div class="sms-optout" data-id="' + r.id + '">' +
-          '<div><div class="oo-phone">' + esc(r.phone_display) + '</div>' +
-          '<div class="oo-meta">' + (r.name ? esc(r.name) + ' · ' : '') +
-            (r.user_type ? esc(r.user_type) + ' · ' : '') +
-            (r.students && r.students.length
-              ? esc(r.students.join(', ')) + ' · ' : '') +
-            esc((r.reason_label || r.reason).replace(/_/g,' ')) + ' · ' +
-            when(r.opted_out_at) +
-            (r.scope === 'GLOBAL' ? ' · platform-wide' : '') + '</div></div>' +
-          '<button class="sms-btn ghost xs" data-act="restore">' +
-            '<i class="ph ph-arrows-clockwise"></i> Re-subscribe</button>' +
-        '</div>').join('') +
-        (rows.length > 60 ? '<div class="sms-card-s">Showing first 60 of ' +
-          rows.length + '.</div>' : '');
-    } catch (e) {
-      box.innerHTML = '<div class="sms-empty">' + esc(e.message) + '</div>';
-    }
-  }
-
-  $('#optoutList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-act="restore"]'); if (!btn) return;
-    const id = Number(btn.closest('.sms-optout').dataset.id);
-    const ok = await confirmBox('Re-subscribe this parent?',
-      'Only do this on a clear written request from the parent.',
-      '', 'Re-subscribe', false);
-    if (!ok) return;
-    try {
-      await api('/api/sms/opt-outs/' + id, {method:'DELETE'});
-      toast('Re-subscribed', 'They will receive messages again.');
-      loadOptouts(); refreshWallet();
-    } catch (err) { toast('Could not update', err.message, 'err'); }
-  });
-
-  $('#optoutAdd').addEventListener('click', async () => {
-    try {
-      await api('/api/sms/opt-outs',
-        {method:'POST', body:{phone: $('#optoutInput').value}});
-      $('#optoutInput').value = '';
-      toast('Number suppressed', 'They will be skipped at zero cost.');
-      loadOptouts(); refreshWallet();
-    } catch (e) { toast('Could not add', e.message, 'err'); }
-  });
-
-  /* ── settings: templates ─────────────────────────────────── */
-  let editingTpl = null;
-
-  function renderTemplates(rows) {
-    const box = $('#tplList');
-    if (!rows.length) {
-      box.innerHTML = '<div class="sms-empty"><i class="ph ph-copy"></i>' +
-        'No templates yet — create your first one.</div>';
-      return;
-    }
-    box.innerHTML = rows.map(t =>
-      '<div class="sms-tpl" data-id="' + t.id + '">' +
-        '<div class="sms-tpl-top">' +
-          '<div class="sms-tpl-title">' + esc(t.title) +
-            '<span class="sms-badge b-gray">' +
-              esc(t.category.replace(/_/g,' ')) + '</span>' +
-            (t.is_system ? '<span class="sms-badge b-blue">built-in</span>' : '') +
-          '</div>' +
-        '</div>' +
-        '<div class="sms-tpl-body">' + esc(t.body) + '</div>' +
-        '<div class="sms-tpl-actions">' +
-          '<button class="sms-btn sm xs" data-act="use">Use in compose</button>' +
-          (t.is_system ? '' :
-            '<button class="sms-btn ghost xs" data-act="edit">Edit</button>' +
-            '<button class="sms-btn danger xs" data-act="delete">Delete</button>') +
-        '</div>' +
-      '</div>').join('');
-  }
-
-  async function loadTemplates() {
-    try {
-      const d = await api('/api/sms/templates');
-      renderTemplates(d.rows || []);
-      // refresh the compose picker too
-      const sel = $('#cTemplate');
-      const current = sel.value;
-      sel.innerHTML = '<option value="">— Blank message —</option>' +
-        (d.rows || []).map(t =>
-          '<option value="' + t.id + '">' + esc(t.title) + '</option>').join('');
-      sel.value = current;
-    } catch (e) { /* silent — compose still works */ }
-  }
-
-  $('#tplNew').addEventListener('click', () => {
-    editingTpl = null;
-    $('#tplTitle').value = ''; $('#tplBody').value = '';
-    $('#tplCategory').value = 'GENERAL';
-    $('#tplForm').style.display = '';
-    $('#tplTitle').focus();
-  });
-  $('#tplCancel').addEventListener('click', () => {
-    $('#tplForm').style.display = 'none'; editingTpl = null;
-  });
-  $('#tplSave').addEventListener('click', async () => {
-    const title = $('#tplTitle').value.trim();
-    const body = $('#tplBody').value.trim();
-    if (!title || !body) return toast('Missing fields',
-      'Title and message body are both required.', 'err');
-    try {
-      if (editingTpl) {
-        await api('/api/sms/templates/' + editingTpl,
-          {method:'PUT', body:{title, body, category: $('#tplCategory').value}});
-        toast('Template updated');
+      const qs = new URLSearchParams({
+        page: String(ooPage), page_size: '10',
+        q_name: $('#ooName').value.trim(),
+        q_phone: $('#ooPhone').value.trim(),
+      });
+      const d = await api('/api/sms/opt-outs?' + qs.toString());
+      ooPages = d.pages || 1;
+      if (!d.rows.length) {
+        body.innerHTML = '<tr><td colspan="5" class="sms-empty">' +
+          '<i class="ph ph-shield-check"></i>' +
+          'No opted-out numbers match this search.</td></tr>';
       } else {
-        await api('/api/sms/templates',
-          {method:'POST', body:{title, body, category: $('#tplCategory').value}});
-        toast('Template created');
+        body.innerHTML = d.rows.map((r, i) =>
+          '<tr' + (i % 2 ? ' class="row-alt"' : '') + '>' +
+            '<td class="oo-name">' + (r.name ? esc(r.name) : '\u2014') +
+            '</td>' +
+            '<td class="oo-type">' + esc(r.user_type || 'Unknown') + '</td>' +
+            '<td class="oo-details">' + ooDetails(r) + '</td>' +
+            '<td class="oo-num">' + esc(r.phone_number || '\u2014') + '</td>' +
+            '<td class="oo-num">' + ooDate(r.opted_out_at) + '</td>' +
+          '</tr>').join('');
       }
-      $('#tplForm').style.display = 'none'; editingTpl = null;
-      loadTemplates();
-    } catch (e) { toast('Could not save', e.message, 'err'); }
-  });
-
-  $('#tplList').addEventListener('click', async e => {
-    const btn = e.target.closest('[data-act]'); if (!btn) return;
-    const el = btn.closest('.sms-tpl');
-    const id = Number(el.dataset.id);
-    const rows = $$('#tplList .sms-tpl');
-    const idx = rows.indexOf(el);
-    if (btn.dataset.act === 'use') {
-      const d = await api('/api/sms/templates').catch(() => null);
-      const t = d && (d.rows || []).find(x => x.id === id);
-      if (!t) return;
-      $('#cBody').value = t.body;
-      $('#cCategory').value = t.category;
-      $('#cTemplate').value = String(t.id);
-      showTab('compose');
-      $('#cBody').dispatchEvent(new Event('input'));
-      toast('Template loaded', t.title);
-      return;
-    }
-    if (btn.dataset.act === 'edit') {
-      const d = await api('/api/sms/templates').catch(() => null);
-      const t = d && (d.rows || []).find(x => x.id === id);
-      if (!t) return;
-      editingTpl = id;
-      $('#tplTitle').value = t.title;
-      $('#tplBody').value = t.body;
-      $('#tplCategory').value = t.category;
-      $('#tplForm').style.display = '';
-      $('#tplTitle').focus();
-      return;
-    }
-    if (btn.dataset.act === 'delete') {
-      const ok = await confirmBox('Delete this template?',
-        'Built-in templates cannot be deleted, but yours can.', '',
-        'Delete', true);
-      if (!ok) return;
-      try {
-        await api('/api/sms/templates/' + id, {method:'DELETE'});
-        toast('Template deleted'); loadTemplates();
-      } catch (err) { toast('Could not delete', err.message, 'err'); }
-    }
-  });
-
-  $('#cTemplate').addEventListener('change', async () => {
-    const id = $('#cTemplate').value;
-    if (!id) return;
-    const d = await api('/api/sms/templates').catch(() => null);
-    const t = d && (d.rows || []).find(x => String(x.id) === id);
-    if (!t) return;
-    $('#cBody').value = t.body;
-    $('#cCategory').value = t.category;
-    $('#cBody').dispatchEvent(new Event('input'));
-  });
-
-  /* ── settings: fee balances import ───────────────────────── */
-  $('#feeSave').addEventListener('click', async () => {
-    const raw = $('#feeInput').value.trim();
-    if (!raw) return toast('Nothing to import', 'Paste some rows first.', 'err');
-    const rows = [];
-    raw.split(/\r?\n/).forEach(line => {
-      const m = line.match(/^\s*([^,;\t]+)\s*[,;\t]\s*(-?[\d.,]+)\s*$/);
-      if (m) rows.push({admission_no: m[1].trim(),
-        balance: m[2].replace(/,/g, '')});
-    });
-    if (!rows.length) return toast('No valid rows',
-      'Use the format: admission number, balance', 'err');
-    const btn = $('#feeSave');
-    btn.disabled = true;
-    try {
-      const d = await api('/api/sms/fees', {method:'POST', body:{rows: rows}});
-      $('#feeResult').style.display = '';
-      $('#feeResult').innerHTML = '<i class="ph ph-check-circle"></i> ' +
-        fmt(d.created) + ' created · ' + fmt(d.updated) + ' updated · ' +
-        fmt(d.skipped) + ' skipped';
-      toast('Balances imported', fmt(d.updated + d.created) + ' students updated');
-      $('#feeInput').value = '';
+      const page = d.page || 1;
+      $('#ooPageNum').textContent = page;
+      // the spec keeps the pager on screen for a single page too — it only
+      // disappears with the empty state
+      $('#ooPager').hidden = !d.rows.length;
+      $('#ooPrev').disabled = page <= 1;
+      $('#ooNext').disabled = page >= (d.pages || 1);
     } catch (e) {
-      toast('Import failed', e.message, 'err');
-    } finally { btn.disabled = false; }
-  });
+      body.innerHTML = '<tr><td colspan="5" class="sms-empty">' +
+        esc(e.message) + '</td></tr>';
+    }
+  }
 
-  /* ── compose: template picker + phone sender ─────────────── */
-  (function fillTemplatePicker() {
-    const sel = $('#cTemplate');
-    TEMPLATES.forEach(t => {
-      const o = document.createElement('option');
-      o.value = t.id; o.textContent = t.title;
-      sel.appendChild(o);
+  let ooTimer = null;
+  function ooSearch() {
+    clearTimeout(ooTimer);
+    ooPage = 1;
+    loadOptouts();
+  }
+  $('#ooSearch').addEventListener('click', ooSearch);
+  ['#ooName', '#ooPhone'].forEach(sel => {
+    $(sel).addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); ooSearch(); }
     });
-  })();
+    $(sel).addEventListener('input', () => {
+      clearTimeout(ooTimer);
+      ooTimer = setTimeout(ooSearch, 420);
+    });
+  });
+  $('#ooPrev').addEventListener('click', () => {
+    if (ooPage > 1) { ooPage--; loadOptouts(); }
+  });
+  $('#ooNext').addEventListener('click', () => {
+    if (ooPage < ooPages) { ooPage++; loadOptouts(); }
+  });
 
   /* ── boot ────────────────────────────────────────────────── */
   renderWallet();
-  renderEnc(analyze($('#cBody').value));
   const initialTab = (new URLSearchParams(location.search).get('tab')) || 'inbox';
   showTab(initialTab, false);
 

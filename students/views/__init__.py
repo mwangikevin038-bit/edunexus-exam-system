@@ -209,6 +209,7 @@ from .sms_api import (  # noqa: F401
     api_sms_settings,
     api_sms_fees,
     api_sms_exams,
+    api_sms_students,
     api_sms_quick,
 )
 from .sms_webhooks import (  # noqa: F401

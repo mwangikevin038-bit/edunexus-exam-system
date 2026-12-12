@@ -44,10 +44,13 @@ from django.views.decorators.http import (
     require_POST,
 )
 
+from .constants import ORDERED_LEVELS
+
 from ..models import (
     ExamSummary,
     Grade,
     Guardian,
+    Mark,
     SmsCampaign,
     SmsLog,
     SmsOptOut,
@@ -249,6 +252,7 @@ def tx_row(tx):
         "payment_method": tx.payment_method,
         "payment_reference": tx.payment_reference,
         "provider_reference": tx.provider_reference,
+        "phone_number": tx.phone_number,
         "status": tx.status,
         "description": tx.description,
         "created_at": tx.created_at.isoformat(),
@@ -327,24 +331,108 @@ def _template_rows(school):
     return [template_row(t) for t in templates]
 
 
-def _exam_options(school):
-    """Distinct exam identities available for a results blast."""
-    rows = (
-        ExamSummary.all_objects.filter(school=school)
+def _exam_options(school, grade=""):
+    """Distinct exam identities available for a results blast.
+
+    Without ``grade``: the published ExamSummary snapshots. With ``grade``:
+    the cohort's REAL history — every exam it has marks for, unioned with
+    any snapshot — so a stale or purged snapshot can never hide the exams
+    a grade has actually sat (the wizard must list all of them).
+    """
+    def _row(name, term, year, section, students):
+        return {
+            "exam_name": name,
+            "term": term,
+            "year": year,
+            "school_section": section,
+            "students": students,
+        }
+
+    if not grade:
+        rows = (
+            ExamSummary.all_objects.filter(school=school)
+            .values("exam_name", "term", "year", "school_section")
+            .annotate(students=Count("id", distinct=True))
+            .order_by("-year", "-term")
+        )
+        return [
+            _row(r["exam_name"], r["term"], r["year"],
+                 r["school_section"], r["students"])
+            for r in rows
+        ]
+
+    merged = {}
+    # every exam the grade has marks for — the authoritative history
+    for r in (
+        Mark.all_objects.filter(school=school, class_name=grade)
+        .values("exam_type", "term", "year", "school_section")
+        .annotate(students=Count("student_id", distinct=True))
+    ):
+        if not r["exam_type"]:
+            continue
+        merged[(r["term"], r["year"], r["exam_type"])] = _row(
+            r["exam_type"], r["term"], r["year"],
+            r["school_section"], r["students"],
+        )
+
+    # published snapshots fill in anything the mark ledger no longer shows
+    for r in (
+        ExamSummary.all_objects.filter(school=school, class_name=grade)
         .values("exam_name", "term", "year", "school_section")
         .annotate(students=Count("id", distinct=True))
-        .order_by("-year", "-term")
+    ):
+        merged.setdefault(
+            (r["term"], r["year"], r["exam_name"]),
+            _row(r["exam_name"], r["term"], r["year"],
+                 r["school_section"], r["students"]),
+        )
+
+    # newest term first, exactly the snapshot-only ordering
+    return sorted(merged.values(),
+                  key=lambda e: (e["year"], e["term"]), reverse=True)
+
+
+def _ensure_exam_summaries(school, criteria):
+    """Lazily (re)build the results snapshot when it is missing.
+
+    Marks can exist for an exam whose ExamSummary rows were never built (or
+    were purged) — previewing or sending such an exam must rebuild the
+    snapshot first, or the audience would resolve to nobody. The task is
+    idempotent, so a rebuild only ever happens when there is nothing yet.
+    """
+    if not criteria or criteria.get("type") != "EXAM_RESULTS":
+        return
+    exam = criteria.get("exam") or {}
+    grade = exam.get("class_name") or ""
+    name = exam.get("exam_name") or ""
+    term = exam.get("term") or ""
+    if not grade or not name or not term:
+        return
+    try:
+        year = int(exam.get("year"))
+    except (TypeError, ValueError):
+        return
+    if ExamSummary.all_objects.filter(
+        school=school, class_name=grade, exam_name=name,
+        term=term, year=year,
+    ).exists():
+        return
+    section = exam.get("school_section") or (
+        Grade.all_objects.filter(school=school, name=grade)
+        .values_list("school_section", flat=True).first() or "JSS"
     )
-    return [
-        {
-            "exam_name": r["exam_name"],
-            "term": r["term"],
-            "year": r["year"],
-            "school_section": r["school_section"],
-            "students": r["students"],
-        }
-        for r in rows
-    ]
+    try:
+        from ..tasks import populate_exam_summaries
+        populate_exam_summaries(
+            school_id=school.pk, grade=grade, year=year, term=term,
+            exam_name=name, school_section=section,
+        )
+    except Exception:  # noqa: BLE001 — a rebuild failure must never 500;
+        # the audience below reports honestly if nothing could be resolved
+        logger.warning(
+            "exam summary rebuild failed school=%s grade=%s exam=%s",
+            school.pk, grade, name, exc_info=True,
+        )
 
 
 # ── wallet / billing ──────────────────────────────────────────────────────
@@ -435,7 +523,7 @@ def api_sms_purchase(request, school):
 
     tx = create_pending_purchase(
         school, units=units, amount=amount, method=method,
-        initiated_by=request.user, description=description,
+        initiated_by=request.user, description=description, phone=phone,
     )
 
     try:
@@ -576,6 +664,7 @@ def api_sms_preview(request, school):
     if not body.strip():
         return _err("Write a message first.")
     criteria = data.get("criteria") or {"type": "ALL"}
+    _ensure_exam_summaries(school, criteria)
 
     audience = build_audience(school, criteria, body)
     balance = wallet_balance(school)
@@ -607,6 +696,7 @@ def api_sms_send(request, school):
     if not body.strip():
         return _err("Write a message first.")
     criteria = data.get("criteria") or {"type": "ALL"}
+    _ensure_exam_summaries(school, criteria)
     title = str(data.get("title") or "Broadcast").strip()[:150] or "Broadcast"
     category = str(data.get("category") or "GENERAL").upper()
     valid_categories = {c for c, _ in SmsTemplate.CATEGORY_CHOICES}
@@ -882,47 +972,132 @@ def api_sms_template_detail(request, school, template_id):
 @require_http_methods(["GET", "POST"])
 def api_sms_optouts(request, school):
     if request.method == "GET":
-        rows = (
+        q_name = (request.GET.get("q_name") or "").strip().lower()
+        q_phone = "".join(
+            c for c in (request.GET.get("q_phone") or "") if c.isdigit()
+        )
+        try:
+            page = max(1, int(request.GET.get("page") or 1))
+        except (TypeError, ValueError):
+            page = 1
+        try:
+            page_size = min(100, max(1, int(request.GET.get("page_size") or 10)))
+        except (TypeError, ValueError):
+            page_size = 10
+
+        rows = list(
             SmsOptOut.all_objects.filter(
-                Q(school=school) | Q(school__isnull=True)
+                Q(school=school) | Q(school__isnull=True),
+                resubscribed_at__isnull=True,
             ).select_related("parent").order_by("-opted_out_at")[:500]
         )
         phones = [r.phone_number for r in rows]
-        guardian_names = {
-            g.phone: g.name
-            for g in Guardian.all_objects.filter(
-                school=school, phone__in=phones,
-            )
-        }
-        # Which learners belong to each opted-out number (detail column).
+        # Guardian.phone is stored the way the school typed it ("0716089857")
+        # while SmsOptOut always holds E.164 ("+254716089857"), so match on
+        # every shape the number could take and key the lookups by the
+        # normalized form — otherwise no opt-out ever resolves to its family.
+        variants: set = set()
+        for p in phones:
+            variants.add(p)
+            variants.add(p.replace("+", ""))
+            norm = normalize_phone(p)
+            if norm:
+                variants.add(norm)
+                variants.add(norm.replace("+", ""))
+                if norm.startswith("+254") and len(norm) == 13:
+                    variants.add("0" + norm[4:])
+
+        def _key(raw):
+            return normalize_phone(raw) or (raw or "")
+
+        guardian_name: dict = {}
+        for g in Guardian.all_objects.filter(
+            school=school, phone__in=variants,
+        ):
+            guardian_name.setdefault(_key(g.phone), g.name)
+
+        # Which learners belong to each opted-out number: the spec's Name
+        # column carries the learner, while Phone No. stays the parent's
+        # number that actually opted out of the texts.
         children: dict = {}
-        for s in Student.all_objects.filter(
-            school=school, guardian__phone__in=phones,
-        ).order_by("name").values_list("guardian__phone", "name"):
-            children.setdefault(s[0], []).append(s[1])
+        learners: dict = {}
+        for gphone, name, adm, cls, stream in Student.all_objects.filter(
+            school=school, guardian__phone__in=variants,
+        ).order_by("name").values_list(
+            "guardian__phone", "name", "admission_no", "class_name", "stream",
+        ):
+            key = _key(gphone)
+            children.setdefault(key, []).append(name)
+            learners.setdefault(key, {
+                "admission_no": adm,
+                "class_name": cls,
+                "stream": stream,
+            })
+
+        payload = []
+        for r in rows:
+            phone = r.phone_number
+            key = _key(phone)
+            learner = learners.get(key) or {}
+            kids = children.get(key) or []
+            parent_name = guardian_name.get(key, "")
+            # Name = the learner behind the number, else the parent who texted
+            # STOP, else blank (a manually suppressed number with no family)
+            display_name = (kids[0] if kids else "") or parent_name
+            if kids:
+                user_type = "Student"
+            elif parent_name or r.parent_id:
+                user_type = "Parent"
+            else:
+                user_type = "Unknown"
+            payload.append({
+                "id": r.pk,
+                "phone_number": phone,
+                "phone_display": display_phone(phone),
+                "name": display_name,
+                "parent_name": parent_name,
+                "user_type": user_type,
+                "students": kids,
+                # the spec's two-line Details cell: admission no over
+                # "Class Stream" — blank for numbers with no learner on file
+                "admission_no": learner.get("admission_no") or "",
+                "class_stream": " ".join(
+                    p for p in (learner.get("class_name"),
+                                learner.get("stream")) if p
+                ),
+                "reason": r.reason,
+                "reason_label": r.get_reason_display(),
+                "scope": "GLOBAL" if r.school_id is None else "SCHOOL",
+                "opted_out_at": r.opted_out_at.isoformat(),
+                "resubscribed_at": r.resubscribed_at.isoformat()
+                if r.resubscribed_at else None,
+                "is_active": r.is_active,
+            })
+
+        # "Search By User Name" matches the learner, their parent or any
+        # child on the number; "Search By Phone Number" matches E.164 digits.
+        if q_name:
+            payload = [
+                r for r in payload
+                if q_name in (r["name"] or "").lower()
+                or q_name in (r["parent_name"] or "").lower()
+                or any(q_name in s.lower() for s in r["students"])
+            ]
+        if q_phone:
+            payload = [
+                r for r in payload
+                if q_phone in r["phone_number"].replace("+", "")
+            ]
+
+        total = len(payload)
+        pages = max(1, -(-total // page_size))
+        page = min(page, pages)
+        start = (page - 1) * page_size
         return JsonResponse({
-            "rows": [
-                {
-                    "id": r.pk,
-                    "phone_number": r.phone_number,
-                    "phone_display": display_phone(r.phone_number),
-                    "name": guardian_names.get(r.phone_number, ""),
-                    "user_type": (
-                        "Parent" if r.parent_id
-                        or r.phone_number in guardian_names
-                        else "Unknown"
-                    ),
-                    "students": children.get(r.phone_number, []),
-                    "reason": r.reason,
-                    "reason_label": r.get_reason_display(),
-                    "scope": "GLOBAL" if r.school_id is None else "SCHOOL",
-                    "opted_out_at": r.opted_out_at.isoformat(),
-                    "resubscribed_at": r.resubscribed_at.isoformat()
-                    if r.resubscribed_at else None,
-                    "is_active": r.is_active,
-                }
-                for r in rows
-            ],
+            "rows": payload[start:start + page_size],
+            "page": page,
+            "pages": pages,
+            "total": total,
         })
     data = _json_body(request)
     if data is None:
@@ -1054,8 +1229,13 @@ def api_sms_fees(request, school):
 @_sms_api
 @require_GET
 def api_sms_exams(request, school):
+    grade = (request.GET.get("grade") or "").strip()
     return JsonResponse({
-        "rows": _exam_options(school),
+        "rows": _exam_options(school, grade),
+        "grade": grade,
+        # every performance level one exam can award - the Final Step's
+        # "students with the selected grades" block
+        "levels": list(ORDERED_LEVELS),
         "grades": [
             {"name": g.name, "section": g.school_section}
             for g in Grade.all_objects.filter(school=school).order_by("order")
@@ -1064,6 +1244,39 @@ def api_sms_exams(request, school):
             Stream.all_objects.filter(school=school)
             .values_list("name", flat=True).distinct()
         ),
+    })
+
+
+@_sms_api
+@require_GET
+def api_sms_students(request, school):
+    """Learners of one grade — the compose wizard's student multi-select.
+
+    School-scoped and active-only: the picker must never offer a learner who
+    has left, and never another tenant's roster. Capped so a huge grade can't
+    flood the response.
+    """
+    grade = (request.GET.get("grade") or "").strip()
+    if not grade:
+        return _err("Pick a grade first.")
+    learners = Student.all_objects.filter(
+        school=school, is_active=True, class_name=grade,
+    )
+    rows = list(
+        learners.order_by("name").values("id", "name", "admission_no")[:500]
+    )
+    # the streams that actually exist in this grade — the wizard must offer
+    # exactly these, so "Grade 1 → Main" can never show a stray stream
+    streams = sorted(
+        s for s in learners.values_list("stream", flat=True)
+        .distinct() if s
+    )
+    return JsonResponse({
+        "rows": rows,
+        "grade": grade,
+        "streams": streams,
+        "total": len(rows),
+        "truncated": len(rows) == 500,
     })
 
 

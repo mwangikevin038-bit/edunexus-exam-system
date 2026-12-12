@@ -78,13 +78,13 @@
 
     <!-- DESIGN SYSTEM -->
     <link rel="stylesheet" href="{% static 'css/variables.css' %}">
-    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'css/components.css' %}">
     <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'css/animations.css' %}">
     <link rel="stylesheet" href="{% static 'css/broadsheet.css' %}">
     <link rel="stylesheet" href="{% static 'css/premium-sidebar.css' %}">
-    <link rel="stylesheet" href="{% static 'css/sub-nav.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sub-nav.css' %}?v=2">
     <link rel="stylesheet" href="{% static 'css/print-shared.css' %}?v=2" media="print">
 
     {% block extra_head %}{% endblock %}
@@ -112,9 +112,10 @@
                     <i class="ph ph-magnifying-glass"></i>
                 </a>
                 {% endif %}
-                <button class="icon-button" type="button" aria-label="Messages">
+                <a class="icon-button" href="{% url 'communications' %}"
+                    style="text-decoration:none;color:inherit" aria-label="Messages">
                     <i class="ph ph-envelope"></i>
-                </button>
+                </a>
                 <div class="header-user" id="headerUserMenu">
                     <div class="header-user-text">
                         <span class="user-name">{{ request.user.get_full_name|default:request.user.username }}</span>
@@ -171,9 +172,10 @@
                 <i class="ph ph-magnifying-glass"></i>
             </a>
             {% endif %}
-            <button class="mg-icon-btn" type="button" aria-label="Messages">
+            <a class="mg-icon-btn" href="{% url 'communications' %}"
+                aria-label="Messages">
                 <i class="ph ph-envelope"></i>
-            </button>
+            </a>
             <div class="mg-user-menu" id="mgUserMenu">
                 <div class="mg-avatar-btn">{{ request.user.get_full_name|first|default:request.user.username|first|upper }}</div>
                 <div class="mg-dropdown" id="mgDropdown">

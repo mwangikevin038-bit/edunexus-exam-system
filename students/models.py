@@ -2508,6 +2508,11 @@ class SmsTransaction(SchoolScopedModel):
         help_text="Gateway's own id for this payment (e.g. M-Pesa receipt "
                   "SH1234567890) — shown in the ledger's receipt column.",
     )
+    phone_number = models.CharField(
+        max_length=17, blank=True, default="", db_index=True,
+        help_text="M-Pesa number this top-up was paid from — shown in the "
+                  "SMS Purchases table.",
+    )
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="PENDING")
     description = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
@@ -2611,6 +2616,10 @@ class SmsTemplate(SchoolScopedModel):
         ("EVENTS", "Events"),
         ("EMERGENCY", "Emergency"),
         ("GENERAL", "General"),
+        # the compose wizard's Final Step offers exactly these three
+        ("INFORMATION", "Information"),
+        ("MEETING", "Meeting"),
+        ("DISCIPLINE", "Discipline"),
     ]
 
     school = models.ForeignKey(

@@ -173,6 +173,7 @@ urlpatterns = [
     path('api/sms/settings', views.api_sms_settings, name='api_sms_settings'),
     path('api/sms/fees', views.api_sms_fees, name='api_sms_fees'),
     path('api/sms/exams', views.api_sms_exams, name='api_sms_exams'),
+    path('api/sms/students', views.api_sms_students, name='api_sms_students'),
 
     # Anonymous provider webhooks (payment callback / DLR / two-way STOP)
     path('api/webhooks/payments/sms', views.webhook_payment, name='webhook_payment'),

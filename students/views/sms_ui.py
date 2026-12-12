@@ -136,8 +136,19 @@ def communications(request):
         )
     ]
 
+    # The M-Pesa number field defaults to the signed-in user's own line —
+    # a teacher's registered number, otherwise the school's official number —
+    # so nobody retypes it for every purchase. Still editable: the payer may
+    # legitimately use a different number.
+    _profile = getattr(request.user, "teacher_profile", None)
+    user_phone = (
+        (getattr(_profile, "phone_number", "") or "").strip()
+        or (getattr(school, "phone_number", "") or "").strip()
+    )
+
     context = {
         "page_title": "Message",
+        "user_phone": user_phone,
         "wallet": wallet_payload(school),
         "packages": packages,
         "custom_rate": custom_rate,

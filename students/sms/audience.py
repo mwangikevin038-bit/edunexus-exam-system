@@ -195,6 +195,22 @@ def record_opt_out(school, phone, reason="USER_STOP_KEYWORD", parent=None):
 
 # ── builder ───────────────────────────────────────────────────────────────
 
+def _gender_q(gender):
+    """Q for the compose wizard's Optional → Gender filter.
+
+    Gender lives on the learner (``Student.gender``: Male / Female /
+    Not Specified) — ``Guardian`` has no gender column — so this narrows the
+    audience to the parents of boys/girls. Blank means "Optional": no filter.
+    """
+    if not gender:
+        return Q()
+    if gender == "N/A":                       # never captured
+        return Q(gender__isnull=True) | Q(gender="")
+    if gender in ("Male", "Female", "Not Specified"):
+        return Q(gender=gender)
+    return Q()
+
+
 def _match_students(school, criteria):
     """Return (rows, extra) where rows = [(student|None, raw_phone)].
 
@@ -209,7 +225,20 @@ def _match_students(school, criteria):
 
     if kind == "EXAM_RESULTS":
         exam = criteria.get("exam") or {}
-        summaries = list(_exam_summaries(school, exam))
+        summaries = _exam_summaries(school, exam)
+        # the final step's "Specific Stream" / "Specific Student" radios
+        streams = criteria.get("streams") or []
+        if streams:
+            summaries = summaries.filter(student__stream__in=streams)
+        student_ids = criteria.get("student_ids") or []
+        if student_ids:
+            summaries = summaries.filter(student_id__in=student_ids)
+        # "students with the selected grades" - the performance levels the
+        # admin kept ticked (absent learners carry "-" and drop out here)
+        levels = criteria.get("levels")
+        if levels is not None:
+            summaries = summaries.filter(overall_plv__in=levels)
+        summaries = list(summaries.filter(_gender_q((criteria or {}).get("gender"))))
         if "{{subject_scores}}" in (criteria.get("_body") or ""):
             extra["subject_scores"] = _subject_scores_map(school, exam)
         rows = [(s.student, s.student.guardian.phone if s.student_id else "")
@@ -233,7 +262,9 @@ def _match_students(school, criteria):
         }
         return [(None, t.phone_number) for t in teachers], extra
 
-    students = _active_students(school)
+    students = _active_students(school).filter(
+        _gender_q((criteria or {}).get("gender"))
+    )
 
     if kind == "CLASS_STREAM":
         grades = criteria.get("grades") or []

@@ -128,7 +128,8 @@ def _arm_low_balance_alert(wallet):
 # ── money IN (purchases) ──────────────────────────────────────────────────
 
 def create_pending_purchase(school, *, units, amount, currency="KES",
-                            method, initiated_by=None, description=""):
+                            method, initiated_by=None, description="",
+                            phone=""):
     """Create the PENDING ledger row the payment webhook will complete.
 
     ``units``/``amount`` are passed explicitly so both package purchases and
@@ -153,6 +154,7 @@ def create_pending_purchase(school, *, units, amount, currency="KES",
             status="PENDING",
             description=description or f"Top-up — {units} SMS units",
             initiated_by=initiated_by,
+            phone_number=phone or "",
         )
 
 

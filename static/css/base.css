@@ -88,6 +88,26 @@ input, textarea, select {
     background: none;
 }
 
+/* ── Royal-blue field outline ─────────────────────────────────────────────
+   Every text field, select and textarea across the system wears one crisp
+   royal-blue ring — resting and focused — so no box reads softer than the
+   rest. Radio/checkbox controls keep their own styling. */
+:is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="image"]),
+    select,
+    textarea
+) {
+    border-color: #2563eb;
+}
+:is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="image"]),
+    select,
+    textarea
+):focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
 /* ── Table Reset ────────────────────────────────────────────── */
 table {
     border-collapse: collapse;

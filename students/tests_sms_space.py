@@ -4,8 +4,8 @@ SMS & Parent Communications module — contract tests.
 Covers the Zeraki-conformant "Message" hub and the HTTP-free service layer
 behind it (`students/sms`):
 
-  * the 6-tab portal shell (View Inbox / Compose / Track SMS Usage /
-    Buy SMS / Opt Outs / Settings) and the developer announcement Inbox,
+  * the 5-tab portal shell (View Inbox / Compose / Track SMS Usage /
+    Buy SMS / Opt Outs) and the developer announcement Inbox,
     including escaping of hostile notice HTML;
   * the composer's teacher audiences (All / Specific teachers, {{teacher_name}},
     opt-out suppression, inactive + cross-tenant staff excluded);
@@ -40,7 +40,9 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 
 from .models import (
+    ExamSummary,
     Guardian,
+    Mark,
     School,
     SchoolAdmin,
     SmsAnnouncement,
@@ -50,6 +52,7 @@ from .models import (
     SmsTransaction,
     SmsWallet,
     Student,
+    Subject,
     Teacher,
 )
 from .sms.audience import (
@@ -90,7 +93,7 @@ SEEDED_NOTICES = (
     "Scheduled sends and cancellation refunds explained",
 )
 
-TABS = ("inbox", "compose", "usage", "buy", "optouts", "settings")
+TABS = ("inbox", "compose", "usage", "buy", "optouts")
 
 
 def _post_json(client, url, payload=None, **extra):
@@ -205,12 +208,12 @@ class SmsSpaceBase(TestCase):
 class MessagePortalTests(SmsSpaceBase):
     """The hub must present as the Zeraki-style Message portal."""
 
-    def test_header_and_six_tabs_render(self):
+    def test_header_and_sub_tabs_render(self):
         html = self.html()
         # heading is screen-reader only now — the green sub-nav names the page
         self.assertIn('<h1 class="sr-only">Message</h1>', html)
 
-        # The six tabs are the shared green top sub-nav used by every page.
+        # The sub-nav tabs are the shared green top bar used by every page.
         self.assertIn('<nav class="sub-nav-bar dm-subnav">', html)
         self.assertIn('css/sub-nav.css', html)
         labels = (
@@ -219,14 +222,14 @@ class MessagePortalTests(SmsSpaceBase):
             ("usage", "Track SMS Usage"),
             ("buy", "Buy SMS"),
             ("optouts", "Opt Outs"),
-            ("settings", "Settings"),
         )
         links = re.findall(
             r'<a href="([^"]+)" class="sub-nav-link([^"]*)">\s*'
             r'<i class="ph [^"]+"></i>\s*([^<]+)</a>',
             html,
         )
-        self.assertEqual(len(links), 6, [l[0] for l in links])
+        # derived from the labels tuple so removing a tab can't break this
+        self.assertEqual(len(links), len(labels), [l[0] for l in links])
         for (tab, label), (href, cls, text) in zip(labels, links):
             with self.subTest(tab=tab):
                 self.assertIn(f"?tab={tab}", href)
@@ -244,7 +247,7 @@ class MessagePortalTests(SmsSpaceBase):
         self.assertIn('<section class="sms-panel is-active" id="tab-inbox">', html)
         # the JS whitelist that keeps a stray ?tab= from blanking the page
         self.assertIn(
-            "const TABS = ['inbox','compose','usage','buy','optouts','settings'];",
+            "const TABS = ['inbox','compose','usage','buy','optouts'];",
             html,
         )
         self.assertIn("const loaded = {inbox: true};", html)
@@ -348,19 +351,180 @@ class MessagePortalTests(SmsSpaceBase):
         self.assertIn('id="udResendFailed"', html)
         self.assertIn('Remaining SMS Credits', html)
         self.assertIn('View Message', html)
-        # Buy SMS — wallet hero
-        self.assertIn("SMS wallet", html)
-        # Opt Outs — extracted into its own tab, no longer a Settings section
-        self.assertIn('id="optoutList"', html)
-        self.assertIn('id="optoutCount"', html)
-        settings_panel = html[html.index('id="tab-settings"'):]
-        self.assertNotIn('id="optoutList"', settings_panel)
+        # Buy SMS — balance card, STK notice, the Make Payment modal and the
+        # SMS Purchases table (the old green wallet hero is gone)
+        self.assertIn('class="sms-card buy-balance"', html)
+        self.assertIn('id="buyNotice"', html)
+        self.assertIn('id="buyOverlay"', html)
+        self.assertIn("Make Payment", html)
+        self.assertIn('id="buyLedger"', html)
+        self.assertIn('id="txTable"', html)
+        self.assertIn('id="txBack"', html)
+        for th in ("Phone Number", "MPESA Code", "View Receipt"):
+            self.assertIn(th, html)
+        # the purchases grid is scoped to the active panel — an unscoped
+        # #tab-buy{display:grid} out-specifies .sms-panel{display:none} and
+        # leaks this card onto every other tab
+        self.assertIn("#tab-buy.is-active{ display:grid", html)
+        self.assertNotIn("#tab-buy{ display:grid", html)
+        # Opt Outs — its own tab: spec card with the labelled search and the
+        # ruled Name / User Type / Details / Phone No. / Opt Out Date table
+        self.assertIn('id="ooTable"', html)
+        self.assertIn('id="ooBody"', html)
+        self.assertIn('id="ooSearch"', html)
+        self.assertIn('id="ooPager"', html)
+        self.assertIn("Search By User Name", html)
+        self.assertIn("Search By Phone Number", html)
+        for cls, label in (("oo-c-name", "Name"), ("oo-c-type", "User Type"),
+                           ("oo-c-details", "Details"),
+                           ("oo-c-phone", "Phone No."),
+                           ("oo-c-date", "Opt Out Date")):
+            self.assertIn('<th class="%s">%s</th>' % (cls, label), html)
+        # the Settings sub-tab was removed entirely: nav entry, panel and JS
+        self.assertNotIn('id="tab-settings"', html)
+        self.assertNotIn('tab=settings', html)
+        tabs_js = re.search(r"const TABS = \[[^\]]*\]", html).group(0)
+        self.assertNotIn("'settings'", tabs_js)
 
-    def test_composer_offers_teacher_audiences_and_lists_only_own_staff(self):
+    def test_composer_stepper_offers_three_recipients_and_lists_own_staff(self):
         html = self.html()
-        self.assertIn('data-aud="TEACHERS"', html)
-        self.assertIn('data-aud="SPECIFIC_TEACHERS"', html)
+        # the spec card: header + numbered stepper with exactly three options
+        self.assertIn("Complete Message", html)
+        self.assertIn('id="cmRadios"', html)
+        self.assertIn('id="cmNext"', html)
+        self.assertIn('id="cmStep2"', html)
+        radios = re.findall(r'name="cmRecipient" value="([A-Z_]+)"', html)
+        self.assertEqual(radios, ["ALL", "TEACHERS", "CUSTOM"])
+        for label in ("Parents", "Teachers", "Others"):
+            self.assertIn(">%s</span>" % label, html)
+        # the seven-pill audience picker is gone
+        self.assertNotIn('id="audiencePills"', html)
+        self.assertNotIn('data-aud="', html)
+        self.assertNotIn('id="audSPECIFIC_TEACHERS"', html)
+        # the teacher directory still ships for the Teachers recipient
         self.assertIn('id="sms-teachers-data"', html)
+
+        # step 2 opens with four message types — the Zeraki credentials
+        # option from the spec is deliberately excluded
+        for opt in ("All Parents", "Parents of Specific Students",
+                    "Specific Classes", "Exam Results"):
+            self.assertIn(">%s</span>" % opt, html)
+        self.assertNotIn("Zeraki Learning", html)
+        self.assertIn('id="cmStep2Head"', html)
+        self.assertIn('id="cmStep2Body"', html)
+        self.assertIn('id="cmBack"', html)
+
+        # picking a message type appends it to the step label and reveals
+        # the optional Gender form plus the Next control
+        self.assertIn('id="cmOpts"', html)
+        self.assertIn('id="cmMsgType"', html)
+        self.assertIn('id="cmExtra"', html)
+        self.assertIn('id="cmGender"', html)
+        self.assertIn('id="cmNext2"', html)
+        self.assertIn(">Gender</label>", html)
+        self.assertIn(">Optional</div>", html)
+
+        # step 3 — the Final Step — opens from step 2's Next
+        self.assertIn('id="cmStep3Wrap"', html)
+        self.assertIn(">Final Step</div>", html)
+        self.assertIn('id="cTitle"', html)
+        self.assertIn('id="cCategory"', html)
+        self.assertIn('id="cBody"', html)
+        self.assertIn('id="cCopy"', html)
+        self.assertIn('id="cSms"', html)
+        self.assertIn("Message Subject", html)
+        self.assertIn("Message category", html)
+        self.assertIn("Message Count:", html)
+        self.assertIn("Send Text Message", html)
+        self.assertIn("Select recipients", html)
+
+        # the ending: exactly three categories, the staff copy list and
+        # the Back / Send row
+        for cat in ("Information", "Meeting", "Discipline"):
+            self.assertIn(">%s</option>" % cat, html)
+        self.assertNotIn('value="EXAM_RESULTS">Exam Results</option>', html)
+        self.assertIn('optgroup label="Teaching Staff"', html)
+        self.assertIn('id="cSms"', html)
+        self.assertIn('id="cEmail"', html)
+        self.assertIn('id="cmBack3"', html)
+        self.assertIn('id="cmSend"', html)
+
+        # "Parents of Specific Students" swaps the optional Gender block for
+        # the school's grade picker (the spec's "Form" field)
+        self.assertIn('id="cmGradeFld"', html)
+        self.assertIn('id="cGrade"', html)
+        self.assertIn(">Select Grade</option>", html)
+        # the learners of that grade load into a multi-select under the grade
+        self.assertIn('id="cmStudentsFld"', html)
+        self.assertIn('id="cStudents"', html)
+        self.assertIn('id="cStudentsChips"', html)
+        self.assertIn('id="cStudentsList"', html)
+        self.assertIn("Select students", html)
+        # "Specific Classes" swaps in the grade + streams boxes immediately
+        self.assertIn('id="cmClsStreamsFld"', html)
+        self.assertIn('id="cClsStreams"', html)
+        self.assertIn('id="cClsStreamsChips"', html)
+        self.assertIn("Select Streams", html)
+        self.assertIn("(All streams selected by default)", html)
+        self.assertIn("Select stream...", html)
+        # Exam Results: the grade box, the exam box grouped by term + year,
+        # and the target's own Final Step window
+        self.assertIn('id="cmExamFld"', html)
+        self.assertIn('id="cExam"', html)
+        self.assertIn('id="cExamList"', html)
+        self.assertIn("Select exam...", html)
+        self.assertIn('id="cmStep3ExamBody"', html)
+        self.assertIn("Send Results To", html)
+        self.assertIn("All Grade", html)
+        self.assertIn("Specific Stream", html)
+        self.assertIn("Specific Student", html)
+        self.assertIn("Send to students with the selected grades", html)
+        self.assertIn("Optional message to be sent along with the exam results",
+                      html)
+        self.assertIn("Only send the optional message", html)
+        self.assertIn('id="cmSendExam"', html)
+        self.assertIn('id="cmBack3Exam"', html)
+        # Teachers get exactly two message types - never "groups of teachers"
+        self.assertIn('id="cmOptsTeachers"', html)
+        self.assertIn('>All Teachers</span>', html)
+        self.assertIn('>Specific Teachers</span>', html)
+        self.assertIn('id="cmTeachersFld"', html)
+        self.assertIn('id="cTeachers"', html)
+        self.assertIn("Select teachers", html)
+        self.assertNotIn('Groups of', html)
+        # the Teachers Final Step: subject + body + a copy to staff by name,
+        # and never a Category field of its own
+        self.assertIn('id="cmStep3TeacherBody"', html)
+        self.assertIn('id="tTitle"', html)
+        self.assertIn('id="tBody"', html)
+        self.assertIn('id="tCopy"', html)
+        self.assertIn('id="cmSendTeachers"', html)
+        self.assertIn("Subject is required", html)
+        self.assertIn("Message is required", html)
+        self.assertEqual(html.count('id="cCategory"'), 1)   # parents only
+        # both copy selects list the staff directory, nothing else does
+        self.assertEqual(html.count('optgroup label="Teaching Staff"'), 2)
+        # Others: a TWO-step wizard — Recipients jumps straight to the Final
+        # Step (numbered 2); no message-type stage, no send-a-copy, no upload
+        self.assertNotIn('id="cmOptsOthers"', html)
+        self.assertIn('>Key in phone numbers</span>', html)
+        self.assertNotIn('Upload phone', html)
+        self.assertIn('id="cmStep3OthersBody"', html)
+        self.assertIn('id="oPhonesBox"', html)
+        self.assertEqual(html.count('id="cPhones"'), 1)
+        self.assertIn('placeholder="New Phone..."', html)
+        self.assertIn('id="cmSendOthers"', html)
+        self.assertIn('id="cmBack3Others"', html)
+        self.assertIn("Phone numbers are required", html)
+        # copy selects belong to parents + teachers only
+        self.assertEqual(html.count("Send a copy of the message to:"), 2)
+        # Specific Stream asks for a required stream; Specific Student for
+        # learners - both with the target's inline red errors
+        self.assertIn('id="cResStreamSel"', html)
+        self.assertIn(">Select Stream</option>", html)
+        self.assertIn("Select stream is required", html)
+        self.assertIn("Students is required", html)
+        self.assertIn("Select at least one grade", html)
         self.assertIn("Zebulon", html)
         self.assertIn("Quartzine", html)
         # retired staff are never offered as an audience
@@ -534,20 +698,84 @@ class OptOutApiTests(SmsSpaceBase):
         self.assertIn(self.global_stop.phone_number, rows)
 
         parent = rows[self.guardian.phone]
-        self.assertEqual(parent["user_type"], "Parent")
-        self.assertEqual(parent["name"], "Achieng Otieno")
+        # the spec: Name carries the learner behind the number and Phone No.
+        # stays the parent's number that opted out of the texts
+        self.assertEqual(parent["name"], "Brian Otieno")
+        self.assertEqual(parent["user_type"], "Student")
+        self.assertEqual(parent["parent_name"], "Achieng Otieno")
         self.assertEqual(parent["students"], ["Brian Otieno"])
         self.assertEqual(parent["reason"], "USER_STOP_KEYWORD")
         self.assertEqual(parent["reason_label"], "Replied STOP")
         self.assertEqual(parent["scope"], "SCHOOL")
         self.assertTrue(parent["is_active"])
         self.assertIsNone(parent["resubscribed_at"])
+        # the spec's two-line Details cell: admission no over "Class Stream"
+        self.assertEqual(parent["admission_no"], "ADM-001")
+        self.assertEqual(parent["class_stream"], "Grade 7 Yellow")
 
         orphan = rows[self.orphan_stop.phone_number]
         self.assertEqual(orphan["user_type"], "Unknown")
         self.assertEqual(orphan["students"], [])
+        self.assertEqual(orphan["admission_no"], "")
+        self.assertEqual(orphan["class_stream"], "")
 
         self.assertEqual(rows[self.global_stop.phone_number]["scope"], "GLOBAL")
+
+    def test_search_by_user_name_and_by_phone_number(self):
+        resp = self.client.get(OPTOUTS_URL + "?q_name=achieng")
+        data = resp.json()
+        self.assertEqual([r["phone_number"] for r in data["rows"]],
+                         [self.guardian.phone])
+        self.assertEqual(data["total"], 1)
+
+        # a learner's name resolves the number that carries their alerts
+        resp = self.client.get(OPTOUTS_URL + "?q_name=brian")
+        self.assertEqual(resp.json()["total"], 1)
+
+        # "07XXXXXXXX"-style input matches the E.164 row
+        resp = self.client.get(OPTOUTS_URL + "?q_phone=722111222")
+        self.assertEqual(resp.json()["total"], 1)
+
+        resp = self.client.get(OPTOUTS_URL + "?q_name=nobody-here")
+        self.assertEqual(resp.json()["rows"], [])
+        self.assertEqual(resp.json()["total"], 0)
+
+    def test_local_format_guardian_phone_still_resolves_the_family(self):
+        # school spreadsheets hold "0722555444" while a STOP row is always
+        # E.164 — without normalizing both sides the Name cell stays blank
+        guardian = Guardian.all_objects.create(
+            school=self.school, name="Wanjala Guardian",
+            phone="0722555444",
+        )
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-777",
+            name="Wanjala Pupil", class_name="Form 2", stream="Blue",
+            guardian=guardian,
+        )
+        record_opt_out(self.school, "+254722555444")
+
+        resp = self.client.get(OPTOUTS_URL + "?q_name=wanjala")
+        rows = {r["phone_number"]: r for r in resp.json()["rows"]}
+        row = rows.get("+254722555444")
+        self.assertIsNotNone(row, "E.164 opt-out must match the local number")
+        self.assertEqual(row["name"], "Wanjala Pupil")
+        self.assertEqual(row["user_type"], "Student")
+        self.assertEqual(row["parent_name"], "Wanjala Guardian")
+        self.assertEqual(row["admission_no"], "ADM-777")
+        self.assertEqual(row["class_stream"], "Form 2 Blue")
+
+    def test_rows_are_paginated_with_stable_metadata(self):
+        resp = self.client.get(OPTOUTS_URL + "?page_size=1&page=1")
+        data = resp.json()
+        self.assertEqual(len(data["rows"]), 1)
+        self.assertEqual(data["page"], 1)
+        self.assertEqual(data["pages"], data["total"])
+        self.assertGreater(data["total"], 1)
+
+        # an out-of-range page clamps instead of returning an empty table
+        resp = self.client.get(OPTOUTS_URL + "?page_size=1&page=99")
+        self.assertEqual(resp.json()["page"], resp.json()["pages"])
+        self.assertEqual(len(resp.json()["rows"]), 1)
 
     def test_other_tenants_opt_outs_never_leak(self):
         resp = self.client.get(OPTOUTS_URL)
@@ -618,6 +846,278 @@ class OptOutApiTests(SmsSpaceBase):
 # ════════════════════════════════════════════════════════════════════════
 
 
+class StudentPickerApiTests(SmsSpaceBase):
+    """GET /api/sms/students feeds the wizard's student multi-select.
+
+    School-scoped, active-only, grade-specific: the picker must never offer
+    a learner who has left, nor another tenant's roster.
+    """
+
+    URL = "/api/sms/students"
+
+    def test_a_grade_is_required(self):
+        resp = self.client.get(self.URL)
+        self.assertEqual(resp.status_code, 400)
+
+    def test_returns_only_that_grades_active_learners(self):
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-002",
+            name="Cherono Kimaiyo", class_name="Grade 8",
+            guardian=self.guardian,
+        )
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-003",
+            name="Withdrawn Pupil", class_name="Grade 7", is_active=False,
+            guardian=self.guardian,
+        )
+        foreign_guardian = Guardian.all_objects.create(
+            school=self.other, name="Foreign Parent", phone="+254733444555",
+        )
+        Student.all_objects.create(
+            school=self.other, admission_no="ADM-004",
+            name="Foreign Learner", class_name="Grade 7",
+            guardian=foreign_guardian,
+        )
+
+        resp = self.client.get(self.URL, {"grade": "Grade 7"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["grade"], "Grade 7")
+        self.assertEqual(data["total"], 1)
+        row = data["rows"][0]
+        self.assertEqual(row["name"], "Brian Otieno")
+        self.assertEqual(row["admission_no"], "ADM-001")
+        self.assertIn("id", row)
+
+    def test_another_grade_and_an_unknown_grade_are_distinct(self):
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-005",
+            name="Cherono Kimaiyo", class_name="Grade 8",
+            guardian=self.guardian,
+        )
+        grade8 = self.client.get(self.URL, {"grade": "Grade 8"}).json()
+        self.assertEqual([r["name"] for r in grade8["rows"]],
+                         ["Cherono Kimaiyo"])
+        unknown = self.client.get(self.URL, {"grade": "Grade 99"}).json()
+        self.assertEqual(unknown["rows"], [])
+
+    def test_streams_are_derived_from_that_grade(self):
+        # the fixture learner of Grade 7 sits in stream "Yellow" only
+        grade7 = self.client.get(self.URL, {"grade": "Grade 7"}).json()
+        self.assertEqual(grade7["streams"], ["Yellow"])
+
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-006",
+            name="Blue Stream Pupil", class_name="Grade 7", stream="Blue",
+            guardian=self.guardian,
+        )
+        grade7 = self.client.get(self.URL, {"grade": "Grade 7"}).json()
+        self.assertEqual(grade7["streams"], ["Blue", "Yellow"])
+
+        # an empty grade offers no stray streams either
+        empty = self.client.get(self.URL, {"grade": "Grade 99"}).json()
+        self.assertEqual(empty["streams"], [])
+
+    def test_other_tenants_cannot_read_the_roster(self):
+        # a valid admin of another tenant is scoped to their own school:
+        # Grade 7 exists there only as an empty roster, never Lungalunga's
+        self.client.force_login(self.other_admin)
+        resp = self.client.get(self.URL, {"grade": "Grade 7"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["rows"], [])
+
+    def test_non_admins_are_refused(self):
+        self.client.force_login(self.admin_user)
+        self.client.logout()
+        resp = self.client.get(self.URL, {"grade": "Grade 7"})
+        self.assertEqual(resp.status_code, 401)
+
+
+class ExamResultsTests(SmsSpaceBase):
+    """Exam Results: the grade-scoped exam list and the results audience."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.blue_guardian = Guardian.all_objects.create(
+            school=cls.school, name="Blue Parent", phone="+254722333444",
+        )
+        cls.blue = Student.all_objects.create(
+            school=cls.school, admission_no="ADM-010", name="Blue Pupil",
+            class_name="Grade 7", stream="Blue", guardian=cls.blue_guardian,
+        )
+        cls.g8_guardian = Guardian.all_objects.create(
+            school=cls.school, name="Eight Parent", phone="+254722555666",
+        )
+        cls.g8 = Student.all_objects.create(
+            school=cls.school, admission_no="ADM-011", name="Grade Eight Pupil",
+            class_name="Grade 8", stream="Main", guardian=cls.g8_guardian,
+        )
+
+        # Grade 7 sat END TERM 3 (both learners) and OPENER; Grade 8 sat
+        # MID TERM only - the picker must never cross the two.
+        cls.s7_end = ExamSummary.all_objects.create(
+            school=cls.school, student=cls.student, exam_name="END TERM 3",
+            term="Term 3", year=2026, class_name="Grade 7", stream="Yellow",
+        )
+        ExamSummary.all_objects.create(
+            school=cls.school, student=cls.blue, exam_name="END TERM 3",
+            term="Term 3", year=2026, class_name="Grade 7", stream="Blue",
+        )
+        ExamSummary.all_objects.create(
+            school=cls.school, student=cls.blue, exam_name="OPENER",
+            term="Term 1", year=2026, class_name="Grade 7", stream="Blue",
+        )
+        ExamSummary.all_objects.create(
+            school=cls.school, student=cls.g8, exam_name="MID TERM",
+            term="Term 1", year=2026, class_name="Grade 8", stream="Main",
+        )
+
+    def test_exam_list_is_scoped_to_the_grade(self):
+        grade7 = self.client.get(
+            "/api/sms/exams", {"grade": "Grade 7"}).json()
+        rows = grade7["rows"]
+        self.assertEqual([r["exam_name"] for r in rows],
+                         ["END TERM 3", "OPENER"])       # newest term first
+        self.assertNotIn("MID TERM", [r["exam_name"] for r in rows])
+        # both Grade 7 learners sat it - the count is grade-scoped too
+        self.assertEqual(rows[0]["students"], 2)
+        # every performance level one exam can award rides along
+        self.assertEqual(grade7["levels"],
+                         ['EE1', 'EE2', 'ME1', 'ME2',
+                          'AE1', 'AE2', 'BE1', 'BE2'])
+
+        everything = self.client.get("/api/sms/exams").json()["rows"]
+        self.assertIn("MID TERM", [r["exam_name"] for r in everything])
+
+    def test_exam_list_includes_every_exam_the_grade_has_marks_for(self):
+        """A stale snapshot must never hide exams the grade actually sat."""
+        subject = Subject.objects.create(
+            school=self.school, name="Mathematics", code="121")
+        # marks for a Term 2 exam whose ExamSummary was never built
+        Mark.objects.create(
+            school=self.school, student=self.student, subject=subject,
+            score=44, raw_score=44, maximum_marks=100,
+            term="Term 2", year=2026, exam_type="Mid Term Assessment",
+            school_section="JSS", sub_section=None,
+        )
+
+        rows = self.client.get(
+            "/api/sms/exams", {"grade": "Grade 7"}).json()["rows"]
+        names = [r["exam_name"] for r in rows]
+        # marks-based history AND the published snapshots, newest term first
+        self.assertIn("Mid Term Assessment", names)
+        self.assertIn("END TERM 3", names)
+        self.assertIn("OPENER", names)
+        self.assertEqual(rows[0]["term"], "Term 3")   # 2026 Term 3 leads
+
+    def test_preview_rebuilds_a_missing_snapshot(self):
+        """Marks with no ExamSummary -> the preview builds it, then finds the
+        learner (otherwise the blast would silently resolve to nobody)."""
+        subject = Subject.objects.create(
+            school=self.school, name="English", code="101")
+        Mark.objects.create(
+            school=self.school, student=self.student, subject=subject,
+            score=51, raw_score=51, maximum_marks=100,
+            term="Term 1", year=2025, exam_type="Opener Assessment",
+            school_section="JSS", sub_section=None,
+        )
+        exam = {"exam_name": "Opener Assessment", "term": "Term 1",
+                "year": 2025, "school_section": "JSS",
+                "class_name": "Grade 7"}
+        self.assertFalse(ExamSummary.all_objects.filter(
+            school=self.school, class_name="Grade 7",
+            exam_name="Opener Assessment", term="Term 1", year=2025,
+        ).exists())
+
+        resp = self.client.post("/api/sms/preview", json.dumps(
+            {"body": "Results for {{student_name}}",
+             "criteria": {"type": "EXAM_RESULTS", "exam": exam}},
+        ), content_type="application/json")
+        self.assertEqual(resp.status_code, 200)
+        self.assertGreaterEqual(resp.json()["breakdown"]["total_selected"], 1)
+        # the snapshot now exists - next preview will take the fast path
+        self.assertTrue(ExamSummary.all_objects.filter(
+            school=self.school, class_name="Grade 7",
+            exam_name="Opener Assessment", term="Term 1", year=2025,
+        ).exists())
+
+    def test_results_audience_honours_streams(self):
+        exam = {"exam_name": "END TERM 3", "term": "Term 3",
+                "year": 2026, "class_name": "Grade 7"}
+        everyone = build_audience(
+            self.school, {"type": "EXAM_RESULTS", "exam": exam},
+            "Results for {{student_name}}",
+        )
+        self.assertEqual(everyone.breakdown["total_selected"], 2)
+
+        yellow = build_audience(
+            self.school,
+            {"type": "EXAM_RESULTS", "exam": exam, "streams": ["Yellow"]},
+            "Results",
+        )
+        self.assertEqual(yellow.breakdown["total_selected"], 1)
+        self.assertEqual({r.student_name for r in yellow.billable},
+                         {"Brian Otieno"})
+
+    def test_results_audience_honours_specific_students(self):
+        exam = {"exam_name": "END TERM 3", "term": "Term 3",
+                "year": 2026, "class_name": "Grade 7"}
+        one = build_audience(
+            self.school,
+            {"type": "EXAM_RESULTS", "exam": exam,
+             "student_ids": [self.blue.pk]},
+            "Results",
+        )
+        self.assertEqual(one.breakdown["total_selected"], 1)
+        self.assertEqual({r.student_name for r in one.billable},
+                         {"Blue Pupil"})
+
+    def test_results_audience_honours_performance_levels(self):
+        exam = {"exam_name": "END TERM 3", "term": "Term 3",
+                "year": 2026, "class_name": "Grade 7"}
+        # Brian reached EE1, the Blue learner only BE2
+        ExamSummary.all_objects.filter(
+            school=self.school, exam_name="END TERM 3",
+            class_name="Grade 7", stream="Yellow",
+        ).update(overall_plv="EE1")
+        ExamSummary.all_objects.filter(
+            school=self.school, exam_name="END TERM 3",
+            class_name="Grade 7", stream="Blue",
+        ).update(overall_plv="BE2")
+
+        # all eight levels ticked = the key stays off: everyone who sat it
+        everyone = build_audience(
+            self.school, {"type": "EXAM_RESULTS", "exam": exam},
+            "Results")
+        self.assertEqual(everyone.breakdown["total_selected"], 2)
+
+        # narrowed to EE1 alone
+        one = build_audience(
+            self.school,
+            {"type": "EXAM_RESULTS", "exam": exam, "levels": ["EE1"]},
+            "Results")
+        self.assertEqual(one.breakdown["total_selected"], 1)
+        self.assertEqual({r.student_name for r in one.billable},
+                         {"Brian Otieno"})
+
+        # nothing ticked reaches nobody (never everyone)
+        none = build_audience(
+            self.school,
+            {"type": "EXAM_RESULTS", "exam": exam, "levels": []},
+            "Results")
+        self.assertEqual(none.breakdown["total_selected"], 0)
+
+    def test_results_audience_never_crosses_grades(self):
+        exam8 = {"exam_name": "MID TERM", "term": "Term 1",
+                 "year": 2026, "class_name": "Grade 8"}
+        aud = build_audience(
+            self.school, {"type": "EXAM_RESULTS", "exam": exam8}, "Results")
+        self.assertEqual(aud.breakdown["total_selected"], 1)
+        self.assertEqual({r.student_name for r in aud.billable},
+                         {"Grade Eight Pupil"})
+
+
 class PreviewApiTests(SmsSpaceBase):
     """The preview must show exactly what a send would cost and to whom."""
 
@@ -668,6 +1168,48 @@ class PreviewApiTests(SmsSpaceBase):
         resp = _post_json(self.client, PREVIEW_URL, {"body": "Hi"})
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.json()["login_url"], "/login/")
+
+    def test_gender_filter_narrows_the_recipients(self):
+        """The compose wizard's Optional → Gender select drives the engine.
+
+        Gender is stored on the learner, so the filter selects the parents of
+        boys / girls; "Optional" leaves the audience untouched.
+        """
+        boy_parent = Guardian.all_objects.create(
+            school=self.school, name="Boy Parent", phone="+254711000011")
+        girl_parent = Guardian.all_objects.create(
+            school=self.school, name="Girl Parent", phone="+254711000022")
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-BOY", name="Boy Learner",
+            class_name="Grade 7", stream="Blue", gender="Male",
+            guardian=boy_parent)
+        Student.all_objects.create(
+            school=self.school, admission_no="ADM-GIRL", name="Girl Learner",
+            class_name="Grade 7", stream="Blue", gender="Female",
+            guardian=girl_parent)
+
+        body = "Hello {{student_name}}"
+        boys = build_audience(
+            self.school, {"type": "ALL", "gender": "Male"}, body)
+        girls = build_audience(
+            self.school, {"type": "ALL", "gender": "Female"}, body)
+        unset = build_audience(
+            self.school, {"type": "ALL", "gender": "N/A"}, body)
+        everyone = build_audience(self.school, {"type": "ALL"}, body)
+
+        self.assertEqual(boys.breakdown["total_selected"], 1)
+        self.assertEqual(girls.breakdown["total_selected"], 1)
+        # the fixture learner's gender was never captured
+        self.assertEqual(unset.breakdown["total_selected"], 0)
+        # Optional = no filter: all three learners are matched
+        self.assertEqual(everyone.breakdown["total_selected"], 3)
+
+        # …and the preview endpoint forwards the criteria unchanged
+        resp = _post_json(self.client, PREVIEW_URL, {
+            "body": body, "criteria": {"type": "ALL", "gender": "Male"},
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["breakdown"]["total_selected"], 1)
 
 
 # ════════════════════════════════════════════════════════════════════════

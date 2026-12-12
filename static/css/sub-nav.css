@@ -58,6 +58,30 @@
     font-weight: 700;
 }
 
+/* phones: the bar becomes a smooth horizontal scroller so every tab stays
+   reachable — the list keeps its natural width and glides under the thumb */
+@media (max-width: 767px) {
+    .sub-nav-bar {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .sub-nav-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .sub-nav-list {
+        min-width: max-content;
+    }
+
+    .sub-nav-link {
+        padding: 0 16px;
+        font-size: 13.5px;
+    }
+}
+
 .sub-nav-link svg {
     width: 16px;
     height: 16px;
