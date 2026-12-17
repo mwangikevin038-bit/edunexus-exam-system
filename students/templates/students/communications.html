@@ -178,6 +178,22 @@
 
 /* ?? spec card: numbered stepper, sized to match the other cards ???????? */
 .cm-steps{ margin-top:16px; padding-left:16px }
+
+/* ── Send Results (Manage Exams deep link): the target's flat face —
+   page heading, then straight to the Exam Results window. The stepper
+   chrome is hidden until the admin presses Back, which restores it. ── */
+.sr-head{ font-size:20px; font-weight:800; color:#1e3a8a;
+  margin:4px 0 14px; letter-spacing:-.2px }
+.sms-panel.is-send-results .sms-card-t{ display:none }
+.sms-panel.is-send-results.sr-flat .cm-steps{ margin-top:0 }
+.sms-panel.is-send-results.sr-flat #cmStep1,
+.sms-panel.is-send-results.sr-flat #cmStep2Head,
+.sms-panel.is-send-results.sr-flat #cmStep2Body,
+.sms-panel.is-send-results.sr-flat #cmStep3Head,
+.sms-panel.is-send-results.sr-flat .cm-rail,
+.sms-panel.is-send-results.sr-flat #cmStep3Body,
+.sms-panel.is-send-results.sr-flat #cmStep3TeacherBody,
+.sms-panel.is-send-results.sr-flat #cmStep3OthersBody{ display:none }
 /* the step column is indented; the active step's band bleeds back out to
    the card's content edge, exactly like the spec */
 .cm-step-head{ margin-left:-16px; padding-left:16px }
@@ -1222,7 +1238,18 @@ textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
   </script>
 
   <!-- ═══════════ COMPOSE ═══════════ -->
-  <section class="sms-panel" id="tab-compose">
+  <section class="sms-panel{% if send_results %} is-send-results sr-flat{% endif %}" id="tab-compose"
+    {% if send_results %}
+    data-sr-grade="{{ send_results.class_name }}"
+    data-sr-exam="{{ send_results.exam_name }}"
+    data-sr-term="{{ send_results.term }}"
+    data-sr-year="{{ send_results.year }}"
+    {% endif %}>
+
+    {% if send_results %}
+    <!-- the target's page heading for the Manage Exams → Send Results link -->
+    <h2 class="sr-head">{{ send_results.heading }}</h2>
+    {% endif %}
 
     <!-- ── spec card: title bar + numbered stepper ─────────────────────── -->
     <div class="sms-card sms-mt0">
@@ -1925,7 +1952,7 @@ textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
       <div class="buy-modal-b">
         <div class="buy-pay-badge">
           <span class="buy-pay-badge-halo">
-            <img src="{% static 'images/mainametrics_logo_192.png' %}" alt="">
+            <img src="{% static 'images/mainametrics_icon.svg' %}" alt="">
           </span>
           <span class="buy-pay-badge-t">Mainametrics <b>Pay</b></span>
         </div>
@@ -2468,6 +2495,7 @@ textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
 
   // the pencil on step 1, or step 2's Back, returns to editing recipients
   function reopenStep1() {
+    $('#tab-compose').classList.remove('sr-flat');
     $('#cmStep1').classList.add('is-on');
     $('#cmStep1').classList.remove('is-done');
     $('#cmRadios').hidden = false;
@@ -2937,11 +2965,17 @@ textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
     $('#cmStep3OthersBody').hidden = !(others && !exam);
     if (exam) initExamFinal();
     $('#cmStep3Wrap').hidden = false;
+    // returning to the Send Results window from the restored stepper
+    if ($('#tab-compose').classList.contains('is-send-results')) {
+      $('#tab-compose').classList.add('sr-flat');
+    }
   }
 
   // the pencil on step 2 returns to the message-type choices
   function reopenStep2() {
     if ($('#cmStep3Wrap').hidden) return;
+    // leaving the Send Results window brings the stepper back
+    $('#tab-compose').classList.remove('sr-flat');
     $('#cmStep3Wrap').hidden = true;
     homeStudentsFld();
     $('#cmStudentsFld').hidden =
@@ -4013,10 +4047,78 @@ textarea.cm-input{ min-height:100px; resize:vertical; line-height:1.6 }
     if (ooPage < ooPages) { ooPage++; loadOptouts(); }
   });
 
+  /* ── Send Results (Manage Exams deep link) ────────────────────
+     The button on Manage Exams lands here with the exam + class on the
+     query string. The wizard is driven straight to the Exam Results
+     window the target shows: Parents → Exam Results → this grade →
+     this exam → the final step, all pre-selected. */
+  function bootSendResults() {
+    const sec = $('#tab-compose');
+    if (!sec || !sec.dataset.srGrade) return;
+    const grade = sec.dataset.srGrade;
+    const want = {
+      name: (sec.dataset.srExam || '').trim(),
+      term: (sec.dataset.srTerm || '').trim(),
+      year: Number(sec.dataset.srYear || 0),
+    };
+    // Manage Exams labels rows with the canonical exam name while the exam
+    // API returns whatever the marks ledger stored — match on either.
+    const canon = s => {
+      const v = String(s || '').trim().toLowerCase();
+      if (v.includes('opener') || v.includes('opening')) return 'opener assessment';
+      if (v.includes('mid')) return 'mid term assessment';
+      if (v.includes('end') || v.includes('final')) return 'end term assessment';
+      return v;
+    };
+    const sameExam = r =>
+      (r.exam_name === want.name || canon(r.exam_name) === canon(want.name)) &&
+      String(r.term) === want.term &&
+      Number(r.year) === want.year;
+
+    showTab('compose', false);
+
+    // step 1: Parents is the audience that carries Exam Results
+    const parents = $('#cmRadios input[value="ALL"]');
+    if (parents && !parents.checked) { parents.checked = true; showAudience('ALL'); }
+
+    // step 2: open it and tick Exam Results
+    openStep2();
+    const examOpt = msgOptions().find(o => o.value === 'EXAM_RESULTS');
+    if (examOpt && !examOpt.checked) {
+      examOpt.checked = true;
+      examOpt.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    // pick the grade — its change handler loads this grade's exams
+    const gradeSel = $('#cGrade');
+    if (gradeSel && gradeSel.value !== grade) {
+      gradeSel.value = grade;
+      gradeSel.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    // wait for the exam list, then select the exact exam that was clicked
+    let tries = 0;
+    (function waitForExam() {
+      const hit = examState.rows.find(sameExam);
+      if (hit) {
+        examState.row = hit;
+        renderExamChips();
+        syncStep2Next();
+        openStep3();          // → initExamFinal() fills the target's window
+        return;
+      }
+      // nothing matched (or the exam list is still in flight) — keep waiting
+      // for a moment, then open anyway so the admin is never stuck here
+      if (++tries < 60) return setTimeout(waitForExam, 100);
+      openStep3();
+    })();
+  }
+
   /* ── boot ────────────────────────────────────────────────── */
   renderWallet();
   const initialTab = (new URLSearchParams(location.search).get('tab')) || 'inbox';
   showTab(initialTab, false);
+  bootSendResults();
 
   // switching away cancels the campaign poll — a sub-nav click reloads the
   // page anyway, so only the in-page header/hero shortcuts need this

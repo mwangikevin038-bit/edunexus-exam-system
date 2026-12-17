@@ -854,7 +854,11 @@
 
     @media (max-width: 1023px) {
         body {
-            background: linear-gradient(180deg, #C8E6C9 0%, #E8F5E9 40%, #f5f5f5 100%) !important;
+            /* One premium grey behind the white cards — same as the
+               other Exams pages on desktop. (--page-bg is not defined
+               on this template, so the literal keeps it from falling
+               back to transparent.) */
+            background: #e2e8f0 !important;
             min-height: 100dvh;
         }
         .main-content { padding: 0 !important; max-width: 100% !important; margin-left: 0 !important; background: transparent !important; }
@@ -865,6 +869,28 @@
             padding-top: 12px !important;
             background: transparent !important;
             min-height: 100dvh;
+        }
+        /* Comparison pills: content-sized (max-content) tracks can't
+           shrink, which pushed the whole page 76px wide on phones and
+           cut the charts/content mid-way. Equal shrinkable tracks keep
+           both pills side by side at any width. */
+        /* Target-style: the comparison pills stack full-width, one per
+           row (as in the reference), instead of sitting side by side. */
+        .sr-radios {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 10px !important;
+        }
+        .sr-radio { padding: 10px 12px !important; font-size: 13px !important; }
+        /* Chart boxes at the target's proportions: nearly full-width
+           (the shell padding cut below gives the plot the room the
+           target has) and the target's compact heights. */
+        .sr-chart { height: 280px !important; padding: 4px !important; }
+        .sr-chart-tall { height: 300px !important; }
+        /* The desktop 26px gutters ate the chart's width on phones —
+           the target runs the content nearly full-bleed. */
+        .analysis-shell {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
         }
         .analysis-shell { max-width: 100% !important; }
 
@@ -953,345 +979,675 @@
     }
 </style>
 
+<style>
+    /* ══════════════════════════════════════════════════════════════
+       TARGET REBUILD — header · students strip · tab · two-column
+       grid · amber banner · radios · stat cards · section tables
+       ══════════════════════════════════════════════════════════════ */
+    .analysis-page {
+        min-height: 100vh;
+        background: var(--ana-bg);
+        padding: 22px 26px 56px;
+        font-family: inherit;
+    }
+    .analysis-shell {
+        max-width: 1440px;
+        margin: 0 auto;
+        background: #ffffff;
+        border: 1px solid #dbe1e9;
+        border-radius: 0;
+        padding: 22px 26px 28px;
+        box-shadow: var(--ana-shadow);
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .sr-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 16px;
+    }
+    .sr-top-left h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ana-ink);
+        line-height: 1.1;
+    }
+    .sr-top-left p {
+        margin: 8px 0 0;
+        font-size: 14px;
+        color: var(--ana-slate);
+    }
+    .sr-top-selects {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding-top: 6px;
+    }
+
+    /* ── Selects (mint, like the target) ────────────────────────── */
+    .sr-sel { position: relative; display: inline-flex; }
+    .sr-sel-input {
+        appearance: none;
+        -webkit-appearance: none;
+        height: 38px;
+        min-width: 220px;
+        padding: 0 40px 0 14px;
+        border: 1px solid #c8dcc8;
+        border-radius: 8px;
+        background: #f2f8f2;
+        color: #1f2937;
+        font-size: 14px;
+        font-weight: 500;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .sr-sel-input:hover { border-color: #bcd6bc; }
+    .sr-sel-input:focus {
+        outline: none;
+        border-color: var(--ana-green);
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+    }
+    .sr-sel-caret {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 13px;
+        color: #64748b;
+        pointer-events: none;
+    }
+    .sr-sel-clear {
+        position: absolute;
+        right: 32px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 22px;
+        height: 22px;
+        display: grid;
+        place-items: center;
+        border: none;
+        border-radius: 50%;
+        background: #cfd8cf;
+        color: #475569;
+        font-size: 11px;
+        cursor: pointer;
+        padding: 0;
+    }
+    .sr-sel-clear:hover { background: #b9c6b9; color: #1f2937; }
+    .sr-sel-block { display: flex; width: 100%; }
+    .sr-sel-block .sr-sel-input { width: 100%; min-width: 0; }
+    .sr-sel-narrow .sr-sel-input { min-width: 300px; }
+
+    /* ── Students-who-sat strip + Downloads ─────────────────────── */
+    .sr-sat {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border: 1px solid #b6c1d0;
+        border-radius: 8px;
+        padding: 14px 18px;
+        margin-bottom: 20px;
+    }
+    .sr-sat-title { font-size: 14px; color: #334155; }
+    .sr-sat-num {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        margin-top: 2px;
+        line-height: 1.2;
+    }
+    .sr-sat-sub { font-size: 14px; color: var(--ana-slate); margin-top: 1px; }
+    .sr-dl { position: relative; }
+    .sr-dl-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 18px;
+        border: none;
+        border-radius: 6px;
+        background: var(--ana-green);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: background .15s ease;
+    }
+    .sr-dl-btn:hover { background: var(--ana-green-dark); }
+    .sr-dl-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        min-width: 220px;
+        background: #fff;
+        border: 1px solid var(--ana-line);
+        border-radius: 10px;
+        box-shadow: var(--ana-shadow-lg);
+        padding: 6px;
+        z-index: 30;
+    }
+
+    /* ── Section tab ────────────────────────────────────────────── */
+    .sr-tabs {
+        display: flex;
+        gap: 34px;
+        /* No rule across the card — the target shows only the green
+           indicator under the active label. */
+        border-bottom: none;
+        margin-bottom: 18px;
+    }
+    .sr-tab {
+        position: relative;
+        padding: 0 0 12px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #64748b;
+        cursor: default;
+    }
+    .sr-tab.is-active { color: #334155; }
+    .sr-tab.is-active::after {
+        content: "";
+        position: absolute;
+        /* wider than the label on both sides, as in the target, while the
+           text itself stays flush with the rest of the page content */
+        left: -14px;
+        right: -14px;
+        bottom: 0;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--ana-green);
+    }
+
+    /* ── Two-column grid ────────────────────────────────────────── */
+    .sr-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 24px;
+        align-items: start;
+        margin-bottom: 26px;
+    }
+    .sr-side { min-width: 0; }
+
+    /* ── Amber mean-grade banner ────────────────────────────────── */
+    .sr-banner {
+        display: flex;
+        /* Never wrap: the exam line must stay on the right of the same
+           row as the value. flex-wrap:wrap let it drop onto its own line
+           whenever the window narrowed. */
+        flex-wrap: nowrap;
+        /* Baseline-aligned: the exam line and the "Mean Grade" label share
+           one baseline so they read as a single top row, with empty space
+           beneath the exam line — exactly how the target lays the box out.
+           flex-start would align box tops instead, leaving the two lines
+           a couple of pixels out of step (15px vs 13px type). */
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        background: #fcd53f;
+        border-radius: 12px;
+        /* Tightened from 22px: the value and exam line both wrap on
+           narrower windows, so the padding was stacking on top of an
+           already tall box. 14px keeps it neat without looking cramped. */
+        padding: 14px 26px;
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    /* Left block takes the spare width so the exam line is pushed hard
+       right; min-width:0 lets it yield rather than force a wrap. */
+    .sr-banner-left {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .sr-banner-lbl { font-size: 13px; color: #3f3f1a; }
+    .sr-banner-val {
+        font-size: 24px;
+        font-weight: 800;
+        color: #171717;
+        margin-top: 2px;
+        line-height: 1.15;
+    }
+    .sr-banner-exam {
+        /* Stays in the right-hand column (the banner is nowrap, so it can
+           never drop below the value) but is allowed to shrink and wrap
+           internally. flex:0 0 auto made it refuse to move, which let the
+           left block collapse to zero and the two overlap. */
+        flex: 0 1 auto;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 500;
+        color: #171717;
+        text-align: right;
+    }
+
+    /* ── Sub-headings + radios ──────────────────────────────────── */
+    .sr-sub {
+        font-size: 18px;
+        font-weight: 800;
+        color: #1e3a5f;
+        margin-bottom: 12px;
+    }
+    .sr-radios {
+        display: grid;
+        /* Content-sized columns packed to the left, exactly as the target:
+           the pills sit side by side on one row with clear space to their
+           right instead of stretching across the panel. max-content keeps
+           them on a single row; the tracks still shrink (to min-content)
+           rather than overflow on a narrow window. */
+        grid-template-columns: repeat(2, max-content);
+        justify-content: start;
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+    .sr-radio {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 9px;
+        min-width: 0;
+        min-height: 42px;
+        padding: 10px 18px;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 999px;
+        background: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #1f2937;
+        font-family: inherit;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    .sr-radio:hover { border-color: #b9c0c8; }
+    .sr-radio.is-on { border-color: var(--ana-green); }
+    .sr-radio-dot {
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        border: 2px solid #9aa3ad;
+        display: inline-block;
+        position: relative;
+        flex-shrink: 0;
+    }
+    .sr-radio.is-on .sr-radio-dot { border-color: var(--ana-green); }
+    .sr-radio.is-on .sr-radio-dot::after {
+        content: "";
+        position: absolute;
+        inset: 3px;
+        border-radius: 50%;
+        background: var(--ana-green);
+    }
+    .sr-pending {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #92400e;
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 10px;
+        padding: 9px 12px;
+        margin: -4px 0 16px;
+    }
+    .sr-pending i { font-size: 16px; flex-shrink: 0; }
+
+    /* ── Stat cards ─────────────────────────────────────────────── */
+    .sr-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 26px;
+    }
+    .sr-stat {
+        border: 1px solid #b6c1d0;
+        border-radius: 12px;
+        padding: 10px 14px 12px;
+        background: #fff;
+    }
+    .sr-stat-lbl { font-size: 13px; color: #475569; margin-bottom: 6px; }
+    .sr-stat-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sr-stat-val {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        letter-spacing: -0.01em;
+    }
+    .sr-trend {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .sr-trend svg { width: 24px; height: 24px; }
+    .sr-trend.up { color: #16a34a; }
+    .sr-trend.down { color: var(--ana-red); }
+    .sr-trend.flat { color: #94a3b8; }
+
+    /* ── Charts ─────────────────────────────────────────────────── */
+    .sr-chart {
+        position: relative;
+        height: 460px;
+        /* No border — the chart sits flush on the page surface. */
+        border: none;
+        border-radius: 12px;
+        padding: 8px;
+        background: #fff;
+    }
+    .sr-chart-tall { height: 470px; }
+    .sr-chart-empty {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px;
+        color: var(--ana-muted);
+        font-size: 13px;
+    }
+
+    /* ── Sections + tables ──────────────────────────────────────── */
+    .sr-sec { margin-bottom: 24px; }
+    .sr-h2 {
+        margin: 0 0 18px;
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--ana-ink);
+        letter-spacing: -0.01em;
+        margin-bottom: 14px;
+    }
+    .sr-sec .sr-sel-narrow { margin-bottom: 14px; }
+
+    .sr-table-wrap {
+        width: 100%;
+        /* Framed like the target, but with SQUARE corners and a scrolling
+           body: overflow-x:auto lets every column/detail be reached
+           instead of being clipped away (overflow:hidden was there to
+           round the header tint, which the target does not do). */
+        border: 1px solid #cbd5e1;
+        border-radius: 0;
+        overflow-x: auto;
+    }
+    .sr-scroll-x { overflow-x: auto; }
+    .sr-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        color: #1f2937;
+    }
+    .sr-table thead th {
+        background: #f6f7f9;
+        color: #6b7280;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+        padding: 8px 12px;
+        border-bottom: 1.5px solid #94a3b8;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+    .sr-table tbody td {
+        /* Tightened from 9px — the rows were reading loose next to the
+           24px arrow, so the vertical padding comes down to compact them. */
+        padding: 6px 12px;
+        border-bottom: 1px solid #b6c1d0;
+        vertical-align: middle;
+    }
+    .sr-table tbody tr:last-child td { border-bottom: none; }
+    .sr-table tbody tr { transition: background .12s ease; }
+    /* The target tints a hovered subject row pale blue — tint only, the
+       text keeps its weight (unlike the breakdown rows below). */
+    .sr-table tbody tr:hover td { background: #eaf3fb; }
+    /* target: hovering a breakdown row tints it blue + bolds the text */
+    .sr-bd tbody tr:hover td { background: #eaf3fb; }
+    .sr-bd tbody tr:hover td { font-weight: 700; }
+
+    .sr-table .c-name { width: 34%; }
+    .sr-table .c-points { width: 13%; text-align: left; }
+    .sr-table .c-change { width: 17%; }
+    .sr-table .c-level { width: 36%; }
+    /* Class Teacher / TSC Number on the breakdown — text columns, kept on
+       one line so the table scrolls rather than wrapping the names. */
+    .sr-table .c-teacher { text-align: left; white-space: nowrap; }
+
+    .sr-table .c-form { min-width: 150px; }
+    .sr-table .c-band { text-align: center; min-width: 52px; }
+    .sr-table .c-num,
+    .sr-table .c-mean,
+    .sr-table .c-dev { text-align: center; min-width: 74px; }
+    .sr-table .c-mean { line-height: 1.25; }
+    .sr-table thead .c-level { text-align: left; }
+    .sr-table .sr-empty {
+        text-align: center;
+        color: var(--ana-muted);
+        padding: 30px 16px;
+        font-size: 13px;
+    }
+
+    /* Change cell: arrow + signed value, red down / green up.
+       display:flex rather than inline-flex — as an inline-level box it
+       sat on the text baseline and pulled ~6px of descender space into
+       every row, which fought the compact row height. */
+    .sr-chg {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 600;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+    .sr-chg svg { width: 24px; height: 24px; flex-shrink: 0; }
+    .sr-chg.up { color: #16a34a; }
+    .sr-chg.down { color: var(--ana-red); }
+    .sr-chg.flat { color: #94a3b8; }
+
+    /* Breakdown total row — bold, no background (as the target) */
+    .sr-bd tbody tr.total-row td { font-weight: 800; background: transparent; }
+
+    @media (max-width: 1100px) {
+        .sr-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    /* Header + students strip keep the target's single row on desktop.
+       Only phone widths stack them; between here and 1100px they wrap
+       naturally when there genuinely is not room. */
+    @media (max-width: 760px) {
+        .sr-top { flex-direction: column; }
+        .sr-sat { flex-direction: column; align-items: flex-start; }
+    }
+</style>
+
 <div class="analysis-page">
     <div class="analysis-shell">
 
         <!-- ═══ Hero ═══════════════════════════════════════════════ -->
-        <header class="ana-hero">
-            <div class="ana-hero-left">
-                <div class="ana-eyebrow"><i class="ph ph-chart-bar"></i> Exam analysis</div>
+        <!-- ═══ Header: grade + exam selectors ═══════════════════ -->
+        <header class="sr-top">
+            <div class="sr-top-left">
                 <h1>{{ grade_name }}</h1>
-                <div class="ana-hero-chips">
-                    <span class="ana-chip"><i class="ph ph-chart-bar"></i> {{ exam_label }}</span>
-                    <span class="ana-chip"><i class="ph ph-users-three"></i>
-                        {{ students_who_sat }} sat · {{ students_absent }} absent · {{ total_students }} enrolled
-                    </span>
-                </div>
+                <p>Intake level exam analysis</p>
             </div>
-            <div class="ana-hero-actions">
-                <label class="ana-field">
-                    <span>Grade</span>
-                    <select class="ana-select" id="gradeSelect">
+            <div class="sr-top-selects">
+                <div class="sr-sel">
+                    <select id="gradeSelect" class="sr-sel-input" aria-label="Grade">
                         {% for g in available_grades %}
                         <option value="{{ g }}" {% if g == grade_name %}selected{% endif %}>{{ g }}</option>
                         {% endfor %}
                     </select>
-                </label>
-                <div class="ana-field field-wide">
-                    <span>Assessment</span>
-                    <div class="ana-dd" id="examDropdown">
-                        <button type="button" class="ana-dd-btn" id="examDropdownBtn">
-                            <span id="examDropdownLabel">{{ exam.name }}</span>
-                            <i class="ph ph-caret-down"></i>
-                        </button>
-                        <div class="ana-dd-menu" id="examDropdownMenu">
-                            {% for group in exam_groups %}
-                            <div class="ana-dd-group">{{ group.label }}</div>
-                            {% for ex in group.exams %}
-                            <div class="ana-dd-item {% if ex.id == current_exam_id %}selected{% endif %}" data-exam-id="{{ ex.id }}">{{ ex.name }}</div>
-                            {% endfor %}
-                            {% endfor %}
-                        </div>
-                    </div>
+                    <button type="button" class="sr-sel-clear" id="gradeClear"
+                            title="Clear grade filter" aria-label="Clear grade filter">
+                        <i class="ph ph-x"></i>
+                    </button>
+                    <i class="ph ph-caret-down sr-sel-caret" aria-hidden="true"></i>
                 </div>
-                <button type="button" class="ana-btn ana-btn-ghost" onclick="window.print()" title="Print this analysis">
-                    <i class="ph ph-printer"></i> Print
-                </button>
-                <button type="button" class="ana-btn ana-btn-solid" onclick="exportSubjectCsv()" title="Download the subject performance table as a CSV file">
-                    <i class="ph ph-download-simple"></i> CSV
-                </button>
+                <div class="sr-sel">
+                    <select id="examSelect" class="sr-sel-input" aria-label="Assessment">
+                        {% for group in exam_groups %}
+                        <optgroup label="{{ group.label }}">
+                            {% for ex in group.exams %}
+                            <option value="{{ ex.id }}" {% if ex.id == current_exam_id %}selected{% endif %}>{{ ex.name }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endfor %}
+                    </select>
+                    <i class="ph ph-caret-down sr-sel-caret" aria-hidden="true"></i>
+                </div>
             </div>
         </header>
 
-        <!-- ═══ Baseline strip ═════════════════════════════════════ -->
-        <div class="ana-baseline {% if not has_prev_data %}none{% endif %}">
-            <i class="ph ph-arrows-left-right"></i>
-            {% if has_prev_data %}
-            <span>Compared with <strong>{{ prev_exam.name }}</strong> · {{ prev_exam.term }} {{ prev_exam.year }}
-                — both sides count scored marks only (absent sitters excluded).</span>
-            {% else %}
-            <span>No earlier assessment with results to compare against — deltas appear once a baseline exists.</span>
-            {% endif %}
+        <!-- ═══ Students who sat + Downloads ═════════════════════ -->
+        <div class="sr-sat">
+            <div class="sr-sat-info">
+                <div class="sr-sat-title">Students who sat for the exam</div>
+                <div class="sr-sat-num">{{ students_who_sat }}</div>
+                <div class="sr-sat-sub">Out of {{ total_students }} total students</div>
+            </div>
+            <div class="sr-dl">
+                <button type="button" class="sr-dl-btn" id="srDlBtn"
+                        aria-haspopup="true" aria-expanded="false">
+                    Downloads <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </button>
+                {# Placeholder menu — exports get wired up later. #}
+                <div class="sr-dl-menu" id="srDlMenu" hidden></div>
+            </div>
         </div>
 
-        <!-- ═══ KPI strip ══════════════════════════════════════════ -->
-        <section class="ana-kpis" aria-label="Headline metrics">
-            <div class="ana-kpi t-green">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-chart-line-up"></i></span>
-                    <span class="ana-kpi-label">Mean marks</span>
-                </div>
-                <div class="ana-kpi-value">{{ overall_mean_marks|floatformat:2 }}<span class="unit">%</span></div>
-                <div class="ana-kpi-foot">
-                    {% if has_prev_data %}
-                    <span class="ana-trend {% if mm_change > 0 %}up{% elif mm_change < 0 %}down{% else %}flat{% endif %}">
-                        {% if mm_change > 0 %}
-                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 14L6 7L10 10L14 4L18 2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2H18V6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        {% elif mm_change < 0 %}
-                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 6L6 13L10 10L14 16L18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18H18V14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        {% endif %}
-                        {% if mm_change > 0 %}+{% endif %}{{ mm_change|floatformat:2 }}
-                    </span>
-                    <span class="lbl">vs baseline</span>
-                    {% else %}
-                    <span class="foot-main">no baseline yet</span>
-                    {% endif %}
-                </div>
-            </div>
+        <!-- ═══ Section tab ═════════════════════════════════════ -->
+        <div class="sr-tabs" role="tablist">
+            <span class="sr-tab is-active" role="tab" aria-selected="true">Curriculum Subjects</span>
+        </div>
 
-            <div class="ana-kpi t-blue">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-medal"></i></span>
-                    <span class="ana-kpi-label">Mean points</span>
-                </div>
-                <div class="ana-kpi-value">{{ overall_mean_points|floatformat:2 }}<span class="unit">/ 4.00</span></div>
-                <div class="ana-kpi-foot">
-                    {% if has_prev_data %}
-                    <span class="ana-trend {% if mp_change > 0 %}up{% elif mp_change < 0 %}down{% else %}flat{% endif %}">
-                        {% if mp_change > 0 %}
-                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 14L6 7L10 10L14 4L18 2" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 2H18V6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        {% elif mp_change < 0 %}
-                        <svg viewBox="0 0 20 20" fill="none"><path d="M2 6L6 13L10 10L14 16L18 18" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18H18V14" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        {% endif %}
-                        {% if mp_change > 0 %}+{% endif %}{{ mp_change|floatformat:2 }}
-                    </span>
-                    <span class="lbl">vs baseline</span>
-                    {% else %}
-                    <span class="foot-main">no baseline yet</span>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="ana-kpi t-deep">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-trophy"></i></span>
-                    <span class="ana-kpi-label">Mean grade</span>
-                </div>
-                <div class="ana-kpi-value grade">{{ mean_grade }}</div>
-                <div class="ana-kpi-foot">
-                    <span class="foot-main">{{ mean_grade_label }}</span>
-                    {% if overall_plv and overall_plv != '—' %}
-                    <span class="lbl" title="Most common grade awarded (the mode)">most common · {{ overall_plv }}</span>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="ana-kpi t-amber">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-users-three"></i></span>
-                    <span class="ana-kpi-label">Sat / absent</span>
-                </div>
-                <div class="ana-kpi-value">{{ students_who_sat }}<span class="unit">/ {{ total_students }}</span></div>
-                <div class="ana-kpi-foot">
-                    <span class="foot-main">{{ students_absent }} absent · {{ sat_rate }}% sat rate</span>
-                </div>
-            </div>
-
-            <div class="ana-kpi t-slate">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-books"></i></span>
-                    <span class="ana-kpi-label">Subjects</span>
-                </div>
-                <div class="ana-kpi-value">{{ subject_rows|length }}</div>
-                <div class="ana-kpi-foot">
-                    <span class="foot-main">assessed in this exam</span>
-                </div>
-            </div>
-
-            <div class="ana-kpi t-purple">
-                <div class="ana-kpi-top">
-                    <span class="ana-kpi-icon"><i class="ph ph-gender-nonbinary"></i></span>
-                    <span class="ana-kpi-label">Gender split</span>
-                </div>
-                <div class="ana-kpi-value">
-                    <span class="g-girls">♀ {{ total_girls }}</span>
-                    <span class="sep">·</span>
-                    <span class="g-boys">♂ {{ total_boys }}</span>
-                </div>
-                <div class="ana-kpi-foot">
-                    <span class="foot-main">of learners who sat</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- ═══ Charts: streams + grade distribution ═══════════════ -->
-        <section class="ana-grid-2">
-            <div class="ana-card">
-                <div class="ana-card-head">
-                    <div>
-                        <h2><i class="ph ph-chart-bar"></i> Stream performance</h2>
-                        <p>Non-absent mean marks per stream · hover for points &amp; sitters</p>
+        <!-- ═══ Two columns: controls + Stream Mean chart ════════ -->
+        <div class="sr-grid">
+            <div class="sr-main">
+                <div class="sr-banner">
+                    <div class="sr-banner-left">
+                        <div class="sr-banner-lbl">Mean Grade</div>
+                        <div class="sr-banner-val">{{ mean_grade_label }}</div>
                     </div>
-                    <span class="ana-pill neutral">{{ streams|length }} stream{{ streams|length|pluralize }}</span>
+                    <div class="sr-banner-exam">{{ exam.name }} &ndash; ({{ exam.year }} {{ exam.term }})</div>
                 </div>
-                <div class="ana-chart">
+
+                <div class="sr-sub">Compare analysis using:</div>
+                <div class="sr-radios" id="srCompare">
+                    <button type="button" class="sr-radio is-on" data-mode="prev" aria-pressed="true">
+                        <span class="sr-radio-dot" aria-hidden="true"></span>
+                        Previous exam results
+                    </button>
+                    <button type="button" class="sr-radio" data-mode="target" aria-pressed="false">
+                        <span class="sr-radio-dot" aria-hidden="true"></span>
+                        Student targets
+                    </button>
+                </div>
+                <div class="sr-pending" id="srTargetNote" hidden>
+                    <i class="ph ph-info"></i>
+                    No targets set for this grade yet — deltas stay on the previous exam.
+                </div>
+
+                <div class="sr-sub" id="srCompareLbl">Comparison Exam</div>
+                <div class="sr-sel sr-sel-block">
+                    <select id="compareSelect" class="sr-sel-input" aria-label="Comparison exam">
+                        {% for ex in other_exams %}
+                        <option value="{{ ex.id }}" {% if compare_exam_id == ex.id %}selected{% endif %}>{{ ex.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <i class="ph ph-caret-down sr-sel-caret" aria-hidden="true"></i>
+                </div>
+
+                <div class="sr-cards">
+                    <div class="sr-stat">
+                        <div class="sr-stat-lbl">Mean Marks</div>
+                        <div class="sr-stat-row">
+                            <span class="sr-stat-val">{{ overall_mean_marks|floatformat:2 }} %</span>
+                            {% if has_prev_data %}
+                            <span class="sr-trend {% if mm_change > 0 %}up{% elif mm_change < 0 %}down{% else %}flat{% endif %}">
+                                {% if mm_change > 0 %}
+                                <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 120 232 56 168 56" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 56 136 152 96 112 24 184" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                {% elif mm_change < 0 %}
+                                <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 136 232 200 168 200" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 200 136 104 96 144 24 72" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                {% endif %}
+                                {% if mm_change > 0 %}+{% endif %}{{ mm_change|floatformat:2 }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="sr-stat">
+                        <div class="sr-stat-lbl">Mean Points</div>
+                        <div class="sr-stat-row">
+                            <span class="sr-stat-val">{{ overall_mean_points|floatformat:4 }}</span>
+                            {% if has_prev_data %}
+                            <span class="sr-trend {% if mp_change > 0 %}up{% elif mp_change < 0 %}down{% else %}flat{% endif %}">
+                                {% if mp_change > 0 %}
+                                <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 120 232 56 168 56" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 56 136 152 96 112 24 184" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                {% elif mp_change < 0 %}
+                                <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 136 232 200 168 200" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 200 136 104 96 144 24 72" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                {% endif %}
+                                {% if mp_change > 0 %}+{% endif %}{{ mp_change|floatformat:4 }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sr-side">
+                <div class="sr-chart" id="streamChartBox">
                     <canvas id="streamMeanChart"></canvas>
-                    <div class="ana-chart-empty" id="streamChartEmpty" style="display:none;">
+                    <div class="sr-chart-empty" id="streamChartEmpty" hidden>
                         No stream data published for this selection yet.
                     </div>
                 </div>
             </div>
+        </div>
 
-            <div class="ana-card">
-                <div class="ana-card-head">
-                    <div>
-                        <h2><i class="ph ph-target"></i> Grade distribution</h2>
-                        <p>Where the {{ students_who_sat }} sitters landed across levels</p>
-                    </div>
-                    <span class="ana-pill">{{ total_row.entries }} candidates</span>
-                </div>
-                <div class="ana-chart">
-                    <canvas id="gradeDistChart"></canvas>
-                    <div class="ana-chart-empty" id="gradeDistEmpty" style="display:none;">
-                        No grade distribution yet — publish results for this selection first.
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ═══ Gender parity ══════════════════════════════════════ -->
-        <section class="ana-card">
-            <div class="ana-card-head">
-                <div>
-                    <h2><i class="ph ph-gender-nonbinary"></i> Gender parity</h2>
-                    <p>Headcount of sitters · exact means from scored marks only</p>
-                </div>
-                <span class="ana-pill neutral">{{ total_girls|add:total_boys }} sitters</span>
-            </div>
-            <div class="ana-gender-grid">
-                <div class="ana-g-side girls">
-                    <div class="g-head"><span class="dot"></span> Girls</div>
-                    <div class="g-count">{{ total_girls }}<small>sitters</small></div>
-                    {% if gender_stats.Female %}
-                    <div class="g-stats">
-                        <div class="g-stat">
-                            <div class="k">Mean marks</div>
-                            <div class="v">{{ gender_stats.Female.mean_marks|floatformat:1 }}%</div>
-                        </div>
-                        <div class="g-stat">
-                            <div class="k">Mean points</div>
-                            <div class="v">{{ gender_stats.Female.mean_points|floatformat:2 }}</div>
-                        </div>
-                        <div class="g-stat">
-                            <div class="k">Scored marks</div>
-                            <div class="v">{{ gender_stats.Female.marks }}</div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="g-na">Headcount only — means appear once raw marks exist for this exam.</div>
-                    {% endif %}
-                </div>
-
-                <div class="ana-gap">
-                    <div class="k">Parity gap</div>
-                    {% if gender_gap is not None %}
-                    <div class="v">{{ gender_gap|floatformat:2 }}</div>
-                    <div class="note">girls − boys, mean marks</div>
-                    {% else %}
-                    <div class="v">—</div>
-                    <div class="note">means not available yet</div>
-                    {% endif %}
-                </div>
-
-                <div class="ana-g-side boys">
-                    <div class="g-head"><span class="dot"></span> Boys</div>
-                    <div class="g-count">{{ total_boys }}<small>sitters</small></div>
-                    {% if gender_stats.Male %}
-                    <div class="g-stats">
-                        <div class="g-stat">
-                            <div class="k">Mean marks</div>
-                            <div class="v">{{ gender_stats.Male.mean_marks|floatformat:1 }}%</div>
-                        </div>
-                        <div class="g-stat">
-                            <div class="k">Mean points</div>
-                            <div class="v">{{ gender_stats.Male.mean_points|floatformat:2 }}</div>
-                        </div>
-                        <div class="g-stat">
-                            <div class="k">Scored marks</div>
-                            <div class="v">{{ gender_stats.Male.marks }}</div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="g-na">Headcount only — means appear once raw marks exist for this exam.</div>
-                    {% endif %}
-                </div>
-            </div>
-
-            {% if gender_streams %}
-            <div class="ana-splits">
-                {% for s, g in gender_streams.items %}
-                <div class="ana-split-row">
-                    <span class="ana-split-label">{{ s }}</span>
-                    <div class="ana-split-bar" title="{{ g.girls }} girls · {{ g.boys }} boys">
-                        <span class="girls" style="width:{{ g.girls_pct }}%"></span>
-                        <span class="boys" style="width:{{ g.boys_pct }}%"></span>
-                    </div>
-                    <span class="ana-split-count"><span class="gg">♀ {{ g.girls }}</span> · <span class="bb">♂ {{ g.boys }}</span></span>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-        </section>
 
         <!-- ═══ Subject performance ════════════════════════════════ -->
-        <section class="ana-card">
-            <div class="ana-card-head">
-                <div>
-                    <h2><i class="ph ph-books"></i> Subject performance</h2>
-                    <p>Ranked by mean points · non-absent marks · Δ against {{ prev_exam.name|default:"the previous exam" }}</p>
-                </div>
-                <span class="ana-pill">{{ subject_rows|length }} subject{{ subject_rows|length|pluralize }}</span>
-            </div>
-            <div class="ana-table-wrap">
-                <table class="ana-table ana-subjects">
+        <section class="sr-sec">
+            <h2 class="sr-h2">Subject Performance</h2>
+            <div class="sr-table-wrap">
+                <table class="sr-table" id="subjectTable">
                     <thead>
                         <tr>
-                            <th>#</th>
-                            <th>Subject</th>
-                            <th class="num">Mean %</th>
-                            <th class="num">Points</th>
-                            <th class="num">Δ Points</th>
-                            <th>Grade</th>
-                            <th class="num" title="Learners who sat this subject">Sat</th>
-                            <th>Level distribution</th>
+                            <th class="c-name">Name</th>
+                            <th class="c-points">Points</th>
+                            <th class="c-change">Change</th>
+                            <th class="c-level">Performance Level</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in subject_rows %}
                         <tr>
-                            <td class="rank">{{ forloop.counter }}</td>
-                            <td class="subj">{{ row.name }}</td>
-                            <td class="num">
-                                <div class="ana-mean-cell">
-                                    <span class="val">{{ row.mean_marks|floatformat:2 }}%</span>
-                                    <span class="ana-track"><span style="width:{{ row.mean_marks|floatformat:0 }}%"></span></span>
-                                </div>
-                            </td>
-                            <td class="num strong">{{ row.points|floatformat:2 }}</td>
-                            <td class="num">
+                            <td class="c-name">{{ row.name }}</td>
+                            <td class="c-points">{{ row.points_display }}</td>
+                            <td class="c-change">
                                 {% if row.change is None %}
-                                <span class="ana-delta flat" title="No baseline for this subject">—</span>
+                                <span class="sr-chg flat">&mdash;</span>
                                 {% elif row.change > 0 %}
-                                <span class="ana-delta up">+{{ row.change|floatformat:2 }}</span>
+                                <span class="sr-chg up">
+                                    <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 120 232 56 168 56" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 56 136 152 96 112 24 184" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                    {{ row.change_display }}
+                                </span>
                                 {% elif row.change < 0 %}
-                                <span class="ana-delta down">{{ row.change|floatformat:2 }}</span>
+                                <span class="sr-chg down">
+                                    <svg width="24" height="24" viewBox="0 0 256 256" fill="none"><polyline points="232 136 232 200 168 200" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /><polyline points="232 200 136 104 96 144 24 72" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                                    {{ row.change_display }}
+                                </span>
                                 {% else %}
-                                <span class="ana-delta flat">0.00</span>
+                                <span class="sr-chg flat">0.00</span>
                                 {% endif %}
                             </td>
-                            <td><span class="lvl-badge lvl-{{ row.performance_level }}" title="{{ row.performance_level_label }}">{{ row.performance_level }}</span></td>
-                            <td class="num">{{ row.n }}</td>
-                            <td>
-                                <div class="ana-dist {% if not row.dist %}s-empty{% endif %}" title="Level spread across sitters">
-                                    {% for lvl, cnt in row.dist.items %}
-                                    {% if cnt %}<span class="s-{{ lvl }}" style="flex:{{ cnt }}" title="{{ lvl }}: {{ cnt }}"></span>{% endif %}
-                                    {% endfor %}
-                                </div>
-                            </td>
+                            <td class="c-level">{{ row.performance_level_label }}</td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="8" class="bd-empty">
+                            <td colspan="4" class="sr-empty">
                                 No subject results yet for this assessment — they appear once marks are submitted and published.
                             </td>
                         </tr>
@@ -1299,68 +1655,51 @@
                     </tbody>
                 </table>
             </div>
-            <div class="ana-legend" aria-hidden="true">
-                {% for lvl in ordered_levels %}
-                <span class="lg"><i class="s-{{ lvl }}"></i> {{ lvl }}</span>
-                {% endfor %}
-            </div>
         </section>
 
-        <!-- ═══ Performance over time ══════════════════════════════ -->
-        <section class="ana-card">
-            <div class="ana-card-head">
-                <div>
-                    <h2><i class="ph ph-chart-line-up"></i> Performance over time</h2>
-                    <p>Mean points per stream across this grade's published assessments</p>
-                </div>
+        <!-- Grade breakdown -->
+        <section class="sr-sec">
+            <h2 class="sr-h2">Grade breakdown</h2>
+            <div class="sr-sel sr-sel-narrow">
+                <select id="breakdownSelect" class="sr-sel-input" onchange="handleBreakdownChange(this.value)" aria-label="Choose overall or a single subject">
+                    <option value="overall">Overall</option>
+                    {% for subj in subject_names %}
+                    <option value="{{ subj }}">{{ subj }}</option>
+                    {% endfor %}
+                </select>
+                <i class="ph ph-caret-down sr-sel-caret" aria-hidden="true"></i>
             </div>
-            <div class="ana-chart" style="height:330px;">
-                <canvas id="perfTimeChart"></canvas>
-                <div class="ana-chart-empty" id="perfTimeEmpty" style="display:none;">
-                    Not enough published assessments yet to plot a trend for this grade.
-                </div>
-            </div>
-        </section>
-
-        <!-- ═══ Grade breakdown ════════════════════════════════════ -->
-        <section class="ana-card">
-            <div class="ana-card-head">
-                <div>
-                    <h2><i class="ph ph-chart-bar"></i> Grade breakdown</h2>
-                    <p id="bdSubtitle">Overall — every subject combined, per stream</p>
-                </div>
-                <div class="ana-select-wrap">
-                    <select id="breakdownSelect" onchange="handleBreakdownChange(this.value)" aria-label="Choose overall or a single subject">
-                        <option value="overall">Overall (all subjects)</option>
-                        {% for subj in subject_names %}
-                        <option value="{{ subj }}">{{ subj }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            </div>
-            <div class="ana-table-wrap">
-                <table class="ana-table breakdown-table" id="breakdownTable">
+            <div class="sr-table-wrap sr-scroll-x">
+                <table class="sr-table sr-bd" id="breakdownTable">
                     <thead>
                         <tr>
-                            <th>Form</th>
+                            <th class="c-form">Form</th>
                             {% for lvl in ordered_levels %}
-                            <th title="{{ lvl }}">{{ lvl }}</th>
+                            <th class="c-band" title="{{ lvl }}">{{ lvl }}</th>
                             {% endfor %}
-                            <th class="num" title="Learners who sat">Sat</th>
-                            <th class="num">Mean %</th>
-                            <th class="num">Δ %</th>
-                            <th class="num">Points</th>
-                            <th class="num">Δ pts</th>
-                            <th>Grade</th>
+                            <th class="c-num">Entries</th>
+                            <th class="c-mean">Mean<br>Marks</th>
+                            <th class="c-dev">MM Dev</th>
+                            <th class="c-mean">Mean<br>Points</th>
+                            <th class="c-dev">MP Dev</th>
+                            <th class="c-level">Performance Level</th>
+                            <th class="c-teacher">Class<br>Teacher</th>
+                            <th class="c-teacher">TSC<br>Number</th>
                         </tr>
                     </thead>
                     <tbody id="breakdownBody"></tbody>
                 </table>
             </div>
-            <div class="ana-legend" aria-hidden="true">
-                {% for lvl in ordered_levels %}
-                <span class="lg"><i class="s-{{ lvl }}"></i> {{ lvl }}</span>
-                {% endfor %}
+        </section>
+
+        <!-- Performance over time -->
+        <section class="sr-sec">
+            <h2 class="sr-h2">Performance over time</h2>
+            <div class="sr-chart sr-chart-tall">
+                <canvas id="perfTimeChart"></canvas>
+                <div class="sr-chart-empty" id="perfTimeEmpty" hidden>
+                    Not enough published assessments yet to plot a trend for this grade.
+                </div>
             </div>
         </section>
 
@@ -1416,9 +1755,12 @@ var anaValueLabels = {
                     ctx.textBaseline = 'middle';
                     ctx.fillText(fmt(v), bar.x + 7, bar.y);
                 } else {
+                    // clear the point itself: radius can be 8, so a fixed
+                    // 7px offset drew the label on top of the dot
+                    var rad = bar.options.radius || 5;
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'bottom';
-                    ctx.fillText(fmt(v), bar.x, bar.y - 7);
+                    ctx.fillText(fmt(v), bar.x, bar.y - rad - 6);
                 }
                 ctx.restore();
             });
@@ -1442,71 +1784,79 @@ function handleBreakdownChange(val) {
 
 /* Columns rendered per row: Form + one per level + these six. */
 function _bdColCount() {
-    return 1 + ((_bdData.orderedLevels || []).length) + 6;
+    return 1 + ((_bdData.orderedLevels || []).length) + 8;
 }
 
-function _bdBadge(lvl) {
-    if (!lvl || lvl === '-' || lvl === '—') return '<span class="lvl-badge">—</span>';
-    var labels = _bdData.plvLabels || {};
-    var full = labels[lvl] || lvl;
-    return '<span class="lvl-badge lvl-' + lvl + '" title="' + full + '">' + lvl + '</span>';
+/* Trim trailing zeros — the target prints 3.5818 but 2.6, never 2.6000. */
+function anaTrim(v, maxDp) {
+    var n = Number(v);
+    if (isNaN(n)) return '0';
+    var s = n.toFixed(maxDp === undefined ? 4 : maxDp);
+    if (s.indexOf('.') > -1) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s;
 }
 
-function _bdCountCell(v) {
+/* Signed + trimmed; a zero deviation renders as an em dash. */
+function anaSignedTrim(v) {
     var n = Number(v) || 0;
-    return n ? '<td class="num strong">' + n + '</td>' : '<td class="num zero">·</td>';
+    if (!n) return '&mdash;';
+    return (n > 0 ? '+' : '') + anaTrim(n, 4);
+}
+
+/* Full performance-level label ("Approaching Expectations"), not the code. */
+function anaLevelLabel(lvl) {
+    if (!lvl || lvl === '-' || lvl === '\u2014') return '&mdash;';
+    var labels = _bdData.plvLabels || {};
+    return labels[lvl] || lvl;
+}
+
+/* Columns rendered per row: Form + one per level + these six. */
+function _bdColCount() {
+    return 1 + ((_bdData.orderedLevels || []).length) + 8;
 }
 
 function _renderBD(data, tbody) {
     var levels = _bdData.orderedLevels || [];
 
     if (!data.rows || !data.rows.length) {
-        tbody.innerHTML = '<tr><td colspan="' + _bdColCount() + '" class="bd-empty">'
-            + 'No breakdown available yet — publish results for this selection first.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="' + _bdColCount() + '" class="sr-empty">'
+            + 'No breakdown available yet \u2014 publish results for this selection first.</td></tr>';
         return;
     }
 
-    var html = '';
-    data.rows.forEach(function(row) {
-        html += '<tr>';
-        html += '<td>' + row.form + '</td>';
-        levels.forEach(function(lvl) {
-            html += _bdCountCell(row[lvl]);
+    function bandRow(row, isTotal) {
+        var html = '<tr' + (isTotal ? ' class="total-row"' : '') + '>';
+        html += '<td class="c-form">' + (row.form || '') + '</td>';
+        levels.forEach(function (lvl) {
+            // the target prints every band, including the zeroes
+            html += '<td class="c-band">' + (Number(row[lvl]) || 0) + '</td>';
         });
-        html += '<td class="num">' + (Number(row.entries) || 0) + '</td>';
-        html += '<td class="num strong">' + anaNum(row.mean_marks, 2) + '</td>';
-        html += '<td class="num">' + deltaCell(row.mm_dev) + '</td>';
-        html += '<td class="num strong">' + anaNum(row.mean_points, 2) + '</td>';
-        html += '<td class="num">' + deltaCell(row.mp_dev) + '</td>';
-        html += '<td class="lvl-cell">' + _bdBadge(row.performance_level) + '</td>';
+        html += '<td class="c-num">' + (Number(row.entries) || 0) + '</td>';
+        // Mean marks always at 2 dp, mean points always at 4 dp
+        html += '<td class="c-mean">' + anaNum(row.mean_marks, 2) + '</td>';
+        html += '<td class="c-dev">' + anaSignedTrim(row.mm_dev) + '</td>';
+        html += '<td class="c-mean">' + anaNum(row.mean_points, 4) + '</td>';
+        html += '<td class="c-dev">' + anaSignedTrim(row.mp_dev) + '</td>';
+        html += '<td class="c-level">' + anaLevelLabel(row.performance_level) + '</td>';
+        html += '<td class="c-teacher">' + (row.teacher || '-') + '</td>';
+        html += '<td class="c-teacher">' + (row.tsc || '-') + '</td>';
         html += '</tr>';
-    });
+        return html;
+    }
+
+    var html = '';
+    data.rows.forEach(function (row) { html += bandRow(row, false); });
 
     var t = data.total || {};
-    html += '<tr class="total-row">';
-    html += '<td>' + (t.form || 'Total') + '</td>';
-    levels.forEach(function(lvl) {
-        html += _bdCountCell(t[lvl]);
-    });
-    html += '<td class="num">' + (Number(t.entries) || 0) + '</td>';
-    html += '<td class="num">' + anaNum(t.mean_marks, 2) + '</td>';
-    html += '<td class="num">' + deltaCell(0) + '</td>';
-    html += '<td class="num">' + anaNum(t.mean_points, 2) + '</td>';
-    html += '<td class="num">' + deltaCell(0) + '</td>';
-    html += '<td class="lvl-cell">' + _bdBadge(t.performance_level) + '</td>';
-    html += '</tr>';
+    // The grade total cannot deviate from itself, so mm_dev/mp_dev are 0
+    // here by construction — anaSignedTrim renders that as an em dash.
+    html += bandRow(t, true);
     tbody.innerHTML = html;
-}
-
-function deltaCell(v) {
-    var n = Number(v) || 0;
-    if (!n) return '<span class="ana-delta flat">—</span>';
-    return anaDeltaChip(n);
 }
 
 /* Export the Subject Performance table as a CSV file. */
 function exportSubjectCsv() {
-    var table = document.querySelector('.ana-subjects');
+    var table = document.getElementById('subjectTable');
     if (!table) return;
     var rows = [];
     Array.prototype.forEach.call(table.querySelectorAll('tr'), function(tr) {
@@ -1536,35 +1886,31 @@ function exportSubjectCsv() {
     }, 0);
 }
 
+/* Local query helpers — this page has no $/$$ like the Messages page. */
+function srAll(sel, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+}
+
+/* Carry the chosen Comparison Exam across a grade/exam reload. */
+function srKeepCompare() {
+    var v = new URLSearchParams(window.location.search).get('compare_exam_id');
+    return v ? '&compare_exam_id=' + encodeURIComponent(v) : '';
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     var gradeName = "{{ grade_name|escapejs }}";
     var streams = {{ streams_json|safe }};
     var streamStats = {{ stream_stats_json|safe }};
 
-    /* ── Assessment dropdown ─────────────────────────────────────── */
-    var examDropdownBtn = document.getElementById('examDropdownBtn');
-    var examDropdownMenu = document.getElementById('examDropdownMenu');
-    if (examDropdownBtn && examDropdownMenu) {
-        examDropdownBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            examDropdownMenu.classList.toggle('open');
-        });
-        document.addEventListener('click', function() {
-            examDropdownMenu.classList.remove('open');
-        });
-        // Handle item selection — carry the SELECTED grade, not the server's
-        // auto-detected one, so switching grade then exam stays coherent.
-        var items = examDropdownMenu.querySelectorAll('.ana-dd-item');
-        items.forEach(function(item) {
-            item.addEventListener('click', function() {
-                var examId = this.getAttribute('data-exam-id');
-                var gradeSel = document.getElementById('gradeSelect');
-                var className = (gradeSel && gradeSel.value)
-                    ? gradeSel.value
-                    : "{{ grade_name|escapejs }}";
-                window.location.href = "{% url 'analyse_exam' %}?exam_id=" + examId
-                    + "&class_name=" + encodeURIComponent(className);
-            });
+    /* ── Assessment selector (plain select) ──────────────────────── */
+    var examSelect = document.getElementById('examSelect');
+    if (examSelect) {
+        examSelect.addEventListener('change', function() {
+            var gradeSel = document.getElementById('gradeSelect');
+            var className = (gradeSel && gradeSel.value) ? gradeSel.value : gradeName;
+            window.location.href = "{% url 'analyse_exam' %}?exam_id=" + encodeURIComponent(this.value)
+                + "&class_name=" + encodeURIComponent(className)
+                + srKeepCompare();
         });
     }
 
@@ -1574,7 +1920,60 @@ document.addEventListener('DOMContentLoaded', function() {
     if (gradeSelect) {
         gradeSelect.addEventListener('change', function() {
             window.location.href = "{% url 'analyse_exam' %}?class_name="
-                + encodeURIComponent(this.value);
+                + encodeURIComponent(this.value) + srKeepCompare();
+        });
+    }
+    var gradeClear = document.getElementById('gradeClear');
+    if (gradeClear) {
+        gradeClear.addEventListener('click', function() {
+            window.location.href = "{% url 'analyse_exam' %}";
+        });
+    }
+
+    /* ── Comparison Exam: reload with the chosen baseline ────────── */
+    var compareSelect = document.getElementById('compareSelect');
+    if (compareSelect) {
+        compareSelect.addEventListener('change', function() {
+            var params = new URLSearchParams(window.location.search);
+            if (this.value) params.set('compare_exam_id', this.value);
+            else params.delete('compare_exam_id');
+            window.location.search = params.toString();
+        });
+    }
+
+    /* ── "Compare analysis using" radios ─────────────────────────── */
+    var srRadios = srAll('#srCompare .sr-radio');
+    var srTargetNote = document.getElementById('srTargetNote');
+    var srCompareLbl = document.getElementById('srCompareLbl');
+    srRadios.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            srRadios.forEach(function(b) {
+                var on = (b === btn);
+                b.classList.toggle('is-on', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            // No target data exists yet, so "Student targets" shows its
+            // pending state and the Comparison Exam (which only drives the
+            // previous-exam deltas) steps aside.
+            var isTarget = btn.getAttribute('data-mode') === 'target';
+            if (srTargetNote) srTargetNote.hidden = !isTarget;
+            if (srCompareLbl) srCompareLbl.hidden = isTarget;
+            if (compareSelect) compareSelect.parentElement.hidden = isTarget;
+        });
+    });
+
+    /* ── Downloads (placeholder — export items land later) ──────── */
+    var srDlBtn = document.getElementById('srDlBtn');
+    var srDlMenu = document.getElementById('srDlMenu');
+    if (srDlBtn && srDlMenu) {
+        srDlBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (!srDlMenu.children.length) return;   // nothing to list yet
+            srDlMenu.hidden = !srDlMenu.hidden;
+            srDlBtn.setAttribute('aria-expanded', String(!srDlMenu.hidden));
+        });
+        document.addEventListener('click', function() {
+            if (srDlMenu.children.length) srDlMenu.hidden = true;
         });
     }
 
@@ -1586,32 +1985,56 @@ document.addEventListener('DOMContentLoaded', function() {
         var smMarks = streams.map(function(s) { return streamStats[s] ? Number(streamStats[s].mean_marks) || 0 : 0; });
         var smPts = streams.map(function(s) { return streamStats[s] ? Number(streamStats[s].mean_points) || 0 : 0; });
         var smSat = streams.map(function(s) { return streamStats[s] ? (streamStats[s].entries || 0) : 0; });
-        var smGrad = smCtx.getContext('2d').createLinearGradient(0, 0, 0, 300);
-        smGrad.addColorStop(0, 'rgba(76, 175, 80, 0.95)');
-        smGrad.addColorStop(1, 'rgba(76, 175, 80, 0.55)');
+        // One stream means one point, and a lone dot on a blank canvas
+        // reads as "no data". Label the value and centre the point when
+        // there is only a single series; multi-stream grades keep the
+        // target's clean unlabelled line.
+        var smSingle = smMarks.length === 1;
+        // Phone-specific chart tuning: smaller tick type on small screens.
+        var anaPhone = window.matchMedia('(max-width: 1023px)').matches;
         new Chart(smCtx.getContext('2d'), {
-            type: 'bar',
-            plugins: [anaValueLabels],
+            type: 'line',
+            plugins: smSingle ? [anaValueLabels] : [],
             data: {
                 labels: smLabels,
                 datasets: [{
-                    label: 'Mean marks %',
+                    label: 'Stream Mean',
                     data: smMarks,
-                    backgroundColor: smGrad,
-                    hoverBackgroundColor: '#43A047',
-                    borderRadius: 10,
-                    borderSkipped: false,
-                    maxBarThickness: 64,
-                    anaFmt: function(v) { return Number(v).toFixed(1) + '%'; }
+                    anaFmt: function(v) { return Number(v).toFixed(2); },
+                    borderColor: '#7cc576',
+                    backgroundColor: '#7cc576',
+                    borderWidth: 3,
+                    tension: 0.35,
+                    fill: false,
+                    pointRadius: smSingle ? 8 : 5,
+                    pointHoverRadius: smSingle ? 10 : 7,
+                    pointBackgroundColor: '#7cc576',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: smSingle ? 3 : 2
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 devicePixelRatio: window.devicePixelRatio || 2,
-                layout: { padding: { top: 18, right: 10, left: 4, bottom: 4 } },
+                // A lone point has nothing to animate, and the value label
+                // is painted by a draw hook — skipping the tween guarantees
+                // it is on screen immediately.
+                animation: smSingle ? false : { duration: 700 },
+                layout: { padding: { top: 34, right: 14, left: 4, bottom: 4 } },
                 plugins: {
-                    legend: { display: false },
+                    legend: {
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            boxHeight: 8,
+                            padding: 14,
+                            font: { size: 12.5, weight: '600' },
+                            color: '#475569'
+                        }
+                    },
                     tooltip: {
                         backgroundColor: '#ffffff',
                         titleColor: '#1f2937',
@@ -1620,36 +2043,58 @@ document.addEventListener('DOMContentLoaded', function() {
                         borderWidth: 1,
                         padding: 12,
                         cornerRadius: 8,
-                        displayColors: false,
+                        caretSize: 6,
+                        // The target shows a round green dot before the
+                        // reading rather than a square colour chip.
+                        displayColors: true,
+                        usePointStyle: true,
                         callbacks: {
                             title: function(ctx) { return ctx[0].label; },
                             label: function(ctx) {
-                                var i = ctx.dataIndex;
-                                return [
-                                    'Mean marks: ' + (Number(ctx.parsed.y) || 0).toFixed(2) + '%',
-                                    'Mean points: ' + (smPts[i] || 0).toFixed(2) + ' / 4.00',
-                                    'Sitters: ' + (smSat[i] || 0)
-                                ];
+                                return 'Stream Mean: ' +
+                                    (Number(ctx.parsed.y) || 0).toFixed(2);
                             }
                         }
                     }
                 },
                 scales: {
                     x: {
-                        grid: { display: false },
-                        border: { color: '#e2e8f0', width: 1.5 },
-                        ticks: { color: '#334155', font: { size: 11.5, weight: '600' }, maxRotation: 0 }
+                        // Always offset: each stream sits in the middle of
+                        // its own band, so the first and last points are
+                        // inset from the axis instead of sitting flush
+                        // against the y-axis — the small margin the target
+                        // leaves for clarity. With one stream this centres
+                        // the lone point, which is what we want there too.
+                        offset: true,
+                        /* Vertical gridlines at every stream, as the
+                           target draws them — horizontal-only left the
+                           plot looking bare. */
+                        grid: { color: '#e5eaf1', drawTicks: false },
+                        /* The target draws a dark rule under the x labels
+                           and a pale one beside the y ticks — not the same
+                           weight for both. */
+                        border: { color: '#1f2937', width: 1.5 },
+                        ticks: {
+                            color: '#475569',
+                            font: { size: anaPhone ? 10 : 11.5, weight: '600' },
+                            /* Target-style: angled stream labels. */
+                            maxRotation: 45,
+                            minRotation: 45,
+                            autoSkip: false
+                        }
                     },
                     y: {
-                        beginAtZero: true,
-                        grace: '14%',
-                        grid: { color: '#f1f5f9', drawTicks: false },
-                        border: { display: false },
+                        beginAtZero: false,
+                        grace: '12%',
+                        grid: { color: '#dbe2ea', drawTicks: false },
+                        /* Pale blue-grey beside the y ticks, in contrast
+                           with the dark x rule above. */
+                        border: { color: '#cbd5e1', display: true },
                         ticks: {
-                            color: '#94a3b8',
-                            font: { size: 11 },
+                            color: '#64748b',
+                            font: { size: anaPhone ? 14 : 11 },
                             padding: 8,
-                            callback: function(v) { return v + '%'; }
+                            maxTicksLimit: 6
                         }
                     }
                 }
@@ -1657,88 +2102,27 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     } else if (smCtx) {
         smCtx.style.display = 'none';
-        if (smEmpty) smEmpty.style.display = 'flex';
-    }
-
-    /* ── Grade distribution (horizontal bars) ────────────────────── */
-    var gdCtx = document.getElementById('gradeDistChart');
-    var gdEmpty = document.getElementById('gradeDistEmpty');
-    var anaLevels = [{% for lvl in ordered_levels %}'{{ lvl }}'{% if not forloop.last %},{% endif %}{% endfor %}];
-    var anaTotal = {{ total_row_json|safe }};
-    var gdHasData = anaLevels.some(function(l) { return (anaTotal[l] || 0) > 0; });
-    if (gdCtx && gdHasData) {
-        var gdData = anaLevels.map(function(l) { return anaTotal[l] || 0; });
-        var gdSitters = anaTotal.entries || 0;
-        new Chart(gdCtx.getContext('2d'), {
-            type: 'bar',
-            plugins: [anaValueLabels],
-            data: {
-                labels: anaLevels,
-                datasets: [{
-                    data: gdData,
-                    backgroundColor: anaLevels.map(anaLevelColor),
-                    hoverBackgroundColor: anaLevels.map(anaLevelColor),
-                    borderRadius: 7,
-                    borderSkipped: false,
-                    maxBarThickness: 22,
-                    anaFmt: function(v) { return v ? String(v) : ''; }
-                }]
-            },
-            options: {
-                // Horizontal bars: indexAxis must live INSIDE options —
-                // at the config root Chart.js silently ignores it.
-                indexAxis: 'y',
-                responsive: true,
-                maintainAspectRatio: false,
-                devicePixelRatio: window.devicePixelRatio || 2,
-                layout: { padding: { top: 6, right: 34, bottom: 2, left: 2 } },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        backgroundColor: '#ffffff',
-                        titleColor: '#1f2937',
-                        bodyColor: '#4b5563',
-                        borderColor: '#e5e7eb',
-                        borderWidth: 1,
-                        padding: 12,
-                        cornerRadius: 8,
-                        displayColors: false,
-                        callbacks: {
-                            title: function(ctx) {
-                                var lvl = ctx[0].label;
-                                return lvl + ' — ' + ((_bdData.plvLabels || {})[lvl] || '');
-                            },
-                            label: function(ctx) {
-                                var n = Number(ctx.parsed.x) || 0;
-                                var pct = gdSitters ? ((100 * n) / gdSitters).toFixed(1) : '0.0';
-                                return n + ' sitter' + (n === 1 ? '' : 's') + ' (' + pct + '%)';
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    x: {
-                        beginAtZero: true,
-                        grace: '8%',
-                        grid: { color: '#f1f5f9', drawTicks: false },
-                        border: { display: false },
-                        ticks: { color: '#94a3b8', font: { size: 11 }, precision: 0, padding: 6 }
-                    },
-                    y: {
-                        grid: { display: false },
-                        border: { display: false },
-                        ticks: { color: '#334155', font: { size: 11.5, weight: '700' }, crossAlign: 'far' }
-                    }
-                }
-            }
-        });
-    } else if (gdCtx) {
-        gdCtx.style.display = 'none';
-        if (gdEmpty) gdEmpty.style.display = 'flex';
+        if (smEmpty) smEmpty.hidden = false;
     }
 
     /* ── Performance over time (line) ────────────────────────────── */
     var potLabels = {{ pot_labels_json|safe }};
+    var potFullLabels = potLabels.slice(); // full names kept for tooltips
+    /* Target-format axis labels: "Grade 7 Term 2, Opener Assessment, 2026"
+       -> "Grade 7 T2 Opener, 2026". The full-length rotated names made
+       Chart.js reserve ~116px beside the y-axis and ~200px under the
+       plot, shrinking the graph to a quarter of its box (the "tiny,
+       squeezed" look). Short angled labels keep the target styling AND
+       the plot size; the tooltip still shows the full name. */
+    function anaAxisLabel(s) {
+        var m = String(s).match(/^(Grade \d+) Term (\d+),\s*(.*?),\s*(\d{4})$/);
+        if (!m) return s;
+        var name = m[3].replace(/\bAssessment\b/gi, ' ')
+                       .replace(/\bExam\b/gi, ' ')
+                       .replace(/\bof\b/gi, ' ')
+                       .replace(/\s+/g, ' ').trim();
+        return m[1] + ' T' + m[2] + ' ' + name + ', ' + m[4];
+    }
     var potStreamsData = {{ pot_streams_data_json|safe }};
     var ptCtx = document.getElementById('perfTimeChart');
     var potEmpty = document.getElementById('perfTimeEmpty');
@@ -1753,7 +2137,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 fill: streams.length === 1,
                 backgroundColor: streams.length === 1 ? 'rgba(76, 175, 80, 0.10)' : 'transparent',
                 borderColor: color,
-                borderWidth: 2.5,
+                // every line is BOLD at rest; hovering one fades the rest
+                // (see potFocus below), so the resting width lives here.
+                borderWidth: 3,
+                srColor: color,
                 tension: 0.35,
                 pointRadius: 4.5,
                 pointBackgroundColor: color,
@@ -1765,17 +2152,30 @@ document.addEventListener('DOMContentLoaded', function() {
                 pointHoverBorderWidth: 3
             };
         });
-        new Chart(ptCtx.getContext('2d'), {
+
+        /* Hover behaviour the target specifies:
+             · all 7 lines bold at rest
+             · hover one line  -> that line stays bold, the other 6 fade
+             · leave the chart -> everything returns to bold          */
+        function potFocus(chart, keepIdx) {
+            chart.data.datasets.forEach(function(ds, i) {
+                var on = (keepIdx === null || keepIdx === undefined || i === keepIdx);
+                ds.borderWidth = on ? 3 : 2;
+                ds.borderColor = on ? ds.srColor : ds.srColor + '38';
+                ds.pointBackgroundColor = on ? ds.srColor : ds.srColor + '38';
+                ds.pointRadius = on ? 4.5 : 3;
+            });
+            chart.update('none');
+        }
+
+        var potChart = new Chart(ptCtx.getContext('2d'), {
             type: 'line',
             data: {
-                labels: potLabels.map(function(l) {
-                    var short = l.replace('Grade ', 'G');
-                    short = short.replace('End of Term Assessment', 'End Term');
-                    short = short.replace('Mid Term Assessment', 'Mid Term');
-                    short = short.replace('Opener Assessment', 'Opener');
-                    short = short.replace('Term 1', 'T1').replace('Term 2', 'T2').replace('Term 3', 'T3');
-                    return short;
-                }),
+                // The target prints each exam in full and keeps the labels
+                // horizontal — no G10 / T2 abbreviations, no rotation.
+                // Target-format short angled labels (see anaAxisLabel);
+                // the full exam name stays in the tooltip.
+                labels: anaPhone ? potLabels.map(anaAxisLabel) : potLabels.slice(),
                 datasets: potDatasets
             },
             options: {
@@ -1783,7 +2183,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 maintainAspectRatio: false,
                 devicePixelRatio: window.devicePixelRatio || 2,
                 layout: { padding: { top: 10, right: 8, left: 4, bottom: 4 } },
-                interaction: { mode: 'nearest', intersect: true, axis: 'xy' },
+                /* Phone: tapping empty chart space must HIDE the tooltip
+                   (intersect:false left it stuck over the plot after any
+                   touch); desktop keeps the follow-anywhere behaviour. */
+                interaction: anaPhone
+                    ? { mode: 'nearest', intersect: true, axis: 'xy' }
+                    : { mode: 'nearest', intersect: false, axis: 'xy' },
+                onHover: function(evt, active, chart) {
+                    // nearest point across all series -> the line under the
+                    // pointer; null means nothing is near (all stay bold)
+                    var idx = (active && active.length) ? active[0].datasetIndex : null;
+                    potFocus(chart, idx);
+                },
                 plugins: {
                     legend: {
                         position: 'bottom',
@@ -1810,9 +2221,15 @@ document.addEventListener('DOMContentLoaded', function() {
                         boxHeight: 6,
                         boxPadding: 4,
                         callbacks: {
-                            title: function(ctx) { return ctx[0].label; },
+                            // Phone axis shows the short label — the tooltip
+                            // still carries the full exam name.
+                            title: function(ctx) {
+                                var i = ctx[0].dataIndex;
+                                return potFullLabels[i] || ctx[0].label;
+                            },
                             label: function(ctx) {
-                                return ctx.dataset.label + ': ' + (Number(ctx.parsed.y) || 0).toFixed(2) + ' pts';
+                                // target: "Grade 10 Red: 2" — no unit suffix
+                                return ctx.dataset.label + ': ' + (Number(ctx.parsed.y) || 0);
                             }
                         }
                     }
@@ -1820,32 +2237,63 @@ document.addEventListener('DOMContentLoaded', function() {
                 scales: {
                     x: {
                         offset: true,
-                        grid: { display: false },
-                        border: { color: '#e2e8f0', width: 1.5 },
+                        /* Matching vertical gridlines on the performance
+                           chart so both plots share one treatment. */
+                        grid: { color: '#e5eaf1', drawTicks: false },
+                        border: { color: '#94a3b8', width: 1.5 },
                         ticks: {
                             color: '#475569',
-                            maxRotation: 40,
-                            minRotation: 0,
-                            font: { size: 11, weight: '600' },
-                            autoSkipPadding: 14
+                            /* Target-style: full names angled 45° on phones;
+                               auto-skip on collision so they never overlap. */
+                            maxRotation: anaPhone ? 45 : 0,
+                            minRotation: anaPhone ? 45 : 0,
+                            font: { size: anaPhone ? 10 : 11, weight: '600' },
+                            /* Phone: show EVERY label like the target — the
+                               45° stagger keeps adjacent text from touching,
+                               so Chart.js's auto-skip isn't needed. */
+                            autoSkip: anaPhone ? false : true,
+                            autoSkipPadding: anaPhone ? 12 : 24,
+                            padding: 8
                         }
                     },
                     y: {
                         beginAtZero: false,
                         grace: '10%',
-                        grid: { color: '#f1f5f9', drawTicks: false },
-                        border: { display: false },
+                        grid: { color: '#dbe2ea', drawTicks: false },
+                        border: { color: '#94a3b8', display: true },
                         ticks: {
-                            color: '#94a3b8',
-                            font: { size: 11 },
-                            padding: 8,
-                            // 2 dp: a 1-dp scale duplicated ticks on narrow
-                            // ranges (2.3, 2.3, 2.4 …).
-                            callback: function(value) { return Number(value).toFixed(2); }
+                            color: '#64748b',
+                            /* Phone: bigger y-axis numerals — 10px read as
+                               "tiny"; 12px matches the target's clarity. */
+                            font: { size: anaPhone ? 14 : 11 },
+                            padding: anaPhone ? 8 : 8,
+                            maxTicksLimit: 6,
+                            // Integer ticks when the range is wide enough
+                            // (the target's 1–5), decimals when it is not —
+                            // a fixed precision 0 collapsed a 2.09–2.95
+                            // range to just "2" and "3", hiding the shape.
+                            callback: function(value, index, ticks) {
+                                var lo = Math.min.apply(null, ticks);
+                                var hi = Math.max.apply(null, ticks);
+                                var span = hi - lo;
+                                var dp = span >= 4 ? 0 : (span >= 1.5 ? 1 : 2);
+                                var s = Number(value).toFixed(dp);
+                                if (dp > 0 && s.indexOf('.') > -1) {
+                                    s = s.replace(/0+$/, '').replace(/\.$/, '');
+                                }
+                                return s;
+                            }
                         }
                     }
                 }
             }
+        });
+        // Leaving the chart returns every line to bold. Chart.js re-renders
+        // from its own (now stale) active state on the same event, so the
+        // reset is repeated on the next frame to win that race.
+        ptCtx.addEventListener('mouseleave', function() {
+            potFocus(potChart, null);
+            requestAnimationFrame(function() { potFocus(potChart, null); });
         });
     } else if (ptCtx) {
         // Nothing to plot yet — hide the blank canvas and say why instead
@@ -1855,6 +2303,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /* ── Breakdown data + first paint ────────────────────────────── */
+    // ordered_levels drives the band columns; declared here because the
+    // old grade-distribution chart that owned it is gone.
+    var anaLevels = [{% for lvl in ordered_levels %}'{{ lvl }}'{% if not forloop.last %},{% endif %}{% endfor %}];
     _bdData.gradeBreakdown = {{ grade_breakdown_json|safe }};
     _bdData.totalRow = {{ total_row_json|safe }};
     _bdData.subjectBreakdowns = {{ subject_breakdowns_json|safe }};

@@ -585,14 +585,32 @@ def populate_exam_summaries(
         student_ids = [s.id for s in all_students]
 
         # ── 3. Compute stream_rank and grade_rank in Python ────────────────
-        grade_sorted = sorted(
-            student_ids,
-            key=lambda sid: (
-                -(student_marks.get(sid, {}).get('total_marks', 0)),
-                -(student_marks.get(sid, {}).get('total_points', 0)),
-                sid,
-            ),
-        )
+        # The admin's ranking method (Publish Results → Ranking Criteria)
+        # decides the order: mean marks → average mark per subject first,
+        # mean points → average points per subject first; the raw total of
+        # the same metric breaks ties, then student id for stability.
+        from .models import Exam
+
+        ranking_method = 'mean_marks'
+        exam_row = Exam.all_objects.filter(
+            school=school, name=exam_name, year=year, term=term,
+            school_section=school_section, sub_section=sub_section,
+        ).first()
+        if exam_row:
+            ranking_method = exam_row.ranking_method or 'mean_marks'
+
+        def _rank_key(sid):
+            m = student_marks.get(sid, {})
+            count = m.get('subject_count', 0) or 0
+            total_m = m.get('total_marks', 0)
+            total_p = m.get('total_points', 0)
+            mean_m = (total_m / count) if count else 0
+            mean_p = (total_p / count) if count else 0
+            if ranking_method == 'mean_points':
+                return (-mean_p, -total_p, sid)
+            return (-mean_m, -total_m, sid)
+
+        grade_sorted = sorted(student_ids, key=_rank_key)
         grade_ranks = {}
         for rank, sid in enumerate(grade_sorted, start=1):
             grade_ranks[sid] = rank
@@ -605,14 +623,7 @@ def populate_exam_summaries(
 
         stream_ranks = {}
         for stream_name, sids in stream_groups.items():
-            sids_sorted = sorted(
-                sids,
-                key=lambda sid: (
-                    -(student_marks.get(sid, {}).get('total_marks', 0)),
-                    -(student_marks.get(sid, {}).get('total_points', 0)),
-                    sid,
-                ),
-            )
+            sids_sorted = sorted(sids, key=_rank_key)
             for rank, sid in enumerate(sids_sorted, start=1):
                 stream_ranks[sid] = rank
 

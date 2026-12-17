@@ -13,6 +13,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
 from ..models import (
+    Exam,
     Grade,
     SmsAnnouncement,
     SmsPackage,
@@ -106,6 +107,38 @@ def communications(request):
         .values_list("name", flat=True).distinct()
     )
 
+    # "Send Results" from Manage Exams deep-links here: the composer opens
+    # on the Exam Results final step, headed exactly as the target shows it.
+    send_results = None
+    _sr_exam_id = request.GET.get("send_results")
+    if _sr_exam_id:
+        try:
+            _sr_id = int(str(_sr_exam_id).strip())
+        except (TypeError, ValueError):
+            _sr_id = 0
+        _sr_class = (request.GET.get("class_name") or "").strip()
+        _sr_exam = Exam.all_objects.filter(
+            school=school, id=_sr_id, is_deleted=False
+        ).first()
+        if _sr_exam and _sr_class:
+            from .constants import normalize_exam_display_name
+
+            send_results = {
+                "exam_id": _sr_exam.id,
+                "class_name": _sr_class,
+                # raw name — what the marks ledger / exam API keys on
+                "exam_name": _sr_exam.name,
+                # display name — what Manage Exams shows in the row
+                "exam_label": normalize_exam_display_name(_sr_exam.name),
+                "year": _sr_exam.year,
+                "term": _sr_exam.term,
+                "heading": (
+                    f"Send Results \u2013 {_sr_class} \u2013 "
+                    f"{normalize_exam_display_name(_sr_exam.name)} "
+                    f"\u2013 ({_sr_exam.year} {_sr_exam.term})"
+                ),
+            }
+
     # "View Inbox" — platform notices from the Mainametrics team (never billed).
     announcements = [
         {
@@ -162,5 +195,6 @@ def communications(request):
         "provider": get_payment_adapter().name,
         "sender_status": wallet.sender_id_status,
         "is_admin": True,
+        "send_results": send_results,
     }
     return render(request, "students/communications.html", context)

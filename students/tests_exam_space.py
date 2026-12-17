@@ -278,12 +278,6 @@ class TestCollisionBlocking(ExamSpaceBase):
     def test_closed_twin_blocks_instead_of_500(self):
         """Regression: this used to raise IntegrityError (HTTP 500)."""
         self.create("Opener", classes=["Grade 4", "Grade 5", "Grade 6"], follow=True)
-        self.client.post(reverse("manage_exams"), {
-            "action_type": "toggle_status",
-            "exam_id": self.exams.get(name="Opener").pk,
-            "year": 2026,
-        })
-        self.assertEqual(self.exams.get(name="Opener").status, "closed")
         resp = self.create("Opener", classes=["Grade 6"], follow=True)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self.exams.filter(name="Opener").count(), 1)
@@ -299,7 +293,7 @@ class TestCollisionBlocking(ExamSpaceBase):
         self.assertTrue(self.exams.get(name="Opener").is_deleted)
         resp = self.create("Opener", classes=["Grade 6"], follow=True)
         msgs = " ".join(self.messages_of(resp))
-        self.assertIn("Deleted Assessments", msgs)
+        self.assertIn("Deleted Exams", msgs)
         self.assertEqual(self.exams.filter(name="Opener", is_deleted=True).count(), 1)
         self.assertEqual(self.exams.filter(name="Opener", is_deleted=False).count(), 0)
 
@@ -317,18 +311,18 @@ class TestCollisionBlocking(ExamSpaceBase):
 # ══════════════════════════════════════════════════════════════════════
 class TestDisplayScoping(ExamSpaceBase):
     def test_no_cross_section_merge(self):
+        """Same-name exams across sections render as ONE grouped row
+        with their classes merged and sorted ascending."""
         self.create("Opener", classes=["Grade 1", "Grade 2"])
         self.create("Opener", classes=["Grade 6"])
         self.create("Opener", classes=["Grade 8"])
         rows = self.manage_rows()
         # Manage Exams displays the *normalized* name.
         opener = [r for r in rows if r[1] == normalize_exam_display_name("Opener")]
-        self.assertEqual(len(opener), 3, opener)
-        self.assertEqual({r[0] for r in opener},
-                         {"Lower Primary", "Upper Primary", "Junior Secondary"})
+        self.assertEqual(len(opener), 1, opener)
         self.assertEqual(
-            {tuple(sorted(r[3])) for r in opener},
-            {("Grade 1", "Grade 2"), ("Grade 6",), ("Grade 8",)},
+            opener[0][3],
+            ["Grade 1", "Grade 2", "Grade 6", "Grade 8"],
         )
 
     def test_submissions_outside_scope_do_not_appear(self):
@@ -374,7 +368,7 @@ class TestDisplayScoping(ExamSpaceBase):
         # empty qs when no tenant is bound — use all_objects for test writes.
         MarkSubmission.all_objects.filter(exam_name="Statused").update(status="published")
         row = self.row_named("Statused", "Upper Primary")
-        self.assertEqual(row[4]["Grade 6"], "Published")
+        self.assertEqual(row[4]["Grade 6"], "Released")
 
     def test_section_label_values(self):
         for name, classes, expect in (
@@ -394,18 +388,6 @@ class TestDisplayScoping(ExamSpaceBase):
 # D. Action endpoints stay scoped
 # ══════════════════════════════════════════════════════════════════════
 class TestActionScoping(ExamSpaceBase):
-    def test_toggle_status_affects_only_its_section(self):
-        self.create("Toggle", classes=["Grade 1", "Grade 2"])
-        self.create("Toggle", classes=["Grade 6"])
-        lower = self.exams.get(name="Toggle", sub_section="LOWER")
-        upper = self.exams.get(name="Toggle", sub_section="UPPER")
-        self.client.post(reverse("manage_exams"), {
-            "action_type": "toggle_status", "exam_id": lower.pk, "year": 2026,
-        })
-        lower.refresh_from_db(); upper.refresh_from_db()
-        self.assertEqual(lower.status, "closed")
-        self.assertEqual(upper.status, "active")
-
     def test_per_class_delete_removes_only_that_class(self):
         self.create("DelTest", classes=["Grade 4", "Grade 5", "Grade 6"])
         for g in ("Grade 4", "Grade 5"):
@@ -439,26 +421,65 @@ class TestActionScoping(ExamSpaceBase):
         self.assertEqual(g4.status, "returned")
         self.assertEqual(g5.status, "published")
 
-    def test_withdraw_on_closed_exam_refused(self):
+    def test_withdraw_works_on_auto_closed_exam_and_reopens_it(self):
+        """'closed' is set only by auto-close, and Withdraw is shown on exactly
+        those fully-Released rows — refusing them made the button a dead end.
+
+        A withdraw must therefore go through AND reopen the exam, since the
+        class is no longer Released.
+        """
         self.create("CW", classes=["Grade 6"])
         self.make_submission("Grade 6", "CW", status="published")
         exam = self.exams.get(name="CW")
-        self.client.post(reverse("manage_exams"), {
-            "action_type": "toggle_status", "exam_id": exam.pk, "year": 2026,
-        })
+        exam.status = "closed"  # as auto_close_exam_if_released would set it
+        exam.save(update_fields=["status"])
         self.client.post(reverse("manage_exams"), {
             "action_type": "withdraw_results",
             "withdraw_exam_id": exam.pk, "withdraw_class_name": "Grade 6", "year": 2026,
         })
         sub = MarkSubmission.all_objects.get(school=self.school, exam_name="CW")
-        self.assertEqual(sub.status, "published", "closed exam must refuse withdraw")
+        self.assertEqual(sub.status, "returned", "auto-closed exam must still withdraw")
+        self.assertIsNotNone(sub.withdrawn_at, "withdraw must stamp withdrawn_at")
+        exam.refresh_from_db()
+        self.assertEqual(exam.status, "active",
+                         "withdrawing breaks 'all Released', so the exam reopens")
+
+    def test_release_undoes_a_withdraw(self):
+        """Release exam puts back exactly what the withdraw pulled."""
+        self.create("Rel", classes=["Grade 5"])
+        self.make_submission("Grade 5", "Rel", status="published")
+        exam = self.exams.get(name="Rel")
+
+        self.client.post(reverse("manage_exams"), {
+            "action_type": "withdraw_results",
+            "withdraw_exam_id": exam.pk, "withdraw_class_name": "Grade 5", "year": 2026,
+        })
+        sub = MarkSubmission.all_objects.get(school=self.school, exam_name="Rel")
+        self.assertEqual(sub.status, "returned")
+
+        resp = self.client.post(reverse("manage_exams"), {
+            "action_type": "release_exam",
+            "release_exam_id": exam.pk, "release_class_name": "Grade 5", "year": 2026,
+        }, follow=True)
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, "published", "release must undo the withdraw")
+        self.assertIsNone(sub.withdrawn_at, "release must clear the marker")
+        msgs = [m.message for m in resp.context["messages"]]
+        self.assertIn("Exam released successfully", msgs)
+
+        # releasing again is a friendly no-op, not a crash
+        resp = self.client.post(reverse("manage_exams"), {
+            "action_type": "release_exam",
+            "release_exam_id": exam.pk, "release_class_name": "Grade 5", "year": 2026,
+        }, follow=True)
+        msgs = [m.message for m in resp.context["messages"]]
+        self.assertTrue(any("Nothing to release" in m for m in msgs), msgs)
 
     def test_delete_whole_exam_requires_open_status(self):
         self.create("Whole", classes=["Grade 6"])
         exam = self.exams.get(name="Whole")
-        self.client.post(reverse("manage_exams"), {
-            "action_type": "toggle_status", "exam_id": exam.pk, "year": 2026,
-        })
+        exam.status = "closed"  # as auto_close_exam_if_released would set it
+        exam.save(update_fields=["status"])
         self.client.post(reverse("manage_exams"), {
             "action_type": "delete_exam", "exam_id": exam.pk, "year": 2026,
         })
@@ -467,9 +488,8 @@ class TestActionScoping(ExamSpaceBase):
 
     def test_forged_exam_id_is_rejected(self):
         for payload in (
-            {"action_type": "toggle_status", "exam_id": "abc", "year": 2026},
+            {"action_type": "delete_exam", "exam_id": "abc", "year": 2026},
             {"action_type": "delete_exam", "exam_id": "-5", "year": 2026},
-            {"action_type": "toggle_status", "year": 2026},
         ):
             resp = self.client.post(reverse("manage_exams"), payload)
             self.assertEqual(resp.status_code, 302)
@@ -1190,6 +1210,76 @@ class TestAnalyseSnapshotScopingAndNumbers(ExamSpaceBase):
         self.assertEqual(total["BE1"], 2)
         self.assertEqual(total["mean_marks"], 20.0)  # (60+20)/4
         self.assertEqual(total["mean_points"], 2.0)  # (3*2+1*2)/4
+
+    def test_teacher_columns_class_teacher_overall_subject_teacher_per_subject(self):
+        """Overall breakdown rows carry the CLASS teacher; rows of a
+        single-subject breakdown carry the SUBJECT teacher from
+        SubjectAssignment (never the class teacher, never blank)."""
+        import json
+
+        from .models import SubjectAssignment
+
+        class_user = User.objects.create_user(
+            username="g7_blue_class_t", password="x-pass-12345",
+            first_name="Clara", last_name="Classer",
+        )
+        class_teacher = Teacher.objects.create(
+            school=self.school, user=class_user, school_section="JSS",
+            assigned_task="Class Teacher Grade 7 Blue",
+            tsc_number="TSC-CLS-7", phone_number="0711000011",
+        )
+        subj_user = User.objects.create_user(
+            username="g7_blue_math_t", password="x-pass-12345",
+            first_name="Mona", last_name="Maths",
+        )
+        subj_teacher = Teacher.objects.create(
+            school=self.school, user=subj_user, school_section="JSS",
+            tsc_number="TSC-MATH-1", phone_number="0711000012",
+        )
+        SubjectAssignment.objects.create(
+            school=self.school, teacher_profile=subj_teacher,
+            subject=self.subject, class_name="Grade 7", stream="Blue",
+            school_section="JSS", sub_section=None,
+        )
+
+        resp = self._page()
+
+        # (a) Overall grade breakdown keeps the CLASS teacher per stream
+        # (rendered via Teacher.get_full_title → "Mr. Clara").
+        overall = {r["form"]: r for r in resp.context["grade_breakdown"]}
+        blue_overall = overall["Grade 7 Blue"]
+        self.assertEqual(blue_overall["teacher"], "Mr. Clara")
+        self.assertEqual(blue_overall["tsc"], "TSC-CLS-7")
+        # No class teacher on Yellow → '-', never blank.
+        self.assertEqual(overall["Grade 7 Yellow"]["teacher"], "-")
+        self.assertEqual(overall["Grade 7 Yellow"]["tsc"], "-")
+
+        # (b) Single-subject rows switch to the SUBJECT teacher.
+        sb = json.loads(resp.context["subject_breakdowns_json"])
+        bd_rows = {r["form"]: r for r in sb["Mathematics"]["rows"]}
+        blue_math = bd_rows["Grade 7 Blue"]
+        self.assertEqual(blue_math["teacher"], "Mona Maths")
+        self.assertEqual(blue_math["tsc"], "TSC-MATH-1")
+        self.assertNotEqual(blue_math["teacher"], blue_overall["teacher"])
+        # The subject total row lists every Math teacher of the grade.
+        self.assertEqual(sb["Mathematics"]["total"]["teacher"], "Mona Maths")
+        self.assertEqual(sb["Mathematics"]["total"]["tsc"], "TSC-MATH-1")
+        # A stream with no dedicated assignment falls back to the grade's
+        # subject teacher (mirrors stream_tch.get(stream, subject_teachers)).
+        self.assertEqual(bd_rows["Grade 7 Yellow"]["teacher"], "Mona Maths")
+
+    def test_subject_breakdown_teacher_is_dash_when_no_assignment(self):
+        """With no SubjectAssignment at all the subject columns render
+        '-', never blank."""
+        import json
+
+        resp = self._page()
+        sb = json.loads(resp.context["subject_breakdowns_json"])
+        for r in sb["Mathematics"]["rows"]:
+            self.assertEqual(r["teacher"], "-")
+            self.assertEqual(r["tsc"], "-")
+        self.assertEqual(sb["Mathematics"]["total"]["teacher"], "-")
+        self.assertEqual(sb["Mathematics"]["total"]["tsc"], "-")
 
     def test_fully_absent_learner_is_absent_not_a_sitter(self):
         """A learner with no scored subject gets a snapshot row (overall_plv

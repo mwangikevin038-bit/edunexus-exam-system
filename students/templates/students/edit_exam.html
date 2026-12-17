@@ -19,79 +19,106 @@
     }
 
     .app-content {
-        background: var(--en-surface);
+        background: #e2e8f0; /* premium surface grey — matches every Exams page */
     }
 
     .edit-exam-page {
         min-height: 100vh;
-        background: var(--en-surface);
-        padding: 32px;
+        background: #e2e8f0;
+        padding: 20px 24px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
 
+    /* Phone fit — same desktop design, clear of the fixed bottom nav. */
+    @media (max-width: 1023px) {
+        .edit-exam-page {
+            padding: 14px 14px calc(56px + env(safe-area-inset-bottom, 0px) + 20px) !important;
+        }
+    }
+
+    /* ── Card ─────────────────────────────────────────────── */
     .edit-exam-card {
-        background: var(--en-white);
-        border: 1px solid var(--en-border);
-        border-radius: 0;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px; /* target: rounded card */
         width: 100%;
+        overflow: hidden;
     }
 
     .edit-exam-card-header {
-        padding: 20px 24px;
-        border-bottom: 1px solid var(--en-border);
+        padding: 16px 24px;
+        border-bottom: 1px solid #e5e7eb;
     }
 
-    .edit-exam-card-header h1,
-    .edit-exam-card-header h2 {
+    .edit-exam-card-header h1 {
         margin: 0;
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 700;
-        color: var(--en-text);
-    }
-
-    .edit-exam-card-header p {
-        margin: 6px 0 0;
-        font-size: 13px;
-        color: var(--en-text-muted);
+        color: #1f2937; /* target: dark slate, not navy */
+        letter-spacing: -0.01em;
     }
 
     .edit-exam-card-body {
-        padding: 24px;
+        padding: 18px 24px 20px;
     }
 
+    /* ── Alerts (non-success messages) ────────────────────── */
+    .edit-exam-alert {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 14px;
+    }
+    .edit-exam-alert i { font-size: 17px; flex-shrink: 0; }
+    .edit-exam-alert-error   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .edit-exam-alert-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .edit-exam-alert-info    { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+    /* ── Exam Name ────────────────────────────────────────── */
     .edit-exam-label {
         display: block;
         font-size: 14px;
         font-weight: 700;
-        color: var(--en-text);
+        color: #1f2937;
         margin-bottom: 8px;
     }
 
-    .edit-exam-input {
+    /* element+class + !important: base.css's system-wide royal-blue
+       ring uses :is(input:not([type=checkbox]):not([type=radio]):…)
+       which computes to (0,6,1) — it beats every plain class rule, so
+       the target's soft grey field needs !important to win. */
+    input.edit-exam-input {
         width: 100%;
-        height: 44px;
-        border: 1px solid var(--en-border);
-        border-radius: 0;
+        height: 38px;
+        border: 1px solid #d7dee8 !important;
+        border-radius: 4px;
         padding: 0 14px;
         font-size: 14px;
-        color: var(--en-text-muted);
-        background: var(--en-surface);
+        color: #1f2937;
+        background: #e2e8f0;
         transition: all 0.15s ease;
     }
 
     .edit-exam-input:focus {
         outline: none;
+        border-color: #9db4d0 !important;
+        box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.08);
     }
 
-    /* Editable state uses the system green (#4CAF50), never the old lime. */
+    /* Editable state — light green field with a green ring (target) */
     .edit-exam-input.editable {
-        background: rgba(76, 175, 80, 0.05);
-        color: var(--en-text);
-        border-color: #4CAF50;
-        box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.15);
+        background: #f0fdf4;
+        color: #1f2937;
+        border-color: #4CAF50 !important;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.15);
     }
 
     .edit-exam-input.invalid {
-        border-color: #dc2626;
+        border-color: #dc2626 !important;
         box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
     }
 
@@ -103,194 +130,266 @@
         font-size: 13px;
         font-weight: 600;
         color: #dc2626;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
+    .edit-exam-field-error.show { display: flex; }
+    .edit-exam-field-error.neutral { color: #64748b; font-weight: 500; }
 
-    .edit-exam-field-error.show {
-        display: flex;
-    }
-
-    .edit-exam-field-error.neutral {
-        color: var(--en-text-muted);
-        font-weight: 500;
-    }
-
-    .edit-exam-field-error.neutral i {
-        color: var(--en-text-muted);
-    }
-
-    .edit-exam-btn-row {
+    /* Update Name — light blue-grey button, right aligned */
+    .ee-name-actions {
         display: flex;
         justify-content: flex-end;
-        margin-top: 16px;
+        margin-top: 12px;
     }
 
-    .edit-exam-btn {
+    .ee-btn-update {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        padding: 8px 18px;
-        border: 1px solid var(--en-border);
-        border-radius: 4px;
+        gap: 8px;
+        background: #dbe4ef;
+        color: #1e3a8a;
+        border: 1px solid #c6d3e6;
+        border-radius: 8px;
+        padding: 8px 16px;
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
-        background: var(--en-surface);
-        color: var(--en-text-muted);
         transition: all 0.15s ease;
     }
+    .ee-btn-update:hover { background: #cfdcf0; }
+    .ee-btn-update.active {
+        background: #3b82f6;
+        color: #ffffff;
+        border-color: #3b82f6;
+    }
+    .ee-btn-update.active:hover { background: #2563eb; border-color: #2563eb; }
+    .ee-btn-update:disabled { opacity: 0.65; cursor: not-allowed; }
+    .ee-btn-update i { font-size: 16px; }
 
-    .edit-exam-btn:hover {
-        background: var(--en-surface-hover);
+    /* ── Add Form(s) section ──────────────────────────────── */
+    .ee-section-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 18px 0 10px;
     }
 
-    .edit-exam-btn.active {
-        background: #2563eb;
-        color: white;
-        border-color: #2563eb;
+    .ee-class-list {
+        border-bottom: 1px solid #e5e7eb;
     }
 
-    .edit-exam-btn.active:hover {
-        background: #1d4ed8;
+    .ee-class-row {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 10px 16px;
+    }
+    /* Target: plain white rows separated by light lines. */
+    .ee-class-row:nth-child(odd),
+    .ee-class-row:nth-child(even) { background: #ffffff; }
+    .ee-class-row + .ee-class-row { border-top: 1px solid #eef1f5; }
+
+    /* Large square checkbox, green tick when selected */
+    .ee-class-row input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex-shrink: 0;
+        border: 1.5px solid #94a3b8;
+        border-radius: 4px;
+        background: #ffffff;
+        cursor: pointer;
+        position: relative;
+        transition: all 0.15s ease;
+    }
+    .ee-class-row input[type="checkbox"]:hover { border-color: #4CAF50; }
+    .ee-class-row input[type="checkbox"]:checked {
+        background: #4CAF50;
+        border-color: #4CAF50;
+    }
+    .ee-class-row input[type="checkbox"]:checked::after {
+        content: '';
+        position: absolute;
+        left: 6px;
+        top: 2px;
+        width: 4px;
+        height: 9px;
+        border: solid #ffffff;
+        border-width: 0 2.5px 2.5px 0;
+        transform: rotate(45deg);
     }
 
-    .edit-exam-btn:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
-
-    .edit-exam-btn i {
+    .ee-class-name {
         font-size: 14px;
+        font-weight: 500;
+        color: #1f2937;
+        min-width: 130px;
+        cursor: pointer;
     }
 
-    .edit-exam-classes-info {
+    /* Mint-green minimum-subjects field — target: white field with a
+       clearly green border. */
+    /* element+class + !important — beats base.css's (0,6,1) system-wide
+       royal-blue ring so the field keeps the target's green border. */
+    input.ee-min-input {
+        flex: 1;
+        min-width: 0;
+        height: 34px;
+        border: 1px solid #5ecb96 !important;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #1f2937;
+        padding: 0 14px;
         font-size: 14px;
-        color: var(--en-text);
-        margin-top: 20px;
+        transition: all 0.15s ease;
+    }
+    .ee-min-input::placeholder { color: #93a3ad; }
+    .ee-min-input:focus {
+        outline: none;
+        border-color: #7dd3a8 !important;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+    }
+    /* Mandatory but left blank on a ticked row */
+    .ee-min-input.missing {
+        border-color: #dc2626 !important;
+        background: #fef2f6;
+    }
+    .ee-min-input.missing:focus {
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
     }
 
-    .edit-exam-back {
-        display: inline-flex;
+    .ee-empty {
+        padding: 24px 20px;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 500;
+        color: #94a3b8;
+        background: #fafbfc;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .ee-add-error {
+        display: none;
         align-items: center;
         gap: 6px;
-        margin-top: 20px;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #dc2626;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .ee-add-error.show { display: flex; }
+
+    /* ── Footer actions: Back left, Add Selected right ────── */
+    .ee-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .ee-btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #f1f3f6;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
         padding: 8px 16px;
-        background: var(--en-surface);
-        color: var(--en-text);
-        border: 1px solid var(--en-border);
-        border-radius: 4px;
         font-size: 14px;
         font-weight: 600;
         text-decoration: none;
+        transition: all 0.15s ease;
     }
+    .ee-btn-back:hover { background: #e9edf2; }
+    .ee-btn-back i { font-size: 16px; }
 
-    .edit-exam-back:hover {
-        background: var(--en-surface-hover);
-    }
-
-    .edit-exam-back i {
-        font-size: 14px;
-    }
-
-    .edit-exam-toast {
-        position: fixed;
-        top: 80px;
-        right: 32px;
-        background: #4CAF50;
-        color: white;
-        padding: 12px 20px;
-        border-radius: 4px;
-        display: flex;
+    .ee-btn-add {
+        display: inline-flex;
         align-items: center;
         gap: 8px;
+        background: #3b82f6;
+        color: #ffffff;
+        border: 1px solid #3b82f6;
+        border-radius: 8px;
+        padding: 8px 18px;
         font-size: 14px;
         font-weight: 600;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-        z-index: 1000;
-        animation: toastSlideIn 0.3s ease, toastFadeOut 0.3s ease 2.7s forwards;
+        cursor: pointer;
+        transition: all 0.15s ease;
     }
+    .ee-btn-add:hover { background: #2563eb; border-color: #2563eb; }
+    .ee-btn-add:disabled { opacity: 0.65; cursor: not-allowed; }
+    .ee-btn-add i { font-size: 16px; }
 
-    /* Inline flash banner for error / warning messages. The toast above only
-       covers success — without this, failed saves look like no-ops. */
-    .edit-exam-alert {
+    .ee-already {
+        margin-top: 14px;
+        font-size: 13px;
+        color: #64748b;
+    }
+    .ee-already strong { color: #334155; }
+
+    /* ── Toasts — top centre, white card (target) ─────────── */
+    .edit-exam-toast {
+        position: fixed;
+        top: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
         display: flex;
-        align-items: flex-start;
-        gap: 8px;
-        padding: 10px 14px;
-        margin-bottom: 16px;
-        border: 1px solid;
-        border-radius: 4px;
-        font-size: 13.5px;
+        align-items: center;
+        gap: 10px;
+        background: #ffffff;
+        color: #1f2937;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 11px 18px;
+        font-size: 14px;
         font-weight: 600;
-        line-height: 1.45;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+        animation: eeToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        max-width: calc(100vw - 32px);
     }
-
-    .edit-exam-alert i {
-        font-size: 16px;
+    .edit-exam-toast i {
+        font-size: 20px;
+        color: #2563eb;
         flex-shrink: 0;
-        margin-top: 1px;
     }
-
-    .edit-exam-alert-error {
-        background: #fef2f2;
-        border-color: #fca5a5;
-        color: #b91c1c;
+    .edit-exam-toast.toast-success i { color: #22c55e; }
+    @keyframes eeToastIn {
+        from { opacity: 0; transform: translate(-50%, -10px); }
+        to { opacity: 1; transform: translate(-50%, 0); }
     }
-
-    .edit-exam-alert-warning {
-        background: #fffbeb;
-        border-color: #fcd34d;
-        color: #92400e;
-    }
-
-    .edit-exam-alert-info {
-        background: #eff6ff;
-        border-color: #bfdbfe;
-        color: #1d4ed8;
-    }
-
-    @keyframes toastSlideIn {
-        from { transform: translateX(100px); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-
     @keyframes toastFadeOut {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(100px); opacity: 0; }
+        to { opacity: 0; transform: translate(-50%, -8px); }
     }
 
-    /* ── Mobile ─────────────────────────────────────────────── */
-    @media (max-width: 640px) {
-        .edit-exam-page {
-            padding: 16px;
-        }
-
-        .edit-exam-card-header {
-            padding: 16px;
-        }
-
-        .edit-exam-card-body {
-            padding: 16px;
-        }
-
-        .edit-exam-btn-row .edit-exam-btn {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .edit-exam-toast {
-            right: 16px;
-            left: 16px;
-            top: 72px;
-            justify-content: center;
-        }
+    /* ── Mobile ───────────────────────────────────────────── */
+    @media (max-width: 767px) {
+        .edit-exam-card-header { padding: 14px 16px; }
+        .edit-exam-card-header h1 { font-size: 16px; }
+        .edit-exam-card-body { padding: 16px 14px 20px; }
+        /* Target: ONE line per form row — checkbox, label and the
+           green field sit side by side; the placeholder clips at the
+           field edge exactly like the target's. */
+        .ee-class-row { flex-wrap: nowrap; gap: 10px; padding: 10px 12px; }
+        .ee-class-name { min-width: 0; flex: 0 0 auto; white-space: nowrap; }
+        .ee-min-input { flex: 1 1 auto; min-width: 40px; padding: 0 10px; font-size: 13px; }
+        /* Back left / Add Selected right — one row, like the target. */
+        .ee-actions { gap: 10px; }
+        .ee-btn-back, .ee-btn-add { justify-content: center; padding: 9px 14px; font-size: 13.5px; }
     }
 </style>
 
 <div class="edit-exam-page">
     <div class="edit-exam-card">
         <div class="edit-exam-card-header">
-            <h1>Edit Assessment</h1>
-            <p>Rename an assessment. Marks, remarks and results follow the new name automatically.</p>
+            <h1>Edit Exam</h1>
         </div>
         <div class="edit-exam-card-body">
             {% if messages %}
@@ -310,6 +409,7 @@
             {% endfor %}
             {% endif %}
 
+            {# ── Rename ─────────────────────────────────── #}
             <form method="POST" id="editExamForm" novalidate>
                 {% csrf_token %}
                 <input type="hidden" name="exam_id" value="{{ exam.id }}">
@@ -331,22 +431,60 @@
                     <span id="examNameErrorText">Enter a name for the assessment.</span>
                 </p>
 
-                <div class="edit-exam-btn-row">
-                    <button type="submit" class="edit-exam-btn" id="updateBtn">
-                        <i class="ph ph-pencil-simple"></i>
+                <div class="ee-name-actions">
+                    <button type="submit" class="ee-btn-update" id="updateBtn">
+                        <i class="ph ph-square-pencil"></i>
                         Update Name
                     </button>
                 </div>
             </form>
 
-            <p class="edit-exam-classes-info">
-                Classes taking this exam: <strong>{{ classes_list }}</strong>
-            </p>
+            {# ── Add Form(s) that sat for the exam ───────── #}
+            <h2 class="ee-section-title">Add Form (s) that sat for the exam</h2>
 
-            <a href="{% url 'manage_exams' %}?tab=manage&year={{ exam.year }}" class="edit-exam-back">
-                <i class="ph ph-arrow-left"></i>
-                Back
-            </a>
+            <form method="POST" id="addClassesForm" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action_type" value="add_classes">
+                <input type="hidden" name="exam_id" value="{{ exam.id }}">
+
+                <div class="ee-class-list" id="eeClassList">
+                    {% for grade_name in available_classes %}
+                    <div class="ee-class-row">
+                        <input type="checkbox" name="selected_classes" value="{{ grade_name }}" id="eec_{{ forloop.counter }}">
+                        <label class="ee-class-name" for="eec_{{ forloop.counter }}">{{ grade_name }}</label>
+                        <input
+                            type="number"
+                            class="ee-min-input"
+                            name="min_{{ grade_name|slugify }}"
+                            min="1"
+                            placeholder="Minimum subjects that can be taken"
+                        >
+                    </div>
+                    {% empty %}
+                    <div class="ee-empty">Every form has already been added to this assessment.</div>
+                    {% endfor %}
+                </div>
+
+                <p class="ee-add-error" id="eeAddError">
+                    <i class="ph ph-warning-circle"></i>
+                    <span>Select at least one form to add.</span>
+                </p>
+
+                <div class="ee-actions">
+                    <a href="{% url 'manage_exams' %}?tab=manage&year={{ exam.year }}" class="ee-btn-back">
+                        <i class="ph ph-arrow-left"></i>
+                        Back
+                    </a>
+                    <button type="submit" class="ee-btn-add" id="eeAddBtn"{% if not available_classes %} disabled{% endif %}>
+                        Add Selected
+                        <i class="ph ph-check-circle"></i>
+                    </button>
+                </div>
+            </form>
+
+            <p class="ee-already">
+                Forms already on this assessment: <strong>{{ classes_list }}</strong>
+            </p>
         </div>
     </div>
 </div>
@@ -354,7 +492,7 @@
 {% if messages %}
 {% for message in messages %}
 {% if message.tags == 'success' %}
-<div class="edit-exam-toast" id="successToast">
+<div class="edit-exam-toast toast-success" id="successToast">
     <i class="ph ph-check-circle"></i>
     {{ message }}
 </div>
@@ -364,6 +502,7 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // ── Rename: two-step Update Name → Save Changes ─────────────
     const input = document.getElementById('examNameInput');
     const updateBtn = document.getElementById('updateBtn');
     const form = document.getElementById('editExamForm');
@@ -389,7 +528,25 @@ document.addEventListener('DOMContentLoaded', function() {
         input.setAttribute('readonly', true);
         input.classList.remove('editable');
         updateBtn.classList.remove('active');
-        updateBtn.innerHTML = '<i class="ph ph-pencil-simple"></i> Update Name';
+        updateBtn.innerHTML = '<i class="ph ph-square-pencil"></i> Update Name';
+    }
+
+    // Top-centre toast, same style as the target's notifications.
+    function showToast(text, kind) {
+        var old = document.getElementById('eeInfoToast');
+        if (old) old.remove();
+        var el = document.createElement('div');
+        el.className = 'edit-exam-toast' + (kind === 'success' ? ' toast-success' : '');
+        el.id = 'eeInfoToast';
+        var icon = document.createElement('i');
+        icon.className = kind === 'success' ? 'ph-fill ph-check-circle' : 'ph-fill ph-info';
+        el.appendChild(icon);
+        el.appendChild(document.createTextNode(text));
+        document.body.appendChild(el);
+        setTimeout(function() {
+            el.style.animation = 'toastFadeOut 0.3s ease forwards';
+            setTimeout(function() { el.remove(); }, 300);
+        }, 2700);
     }
 
     // Start in disabled state
@@ -405,14 +562,14 @@ document.addEventListener('DOMContentLoaded', function() {
             input.removeAttribute('readonly');
             input.classList.add('editable');
             updateBtn.classList.add('active');
-            updateBtn.innerHTML = '<i class="ph ph-check-circle"></i> Save Changes';
+            updateBtn.innerHTML = '<i class="ph-fill ph-check-circle"></i> Update';
             input.focus();
             input.select();
             return;
         }
 
         // Submitting — validate first so a blank / unchanged name never
-        // silently does nothing (the old code just fell through).
+        // silently does nothing.
         const value = input.value.replace(/\s+/g, ' ').trim();
 
         if (!value) {
@@ -422,8 +579,10 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         if (value === originalName.replace(/\s+/g, ' ').trim()) {
-            showFieldError('No changes to save.', true);
+            clearFieldError();
+            showToast('The exam name has not changed!', 'info');
             input.focus();
+            input.select();
             return;
         }
 
@@ -441,7 +600,69 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Toast auto-hide
+    // ── Add Form(s): one ticked row minimum, min subjects mandatory ──
+    const addForm = document.getElementById('addClassesForm');
+    const addError = document.getElementById('eeAddError');
+    const addErrorText = addError ? addError.querySelector('span') : null;
+    const addBtn = document.getElementById('eeAddBtn');
+
+    function showAddError(text) {
+        if (!addError) return;
+        if (addErrorText) addErrorText.textContent = text;
+        addError.classList.add('show');
+    }
+
+    if (addForm) {
+        addForm.addEventListener('change', function(e) {
+            if (e.target && e.target.name === 'selected_classes') {
+                addError.classList.remove('show');
+            }
+        });
+
+        // Typing clears the red "missing" flag on a min-subjects field.
+        addForm.addEventListener('input', function(e) {
+            if (e.target && e.target.classList && e.target.classList.contains('ee-min-input')) {
+                e.target.classList.remove('missing');
+                addError.classList.remove('show');
+            }
+        });
+
+        addForm.addEventListener('submit', function(e) {
+            const rows = addForm.querySelectorAll('.ee-class-row');
+            const missing = [];
+
+            rows.forEach(function(row) {
+                const cb = row.querySelector('input[name="selected_classes"]');
+                const min = row.querySelector('.ee-min-input');
+                if (!cb || !min) return;
+                if (cb.checked && !(min.value || '').trim()) {
+                    const label = row.querySelector('.ee-class-name');
+                    missing.push(label ? label.textContent.trim() : '');
+                    min.classList.add('missing');
+                } else {
+                    min.classList.remove('missing');
+                }
+            });
+
+            const checked = addForm.querySelectorAll('input[name="selected_classes"]:checked');
+            if (!checked.length) {
+                e.preventDefault();
+                showAddError('Select at least one form to add.');
+                return;
+            }
+
+            if (missing.length) {
+                e.preventDefault();
+                showAddError('Minimum subjects is required for ' + missing.join(', ') + '.');
+                return;
+            }
+
+            addBtn.disabled = true;
+            addBtn.innerHTML = 'Adding… <i class="ph ph-circle-notch"></i>';
+        });
+    }
+
+    // ── Toast auto-hide ─────────────────────────────────────────
     const toast = document.getElementById('successToast');
     if (toast) {
         setTimeout(function() {

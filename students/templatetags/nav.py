@@ -19,6 +19,7 @@ Active state is resolved in this order:
 3. The first item.
 """
 from functools import lru_cache
+from urllib.parse import urlsplit, parse_qs
 
 from django import template
 from django.template.base import TemplateSyntaxError
@@ -31,12 +32,14 @@ _MANAGE_EXAMS = "{% url 'manage_exams' %}"
 
 
 def _exams(grading_href):
-    """The four-tab Exams bar. Grading links either to the manage tab or
-    straight to the standalone grading-config page."""
+    """The Exams bar. Grading links either to the manage tab or
+    straight to the standalone grading-config page. Subject Paper
+    Ratios is its own page and sits next to Grading Systems."""
     return [
         (f"{_MANAGE_EXAMS}?tab=manage", "Manage Exams", "ph-gear-six"),
         (f"{_MANAGE_EXAMS}?tab=create", "Create Exam", "ph-plus-circle"),
         (grading_href, "Grading Systems", "ph-chart-line-up"),
+        ("{% url 'subject_paper_ratios' %}", "Subject Paper Ratios", "ph-network"),
         (f"{_MANAGE_EXAMS}?tab=deleted", "Deleted Exams", "ph-trash"),
     ]
 
@@ -129,7 +132,13 @@ def _render_href(context, source):
 
 
 def _match_index(request, rows):
-    """Index of the row linking to the page we are on, else ``None``."""
+    """Index of the row linking to the page we are on, else ``None``.
+
+    Exact match first; then a parameter-subset match so a page with extra
+    query params (``?tab=deleted&year=2026``) still highlights the row
+    whose href only carries ``?tab=deleted`` — otherwise selecting a year
+    fell back to highlighting the first item (Manage Exams).
+    """
     if request is None:
         return None
     current = request.get_full_path()
@@ -137,6 +146,20 @@ def _match_index(request, rows):
         href = row["href"]
         target = request.path + href if href.startswith("?") else href
         if target == current:
+            return index
+
+    cur = urlsplit(current)
+    cur_query = parse_qs(cur.query)
+    for index, row in enumerate(rows):
+        href = row["href"]
+        if "?" not in href:
+            continue
+        tgt = urlsplit(href)
+        if tgt.path and tgt.path != cur.path:
+            continue
+        tgt_query = parse_qs(tgt.query)
+        # Every param the href asks for must hold the same value here.
+        if tgt_query and all(cur_query.get(k) == v for k, v in tgt_query.items()):
             return index
     return None
 
@@ -182,4 +205,4 @@ def sub_nav(context, preset, active=None, only=None):
     for index, row in enumerate(rows):
         row["active"] = index == active_index
 
-    return {"items": rows}
+    return {"items": rows, "preset": preset}

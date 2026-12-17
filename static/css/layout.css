@@ -31,8 +31,10 @@
 
 /* ── Brand Panel (white — the wordmark shares the header surface) ─ */
 .header-brand {
-    width: 260px;
-    flex: 0 0 260px;
+    /* Driven by the same variable as the sidebar so the logo always stays
+       on the sidebar's vertical axis when --sidebar-width changes. */
+    width: var(--sidebar-width);
+    flex: 0 0 var(--sidebar-width);
     background: var(--en-bg-elevated, #ffffff);
     /* Hairline between the two headings: the wordmark and the school name
        sit on the same white surface now, so without this divider they read
@@ -47,27 +49,46 @@
     flex-shrink: 0;
 }
 
+/* Bare mark — no card, no radius, no shadow. The glyph sits directly on
+   the header surface so the lock-up reads as one unit, the way the
+   Zeraki icon does. Sized to leave headroom inside the brand panel:
+   200px panel − 2×24px padding = 152px, and mark+gap+wordmark must fit
+   inside that once METRICS carries its open tracking. */
 .brand-logo {
     height: 38px;
     width: auto;
-    border-radius: 10px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
+/* Two-line wordmark in the Zeraki lock-up: the brand name set large on
+   top, the descriptor small and letter-spaced beneath it, both flush
+   left so the two lines share one edge. */
 .brand-text {
-    font-size: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    line-height: 1;
     font-weight: 800;
-    color: #0f172a;
-    letter-spacing: -0.5px;
     white-space: nowrap;
-    display: inline-block;
+}
+.brand-main {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #4a90e2;
+    line-height: 1;
 }
 
-/* Two-tone wordmark: MAINA in black (inherits from .brand-text) and
-   METRICS in the system green — the same colour break as the logo, on the
-   white header surface where both halves stay legible. */
+/* Two-tone wordmark: MAINA in Zeraki blue above, METRICS in the system
+   green below. The premium lock-up treatment — the display word set
+   tight, the supporting word opened up — is what separates a designed
+   wordmark from two lines of stacked text. */
 .brand-accent {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
     color: var(--en-green, #4CAF50);
+    line-height: 1;
 }
 
 /* ── Surface Panel (white — client name + controls) ─────────── */
@@ -1906,29 +1927,36 @@ body.sidebar-collapsed .main-content {
     }
 }
 
-/* ── Toast Notifications ────────────────────────────────────── */
+/* ── Toast Notifications �───────────────────────────────────── */
+/* Target style: white pill, green circle check, plain dark text.
+   Pinned to the TOP (below the fixed header + sub-nav) so it never
+   sits over the page content the way a bottom-anchored snackbar did. */
 .en-toast {
     position: fixed;
-    bottom: 80px;
+    top: calc(var(--global-header-height) + var(--subnav-height) + 14px);
+    bottom: auto;
     left: 50%;
-    transform: translateX(-50%) translateY(20px);
+    transform: translateX(-50%) translateY(-16px);
     z-index: 100000;
-    background: #1e293b;
-    color: #fff;
-    padding: 12px 24px;
-    border-radius: 10px;
+    background: #ffffff;
+    color: #1f2937;
+    padding: 15px 26px 15px 16px;
+    border-radius: 12px;
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    font-size: 15px;
+    font-weight: 500;
+    /* Soft, wide shadow with a tight secondary layer so the card reads as
+       lifted rather than outlined — matches the Manage Exams toast. */
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.13), 0 2px 8px rgba(15, 23, 42, 0.05);
+    border: none;
     opacity: 0;
     transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
     max-width: 90vw;
-    text-align: center;
+    text-align: left;
     pointer-events: none;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 13px;
 }
 .en-toast.visible {
     opacity: 1;
@@ -1937,11 +1965,22 @@ body.sidebar-collapsed .main-content {
 .en-toast .toast-icon {
     display: inline-flex;
     flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
 }
-.en-toast-error { background: #dc2626; }
-.en-toast-success { background: #43A047; }
-.en-toast-warning { background: #d97706; }
-.en-toast-info { background: #1e293b; }
+.en-toast .toast-icon svg { width: 17px; height: 17px; }
+.en-toast-error   { background: #ffffff; color: #1f2937; }
+.en-toast-success { background: #ffffff; color: #1f2937; }
+.en-toast-warning { background: #ffffff; color: #1f2937; }
+.en-toast-info    { background: #ffffff; color: #1f2937; }
+.en-toast-error   .toast-icon { background: #ef4444; }
+.en-toast-success .toast-icon { background: #22c55e; }
+.en-toast-warning .toast-icon { background: #f59e0b; }
+.en-toast-info    .toast-icon { background: #3b82f6; }
 
 /* ═══════════════════════════════════════════════════════════════
    FORCE MOBILE — real phones only (html.force-mobile).

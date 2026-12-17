@@ -20,12 +20,12 @@
     }
 
     .app-content {
-        background: #f6f8fb;
+        background: var(--en-bg);
     }
 
     .pub-page {
         min-height: 100vh;
-        background: #f6f8fb;
+        background: var(--en-bg);
         padding: 30px 36px;
     }
 
@@ -333,12 +333,174 @@
         background: #15803d;
     }
 
-    .pub-actions-bar {
+    /* ── Ranking Criteria / Deviation Exam / Subject Grading ── */
+    .pub-radio-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 56px;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    /* The three new section headings are blue in the target design */
+    .pub-section-heading-blue {
+        color: #2563eb;
+    }
+
+    /* Zebra striping — the same shade used across the system's tables */
+    .pub-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+    }
+
+    .pub-radio {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        font-weight: 500;
+        color: #1e293b;
+        cursor: pointer;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .pub-radio input[type="radio"] {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: #2563eb;
+        cursor: pointer;
+    }
+
+    .pub-grade-select {
+        padding-right: 40px !important;
+    }
+
+    .pub-actions-left {
         display: flex;
         align-items: center;
         gap: 10px;
+    }
+
+    .pub-publish-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #3b82f6;
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        padding: 11px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        transition: background 0.15s ease;
+    }
+
+    .pub-publish-btn:hover { background: #2563eb; }
+    .pub-publish-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .pub-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
         margin-top: 20px;
     }
+
+    /* ── Publish confirmation (premium) ─────────────────────────── */
+    .pub-confirm-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+        animation: pubFade .18s ease;
+    }
+    .pub-confirm-overlay[hidden] { display: none; }
+    @keyframes pubFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pubPop {
+        from { opacity: 0; transform: translateY(12px) scale(.97); }
+        to   { opacity: 1; transform: none; }
+    }
+    .pub-confirm {
+        width: 100%;
+        max-width: 430px;
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 26px 26px 22px;
+        box-shadow: 0 28px 64px rgba(15, 23, 42, .30);
+        animation: pubPop .2s cubic-bezier(.2, .8, .3, 1);
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .pub-confirm-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(76, 175, 80, .13);
+        color: #2e7d32;
+        font-size: 22px;
+        margin-bottom: 14px;
+    }
+    .pub-confirm-title {
+        margin: 0 0 6px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.01em;
+    }
+    .pub-confirm-msg {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #475569;
+    }
+    .pub-confirm-result {
+        margin-top: 14px;
+        font-size: 13px;
+        line-height: 1.55;
+        border-radius: 10px;
+        padding: 12px 14px;
+    }
+    .pub-confirm-result[hidden] { display: none; }
+    .pub-confirm-result.ok   { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .pub-confirm-result.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .pub-confirm-result.err  { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .pub-confirm-result ul { margin: 6px 0 0; padding-left: 18px; }
+    .pub-confirm-result li { margin-bottom: 3px; }
+    .pub-confirm-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 22px;
+    }
+    .pub-confirm-btn {
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        border-radius: 9px;
+        padding: 11px 20px;
+        transition: all .15s ease;
+    }
+    .pub-confirm-btn.ghost { background: #f1f5f9; color: #334155; }
+    .pub-confirm-btn.ghost:hover { background: #e2e8f0; }
+    .pub-confirm-btn.primary {
+        background: #16a34a;
+        color: #fff;
+        box-shadow: 0 6px 16px rgba(22, 163, 74, .28);
+    }
+    .pub-confirm-btn.primary:hover { background: #15803d; }
+    .pub-confirm-btn:disabled { opacity: .68; cursor: default; box-shadow: none; }
 
     .pub-back-btn {
         display: inline-flex;
@@ -352,14 +514,14 @@
         cursor: pointer;
         transition: all 0.15s ease;
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
-        background: #166534;
+        background: #0f172a;
         color: #ffffff;
         border: none;
         gap: 4px;
     }
 
     .pub-back-btn:hover {
-        background: #14532d;
+        background: #1e293b;
     }
 
     .pub-action-wrap {
@@ -436,43 +598,44 @@
             margin-left: 0 !important;
         }
 
-        .app-content { background: linear-gradient(180deg, #C8E6C9 0%, #E8F5E9 40%, #f5f5f5 100%); }
+        .app-content { background: var(--en-bg); }
 
         .pub-page {
             min-height: 100vh !important;
-            background: transparent !important;
+            background: #ffffff !important; /* target: white content area */
             padding: 16px !important;
             padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 24px) !important;
         }
 
-        /* ── Title ── */
+        /* ── Title — target: compact dark heading ── */
         .pub-title {
-            font-size: 22px !important;
-            font-weight: 800 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            letter-spacing: -0.02em !important;
-            margin-bottom: 16px !important;
-            line-height: 1.2 !important;
-        }
-
-        /* ── Main Card ── */
-        .pub-card {
-            background: rgba(255, 255, 255, 0.85) !important;
-            backdrop-filter: blur(20px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-            border: none !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            padding: 20px 18px !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 12px rgba(0,0,0,0.04) !important;
-        }
-
-        /* ── Exam field ── */
-        .pub-field-label {
-            font-size: 11px !important;
+            font-size: 17px !important;
             font-weight: 700 !important;
-            letter-spacing: 0.06em !important;
-            text-transform: uppercase !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
+            color: #1f2937 !important;
+            letter-spacing: normal !important;
+            margin-bottom: 14px !important;
+            line-height: 1.3 !important;
+        }
+
+        /* ── Main Card — target: flat white, content sits directly on
+              the page (no glass, no shadow, no outline) ── */
+        .pub-card {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+        }
+
+        /* ── Field labels — target: sentence case, bold, dark ── */
+        .pub-field-label {
+            font-size: 14px !important;
+            font-weight: 700 !important;
+            letter-spacing: normal !important;
+            text-transform: none !important;
+            color: #1f2937 !important;
             margin-bottom: 8px !important;
         }
 
@@ -481,18 +644,28 @@
             margin-bottom: 20px !important;
         }
 
+        /* Target: mint field with a green border — Exam select and the
+           Subject Grading System selects share this look. */
         .pub-exam-select {
             width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
+            height: 40px !important;
+            border-radius: 6px !important;
+            font-size: 14px !important;
             font-weight: 500 !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-            background: var(--dm-bg, #F2F2F7) !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            padding: 0 48px 0 14px !important;
+            border: 1.5px solid #86d9ad !important;
+            background: #f0fdf4 !important;
+            color: #1f2937 !important;
+            padding: 0 62px 0 12px !important;
             -webkit-appearance: none !important;
             appearance: none !important;
+        }
+
+        /* Target: Deviation Exam is a plain white field with a grey
+           border (id selector so it outranks the mint rule above). */
+        #pubDeviationSelect {
+            background: #ffffff !important;
+            border: 1.5px solid #d7dee8 !important;
+            padding: 0 40px 0 12px !important;
         }
 
         .pub-exam-select:focus {
@@ -511,26 +684,72 @@
             right: 14px !important;
         }
 
-        /* ── Section heading ── */
+        /* ── Section headings — target: sentence case, bold, dark,
+              no rule underneath (blue variant goes dark too) ── */
         .pub-section-heading {
-            font-size: 13px !important;
+            font-size: 14px !important;
             font-weight: 700 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.04em !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            margin: 0 0 14px 0 !important;
-            padding-bottom: 10px !important;
-            border-bottom: 1px solid var(--dm-separator, rgba(60,60,67,0.06)) !important;
+            text-transform: none !important;
+            letter-spacing: normal !important;
+            color: #1f2937 !important;
+            margin: 22px 0 10px 0 !important;
+            padding-bottom: 0 !important;
+            border-bottom: none !important;
         }
 
-        /* ── Hide desktop table ── */
-        .pub-table { display: none !important; }
+        .pub-section-heading-blue { color: #1f2937 !important; }
 
-        /* ── Mobile stream cards ── */
-        .pub-stream-cards {
-            display: block !important;
-            margin-bottom: 20px !important;
+        /* ── The target shows the TABLES on phones — Class | Status |
+              View, and Subject | Grading System. The old glassy
+              stream-card list is gone. ── */
+        .pub-table { display: table !important; }
+        .pub-stream-cards { display: none !important; }
+
+        /* Flat table chrome: horizontal rules only, light zebra. */
+        .pub-table thead th {
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            background: transparent !important;
+            padding: 10px !important;
+            font-size: 13.5px !important;
         }
+
+        .pub-table tbody td,
+        .pub-table tbody td:first-child,
+        .pub-table tbody td:last-child {
+            border-left: none !important;
+            border-right: none !important;
+            border-bottom: 1px solid #eef1f5 !important;
+            padding: 9px 10px !important;
+            font-size: 13.5px !important;
+        }
+
+        .pub-table tbody tr:last-child td { border-bottom: 1px solid #e5e7eb !important; }
+
+        /* Class names stay on ONE line like the target ("Form 4 Blue"). */
+        .pub-table thead th:first-child { width: 44% !important; }
+
+        /* Target: the bare check when results are in — the
+           parenthetical label stays for red/orange problem states. */
+        .pub-status-icon.green + .pub-status-label { display: none !important; }
+
+        /* Target: pale blue View button with navy text. */
+        .pub-view-btn {
+            background: #dbe4ef !important;
+            color: #1e3a8a !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 7px 16px !important;
+            font-size: 12.5px !important;
+        }
+
+        /* Grading selects inside the table: compact, no clear-button
+           gutter, mint like the target. */
+        .pub-table .pub-exam-select-wrap { margin-bottom: 0 !important; }
+        .pub-table .pub-exam-select { height: 34px !important; font-size: 13px !important; padding: 0 36px 0 10px !important; }
+        .pub-table .pub-grade-select { padding-right: 32px !important; }
 
         .pub-stream-card {
             display: flex !important;
@@ -647,14 +866,9 @@
             margin-bottom: 8px !important;
         }
 
-        /* ── Minimum Subjects ── */
-        .pub-min-subjects {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 10px !important;
-            padding-top: 16px !important;
-            border-top: 1px solid var(--dm-separator, rgba(60,60,67,0.06)) !important;
-        }
+        /* ── Minimum Subjects — hidden on phones: the target's screen
+              has no such row. The feature stays on desktop. ── */
+        .pub-min-subjects { display: none !important; }
 
         .pub-min-subjects-label {
             font-size: 13px !important;
@@ -721,44 +935,68 @@
             box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
         }
 
-        /* ── Actions Bar ── */
+        /* ── Ranking Criteria — target: vertical radio list ── */
+        .pub-radio-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 12px !important;
+            margin-bottom: 4px !important;
+        }
+        .pub-radio { font-size: 14px !important; color: #1f2937 !important; }
+
+        /* ── Actions Bar — target: dark navy Back, pale blue-grey
+              Action, blue Publish, all compact on one row ── */
         .pub-actions-bar {
             display: flex !important;
             align-items: center !important;
-            gap: 10px !important;
-            margin-top: 16px !important;
+            flex-wrap: wrap !important;
+            gap: 6px !important;
+            margin-top: 18px !important;
         }
+        .pub-actions-left { gap: 6px !important; }
 
         .pub-back-btn {
-            height: 44px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 14px !important;
+            height: 34px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
             font-weight: 600 !important;
-            padding: 0 18px !important;
-            gap: 6px !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            padding: 0 8px !important;
+            gap: 4px !important;
+            background: #1e293b !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 4px 16px rgba(34,197,94,0.22), 0 8px 32px rgba(34,197,94,0.12) !important;
+            box-shadow: none !important;
         }
 
-        .pub-back-btn:active { background: var(--dm-green-dark, #15803D) !important; }
+        .pub-back-btn:active { background: #0f172a !important; }
 
         .pub-action-wrap { flex-shrink: 0 !important; }
 
         .pub-action-btn {
-            height: 44px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 14px !important;
+            height: 34px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
             font-weight: 600 !important;
-            padding: 0 16px !important;
-            gap: 6px !important;
-            background: var(--dm-surface, #fff) !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
+            padding: 0 8px !important;
+            gap: 4px !important;
+            background: #dbe4ef !important;
+            color: #1e3a8a !important;
+            border: none !important;
         }
 
-        .pub-action-btn:active { background: var(--dm-bg, #F2F2F7) !important; }
+        .pub-action-btn:active { background: #cbd8ea !important; }
+
+        .pub-publish-btn {
+            height: 34px !important;
+            border-radius: 8px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            padding: 0 10px !important;
+            gap: 5px !important;
+            background: #2563eb !important;
+            margin-left: auto !important; /* stays right even when wrapped */
+        }
+        .pub-publish-btn i { font-size: 14px !important; }
 
         .pub-action-menu {
             border-radius: var(--dm-radius-md, 12px) !important;
@@ -875,26 +1113,316 @@
                 </div>
             </div>
         </div>
+
+    <h2 class="pub-section-heading pub-section-heading-blue">Ranking Criteria</h2>
+    <div class="pub-radio-row">
+        {% for value, label in ranking_options %}
+        <label class="pub-radio">
+            <input type="radio" name="pubRanking" value="{{ value }}"
+                   {% if ranking_method == value %}checked{% endif %}
+                   onchange="savePublishSetting('ranking_method', this.value)">
+            <span>{{ label }}</span>
+        </label>
+        {% endfor %}
     </div>
 
+    <h2 class="pub-section-heading pub-section-heading-blue">Deviation Exam</h2>
+    <div class="pub-exam-select-wrap">
+        <select class="pub-exam-select" id="pubDeviationSelect"
+                onchange="savePublishSetting('deviation_exam_id', this.value)">
+            <option value="">Select an exam to measure against</option>
+            {% for e in deviation_options %}
+            <option value="{{ e.id }}" {% if deviation_exam_id == e.id %}selected{% endif %}>
+                {{ e.name }}{% if e.term %} - {{ e.term }}{% endif %} ({{ e.year }})
+            </option>
+            {% endfor %}
+        </select>
+        <span class="pub-select-arrow">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z"/></svg>
+        </span>
+    </div>
+
+    <h2 class="pub-section-heading pub-section-heading-blue">Subject Grading System</h2>
+    <table class="pub-table">
+        <thead>
+            <tr>
+                <th style="width: 42%;">Subject</th>
+                <th>Grading System</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in subject_rows %}
+            <tr>
+                <td>{{ row.name }}</td>
+                <td>
+                    <div class="pub-exam-select-wrap">
+                        <select class="pub-exam-select pub-grade-select"
+                                onchange="saveGradingAssignment({{ row.id }}, this.value)">
+                            <option value="">General (section default)</option>
+                            {% for s in scales %}
+                            <option value="{{ s.id }}" {% if row.scale_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="pub-select-arrow">
+                            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z"/></svg>
+                        </span>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2">No subjects assigned to {{ class_name }} yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
     <div class="pub-actions-bar">
-        <a href="{% url 'manage_exams' %}?tab=manage" class="pub-back-btn">
-            <i class="ph ph-arrow-left" style="font-size:14px;"></i> Back
-        </a>
-        <div class="pub-action-wrap">
-            <button class="pub-action-btn" onclick="togglePubActionMenu()">
-                Action <i class="ph ph-caret-down" style="font-size:13px;"></i>
-            </button>
-            <div class="pub-action-menu" id="pubActionMenu">
-                <a href="#">Download Results</a>
-                <a href="#">Send Reminders</a>
+        <div class="pub-actions-left">
+            <a href="{% url 'manage_exams' %}?tab=manage" class="pub-back-btn">
+                <i class="ph ph-arrow-left" style="font-size:14px;"></i> Back
+            </a>
+            <div class="pub-action-wrap">
+                <button class="pub-action-btn" onclick="togglePubActionMenu()">
+                    Action <i class="ph ph-caret-down" style="font-size:13px;"></i>
+                </button>
+                <div class="pub-action-menu" id="pubActionMenu">
+                    <a href="{% url 'download_broadsheet_pdf' %}?context={{ download_context_key|urlencode }}">Download Results</a>
+                    <a href="#" onclick="sendExamReminders(event)">Send Reminders</a>
+                </div>
             </div>
+        </div>
+        <button type="button" class="pub-publish-btn" id="pubPublishBtn" onclick="publishAllStreams()">
+            <i class="ph ph-export" style="font-size:15px;"></i> Publish Results
+        </button>
+    </div>
+    </div>
+</div>
+
+<!-- ── Publish confirmation (premium) ──────────────────────────── -->
+<div class="pub-confirm-overlay" id="pubConfirmOverlay" hidden
+     onclick="if (event.target === this) closePublishConfirm()">
+    <div class="pub-confirm" role="dialog" aria-modal="true"
+         aria-labelledby="pubConfirmTitle" aria-describedby="pubConfirmMsg">
+        <div class="pub-confirm-icon"><i class="ph ph-export"></i></div>
+        <h3 class="pub-confirm-title" id="pubConfirmTitle">Publish results</h3>
+        <p class="pub-confirm-msg" id="pubConfirmMsg"></p>
+        <div class="pub-confirm-result" id="pubConfirmResult" hidden></div>
+        <div class="pub-confirm-actions">
+            <button type="button" class="pub-confirm-btn ghost"
+                    id="pubConfirmCancel" onclick="closePublishConfirm()">Cancel</button>
+            <button type="button" class="pub-confirm-btn primary"
+                    id="pubConfirmOk" onclick="runPublish()">Publish</button>
         </div>
     </div>
 </div>
 
+{{ stream_names|json_script:"pubStreams" }}
+
 <script>
 window._lastSavedMinSubjects = {{ min_subjects }};
+
+// ── Save Ranking Criteria / Deviation Exam (AJAX) ───────────────
+function savePublishSetting(field, value) {
+    var fd = new URLSearchParams();
+    fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    fd.append('action_type', 'save_publish_settings');
+    fd.append(field, value);
+    fetch(window.location.pathname + window.location.search, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: fd.toString()
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) { if (!d.ok) alert('Could not save that setting.'); })
+    .catch(function() { alert('Network error — the setting was not saved.'); });
+}
+
+// ── Save a subject's grading system (AJAX) ──────────────────────
+function saveGradingAssignment(subjectId, scaleId) {
+    var fd = new URLSearchParams();
+    fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    fd.append('action_type', 'save_grading_assignment');
+    fd.append('subject_id', subjectId);
+    fd.append('scale_id', scaleId || '');
+    fetch(window.location.pathname + window.location.search, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: fd.toString()
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(d) { if (!d.ok) alert('Could not save the grading system.'); })
+    .catch(function() { alert('Network error — not saved.'); });
+}
+
+// ── Publish Results: publish every stream of this class ─────────
+// ── Publish Results: premium confirm + real feedback ───────────────
+// The old version used a native confirm() and then discarded the
+// endpoint's response, so a blocked or already-published stream looked
+// exactly like a success: click OK, page reloads, nothing happened.
+function closePublishConfirm() {
+    var ov = document.getElementById('pubConfirmOverlay');
+    if (ov) ov.hidden = true;
+}
+
+function publishAllStreams() {
+    var streams = JSON.parse(document.getElementById('pubStreams').textContent);
+    if (!streams.length) { sprNotify('No streams found for this class.', 'error'); return; }
+
+    var ov = document.getElementById('pubConfirmOverlay');
+    document.getElementById('pubConfirmMsg').textContent =
+        'Publish results for all ' + streams.length + ' stream(s) of {{ class_name|escapejs }}?';
+
+    var res = document.getElementById('pubConfirmResult');
+    res.hidden = true;
+    res.className = 'pub-confirm-result';
+    res.innerHTML = '';
+
+    var ok = document.getElementById('pubConfirmOk');
+    var cancel = document.getElementById('pubConfirmCancel');
+    ok.disabled = false;
+    ok.textContent = 'Publish';
+    cancel.disabled = false;
+    cancel.textContent = 'Cancel';
+
+    ov.dataset.streams = JSON.stringify(streams);
+    ov.hidden = false;
+    ok.focus();
+}
+
+function runPublish() {
+    var ov = document.getElementById('pubConfirmOverlay');
+    var streams = JSON.parse(ov.dataset.streams || '[]');
+    if (!streams.length) return;
+
+    var ok = document.getElementById('pubConfirmOk');
+    var cancel = document.getElementById('pubConfirmCancel');
+    ok.disabled = true;
+    cancel.disabled = true;
+    ok.textContent = 'Publishing…';
+
+    var published = 0;
+    var problems = [];
+
+    function finish() {
+        var res = document.getElementById('pubConfirmResult');
+        res.hidden = false;
+        cancel.disabled = false;
+
+        if (problems.length) {
+            res.className = 'pub-confirm-result err';
+            res.innerHTML = '<strong>' + problems.length +
+                ' issue(s) stopped publishing:</strong><ul>' +
+                problems.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>';
+            ok.hidden = false;
+            ok.disabled = false;
+            ok.textContent = 'Try again';
+            cancel.textContent = 'Close';
+            return;
+        }
+        if (published > 0) {
+            res.className = 'pub-confirm-result ok';
+            res.innerHTML = '<strong>Published.</strong> ' + published +
+                ' subject sheet(s) are now released for this class.';
+            ok.hidden = false;
+            ok.disabled = true;
+            ok.textContent = 'Published';
+            cancel.textContent = 'Done';
+            setTimeout(function() { location.reload(); }, 1300);
+            return;
+        }
+        res.className = 'pub-confirm-result warn';
+        res.innerHTML = '<strong>Nothing to publish.</strong> Every subject sheet ' +
+            'for this class was already published — nothing changed.';
+        // nothing to confirm — hide the primary action and let Done close it
+        ok.hidden = true;
+        cancel.textContent = 'Done';
+        setTimeout(function() { location.reload(); }, 1700);
+    }
+
+    function next() {
+        if (!streams.length) { finish(); return; }
+        var stream = streams.shift();
+
+        var fd = new URLSearchParams();
+        fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        fd.append('exam_id', '{{ exam.id }}');
+        fd.append('class_name', '{{ class_name|escapejs }}');
+        fd.append('stream', stream);
+
+        fetch("{% url 'quick_publish_stream' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: fd.toString()
+        })
+        .then(function(r) {
+            return r.json().then(function(d) { return { status: r.status, d: d }; });
+        })
+        .then(function(res) {
+            var d = res.d || {};
+            if (d.error) {
+                problems.push('<strong>' + stream + '</strong> — ' + d.error);
+            } else if (d.ok === false) {
+                (d.errors || []).forEach(function(e) {
+                    problems.push('<strong>' + stream + ' · ' +
+                        (e.subject || 'subject') + '</strong> — ' +
+                        (e.issue || 'not ready'));
+                });
+            } else {
+                published += (d.published || 0);
+            }
+            next();
+        })
+        .catch(function() {
+            problems.push('<strong>' + stream + '</strong> — network error; ' +
+                'nothing was published for this stream.');
+            next();
+        });
+    }
+
+    next();
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closePublishConfirm();
+});
+
+// ── Send Reminders: SMS teachers who still owe marks ────────────
+function sprNotify(msg, kind) {
+    if (typeof showToast === 'function') { showToast(msg, kind); return; }
+    alert(msg);
+}
+
+function sendExamReminders(e) {
+    e.preventDefault();
+    var menu = document.getElementById('pubActionMenu');
+    if (menu) menu.classList.remove('show');
+    var fd = new URLSearchParams();
+    fd.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    fd.append('exam_id', '{{ exam.id }}');
+    fd.append('class_name', '{{ class_name|escapejs }}');
+    fetch("{% url 'send_exam_reminders' %}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: fd.toString()
+    })
+    .then(function(r) {
+        return r.json().then(function(d) { return { status: r.status, d: d }; });
+    })
+    .then(function(res) {
+        var d = res.d;
+        if (d.error) { sprNotify(d.error, 'error'); return; }
+        if (d.sent) {
+            sprNotify('Reminder sent to ' + d.sent + ' teacher(s).', 'success');
+        } else {
+            sprNotify(
+                d.message || 'All marks are in for this class — no reminders needed.',
+                'info'
+            );
+        }
+    })
+    .catch(function() { sprNotify('Network error — reminders were not sent.', 'error'); });
+}
 
 function switchExam(examId) {
     const url = new URL(window.location);
@@ -953,7 +1481,7 @@ function saveMinSubjects() {
             'X-CSRFToken': '{{ csrf_token }}',
             'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: 'exam_id={{ exam.id }}&min_subjects=' + val,
+        body: 'exam_id={{ exam.id }}&min_subjects=' + val + '&class_name={{ class_name|urlencode }}',
     })
     .then(function(r) { return r.json(); })
     .then(function(data) {

@@ -1,0 +1,634 @@
+{% extends 'students/base.html' %}
+{% load nav %}
+{% load static %}
+
+{% block sub_tabs %}
+{% sub_nav "exams" %}
+{% endblock %}
+
+{% block content %}
+<style>
+    .main-content {
+        padding: 0 !important;
+    }
+    @media (min-width: 1024px) {
+        .main-content {
+            max-width: calc(100% - var(--sidebar-width)) !important;
+            margin-left: var(--sidebar-width) !important;
+        }
+    }
+
+    .app-content {
+        background: #e2e8f0; /* premium surface grey — matches every Exams page */
+    }
+
+    .spr-page {
+        min-height: 100vh;
+        background: #e2e8f0;
+        padding: 20px 24px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* ── Card (same shell as the other Exams pages) ───────── */
+    .spr-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 0;
+        width: 100%;
+    }
+
+    .spr-card-header {
+        padding: 13px 20px;
+        border-bottom: 1px solid #d1d5db;
+    }
+
+    .spr-card-header h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #1e3a8a;
+        letter-spacing: -0.01em;
+    }
+
+    .spr-card-body {
+        padding: 14px 20px 16px;
+    }
+
+    /* ── Flash messages ───────────────────────────────────── */
+    .spr-alert {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 14px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 14px;
+        transition: opacity 0.3s ease;
+    }
+    .spr-alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .spr-alert-error   { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .spr-alert-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .spr-alert-info    { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+    /* ── Level sections ───────────────────────────────────── */
+    .spr-section + .spr-section {
+        margin-top: 20px;
+    }
+
+    .spr-section-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #1e3a8a;
+        margin: 0;
+        padding: 2px 0 8px;
+        border-bottom: 1px solid #d1d5db;
+    }
+
+    /* ── Subject / paper-ratio table ──────────────────────── */
+    .spr-table-wrap {
+        overflow-x: auto;
+    }
+
+    .spr-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        min-width: 620px;
+    }
+
+    .spr-table th {
+        text-align: left;
+        font-size: 15px;
+        font-weight: 700;
+        color: #1f2937;
+        padding: 10px 12px;
+        border-bottom: 1.5px solid #334155;
+        white-space: nowrap;
+    }
+
+    .spr-table td {
+        padding: 9px 12px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: #374151;
+        border-bottom: 1px solid #94a3b8;
+        vertical-align: middle;
+    }
+
+    .spr-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .spr-col-num {
+        width: 60px;
+        color: #64748b;
+    }
+
+    /* Rebalanced columns: # and Subject stay lean so the three
+       middle boxes (Papers / Paper Out Of / Ratio) get real room —
+       and Action (Add Subject Paper / Edit / Delete) always fits
+       inside the visible area without horizontal scrolling. */
+    .spr-col-subject { width: 25%; }
+    .spr-col-papers  { width: 13%; }
+    .spr-col-outof   { width: 11%; }
+    .spr-col-ratio   { width: 9%; }
+
+    .spr-subject {
+        color: #1f2937;
+        font-weight: 500;
+    }
+
+    /* Green tick beside subjects that already have papers */
+    .spr-check {
+        color: #22c55e;
+        font-size: 15px;
+        margin-left: 4px;
+    }
+
+    .spr-actions {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 8px;
+        align-items: center;
+        white-space: nowrap;
+    }
+
+    /* + Add Subject Paper — same left line as Edit/Delete so every
+       item in the Action column stacks in one straight column */
+    .spr-add-cell {
+        text-align: left;
+    }
+
+    .spr-add-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: none;
+        padding: 4px 0;
+        color: #2e7d32;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+    .spr-add-btn:hover {
+        color: #1b5e20;
+        text-decoration: underline;
+    }
+    .spr-add-btn i {
+        font-size: 15px;
+    }
+
+    /* ── Edit / Delete (logged paper rows) ────────────────── */
+    .spr-btn-edit,
+    .spr-btn-delete,
+    .spr-save-btn,
+    .spr-cancel-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: none;
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: filter 0.15s ease, background 0.15s ease;
+        font-family: inherit;
+        vertical-align: middle;
+    }
+    .spr-btn-edit { background: #3b82f6; color: #fff; }
+    .spr-btn-edit:hover { background: #2563eb; }
+    .spr-btn-delete { background: #ef4444; color: #fff; }
+    .spr-btn-delete:hover { background: #dc2626; }
+    .spr-save-btn { background: #4CAF50; color: #fff; }
+    .spr-save-btn:hover { background: #43a047; }
+    .spr-cancel-btn {
+        background: none;
+        color: #1f2937;
+        border: none;
+        padding: 7px 6px;
+        font-weight: 500;
+    }
+    .spr-cancel-btn:hover { text-decoration: underline; }
+    .spr-btn-edit i,
+    .spr-btn-delete i,
+    .spr-save-btn i,
+    .spr-cancel-btn i { font-size: 14px; }
+
+    /* ── The three green input boxes ──────────────────────── */
+    .spr-in-cell {
+        padding: 7px 12px !important;
+    }
+
+    .spr-green-input {
+        width: 100%;
+        height: 32px;
+        border: 1px solid #d1f0e0;
+        border-radius: 6px;
+        background: #f2fbf6;
+        color: #1f2937;
+        padding: 0 12px;
+        font-size: 14px;
+        font-family: inherit;
+        transition: all 0.15s ease;
+    }
+    .spr-green-input::placeholder { color: #93a3ad; }
+    .spr-green-input:focus {
+        outline: none;
+        border-color: #7dd3a8;
+        background: #ffffff;
+        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+    }
+
+    .spr-empty {
+        font-size: 14px;
+        color: #94a3b8;
+    }
+
+    /* ── Mobile ───────────────────────────────────────────── */
+    @media (max-width: 767px) {
+        .spr-page {
+            padding: 16px;
+            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 20px);
+        }
+        .spr-card-header { padding: 16px; }
+        .spr-card-body { padding: 16px; }
+        .spr-actions { flex-wrap: wrap; }
+        /* Same premium compact density as the other Exams tables —
+           minimum width keeps columns from crushing on narrow phones. */
+        .spr-table { min-width: 640px !important; }
+        .spr-table th { font-size: 12.5px !important; padding: 8px 8px !important; }
+        .spr-table th { white-space: normal !important; }
+        .spr-table td { font-size: 13px !important; padding: 8px 8px !important; }
+        /* End gutter inside the table (same as the other Exams tables). */
+        .spr-table td:last-child,
+        .spr-table th:last-child { padding-right: 20px !important; }
+        /* Visible scroll affordance for the ratio tables. */
+        .spr-table-wrap { padding-bottom: 8px; }
+        .spr-table-wrap::-webkit-scrollbar { height: 8px; }
+        .spr-table-wrap::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+        .spr-table-wrap::-webkit-scrollbar-track { background: #eef2f7; }
+    }
+</style>
+
+<input type="hidden" id="sprCsrf" value="{{ csrf_token }}">
+
+<div class="spr-page">
+    <div class="spr-card">
+        <div class="spr-card-header">
+            <h1>Subject Paper Ratios</h1>
+        </div>
+        <div class="spr-card-body">
+
+            {% if messages %}
+            {% for message in messages %}
+            <div class="spr-alert spr-alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+
+            {# ── JSS ─────────────────────────────────────── #}
+            <div class="spr-section">
+                <h2 class="spr-section-title">JSS</h2>
+                <div class="spr-table-wrap">
+                    <table class="spr-table">
+                        <thead>
+                            <tr>
+                                <th class="spr-col-num">#</th>
+                                <th class="spr-col-subject">Subject</th>
+                                <th class="spr-col-papers">Papers</th>
+                                <th class="spr-col-outof">Paper Out Of</th>
+                                <th class="spr-col-ratio">Ratio</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in jss_rows %}
+                                {% if row.papers %}
+                                    {% for p in row.papers %}
+                                    <tr data-section="JSS" data-subject="{{ row.subject|escapejs }}" data-paper-id="{{ p.id }}">
+                                        {% if forloop.first %}
+                                        <td class="spr-col-num" rowspan="{{ row.papers|length|add:1 }}">{{ row.number }}</td>
+                                        <td class="spr-subject" rowspan="{{ row.papers|length|add:1 }}">{{ row.subject }} <i class="ph-fill ph-check-circle spr-check"></i></td>
+                                        {% endif %}
+                                        <td class="spr-val">{{ p.paper_name }}</td>
+                                        <td class="spr-val">{{ p.out_of }}</td>
+                                        <td class="spr-val">{{ p.ratio }}</td>
+                                        <td>
+                                            <div class="spr-actions">
+                                                <button type="button" class="spr-btn-edit" onclick="sprEdit(this)"><i class="ph ph-pencil-simple"></i> Edit</button>
+                                                <button type="button" class="spr-btn-delete" onclick="sprDelete(this)"><i class="ph ph-trash"></i> Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="spr-add-row" data-section="JSS" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr class="spr-add-row" data-section="JSS" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-col-num">{{ row.number }}</td>
+                                        <td class="spr-subject">{{ row.subject }}</td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% empty %}
+                            <tr><td colspan="6" class="spr-empty">No subjects registered yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# ── Upper Primary ───────────────────────────── #}
+            <div class="spr-section">
+                <h2 class="spr-section-title">Upper Primary</h2>
+                <div class="spr-table-wrap">
+                    <table class="spr-table">
+                        <thead>
+                            <tr>
+                                <th class="spr-col-num">#</th>
+                                <th class="spr-col-subject">Subject</th>
+                                <th class="spr-col-papers">Papers</th>
+                                <th class="spr-col-outof">Paper Out Of</th>
+                                <th class="spr-col-ratio">Ratio</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in upper_rows %}
+                                {% if row.papers %}
+                                    {% for p in row.papers %}
+                                    <tr data-section="UPPER" data-subject="{{ row.subject|escapejs }}" data-paper-id="{{ p.id }}">
+                                        {% if forloop.first %}
+                                        <td class="spr-col-num" rowspan="{{ row.papers|length|add:1 }}">{{ row.number }}</td>
+                                        <td class="spr-subject" rowspan="{{ row.papers|length|add:1 }}">{{ row.subject }} <i class="ph-fill ph-check-circle spr-check"></i></td>
+                                        {% endif %}
+                                        <td class="spr-val">{{ p.paper_name }}</td>
+                                        <td class="spr-val">{{ p.out_of }}</td>
+                                        <td class="spr-val">{{ p.ratio }}</td>
+                                        <td>
+                                            <div class="spr-actions">
+                                                <button type="button" class="spr-btn-edit" onclick="sprEdit(this)"><i class="ph ph-pencil-simple"></i> Edit</button>
+                                                <button type="button" class="spr-btn-delete" onclick="sprDelete(this)"><i class="ph ph-trash"></i> Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="spr-add-row" data-section="UPPER" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr class="spr-add-row" data-section="UPPER" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-col-num">{{ row.number }}</td>
+                                        <td class="spr-subject">{{ row.subject }}</td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% empty %}
+                            <tr><td colspan="6" class="spr-empty">No subjects registered yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# ── Lower Primary ───────────────────────────── #}
+            <div class="spr-section">
+                <h2 class="spr-section-title">Lower Primary</h2>
+                <div class="spr-table-wrap">
+                    <table class="spr-table">
+                        <thead>
+                            <tr>
+                                <th class="spr-col-num">#</th>
+                                <th class="spr-col-subject">Subject</th>
+                                <th class="spr-col-papers">Papers</th>
+                                <th class="spr-col-outof">Paper Out Of</th>
+                                <th class="spr-col-ratio">Ratio</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in lower_rows %}
+                                {% if row.papers %}
+                                    {% for p in row.papers %}
+                                    <tr data-section="LOWER" data-subject="{{ row.subject|escapejs }}" data-paper-id="{{ p.id }}">
+                                        {% if forloop.first %}
+                                        <td class="spr-col-num" rowspan="{{ row.papers|length|add:1 }}">{{ row.number }}</td>
+                                        <td class="spr-subject" rowspan="{{ row.papers|length|add:1 }}">{{ row.subject }} <i class="ph-fill ph-check-circle spr-check"></i></td>
+                                        {% endif %}
+                                        <td class="spr-val">{{ p.paper_name }}</td>
+                                        <td class="spr-val">{{ p.out_of }}</td>
+                                        <td class="spr-val">{{ p.ratio }}</td>
+                                        <td>
+                                            <div class="spr-actions">
+                                                <button type="button" class="spr-btn-edit" onclick="sprEdit(this)"><i class="ph ph-pencil-simple"></i> Edit</button>
+                                                <button type="button" class="spr-btn-delete" onclick="sprDelete(this)"><i class="ph ph-trash"></i> Delete</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="spr-add-row" data-section="LOWER" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr class="spr-add-row" data-section="LOWER" data-subject="{{ row.subject|escapejs }}">
+                                        <td class="spr-col-num">{{ row.number }}</td>
+                                        <td class="spr-subject">{{ row.subject }}</td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-in-cell"></td>
+                                        <td class="spr-add-cell">
+                                            <button type="button" class="spr-add-btn" onclick="sprAdd(this)"><i class="ph ph-plus"></i> Add Subject Paper</button>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% empty %}
+                            <tr><td colspan="6" class="spr-empty">No subjects registered yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Shared POST helper (classic form submit keeps Django CSRF happy) ──
+function sprPost(fields) {
+    var f = document.createElement('form');
+    f.method = 'POST';
+    f.action = '{% url "subject_paper_ratios" %}';
+
+    function add(name, value) {
+        var i = document.createElement('input');
+        i.type = 'hidden';
+        i.name = name;
+        i.value = value;
+        f.appendChild(i);
+    }
+
+    add('csrfmiddlewaretoken', document.getElementById('sprCsrf').value);
+    Object.keys(fields).forEach(function (key) { add(key, fields[key]); });
+    document.body.appendChild(f);
+    f.submit();
+}
+
+function sprBtn(label, cls, icon, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.innerHTML = (icon ? '<i class="ph ' + icon + '"></i> ' : '') + label;
+    b.addEventListener('click', onClick);
+    return b;
+}
+
+var SPR_PLACEHOLDERS = ['e.g. Paper 1', 'Paper out of', 'Ratio'];
+
+// Fill the three empty cells of an add-row with the green input boxes.
+function sprAdd(btn) {
+    var row = btn.closest('tr');
+    var cells = row.querySelectorAll('td.spr-in-cell');
+
+    cells.forEach(function (td, idx) {
+        var input = document.createElement('input');
+        input.className = 'spr-green-input';
+        input.type = idx === 0 ? 'text' : 'number';
+        input.min = '1';
+        input.placeholder = SPR_PLACEHOLDERS[idx];
+        if (idx === 0) input.maxLength = 50;
+        td.appendChild(input);
+    });
+
+    var cell = btn.closest('td');
+    cell.innerHTML = '';
+    cell.appendChild(sprBtn('Cancel', 'spr-cancel-btn', '', function () { location.reload(); }));
+    cell.appendChild(sprBtn('Add', 'spr-save-btn', 'ph-check', function () { sprSaveAdd(row); }));
+
+    row.querySelector('.spr-green-input').focus();
+}
+
+// Turn a logged paper row's values back into green inputs for editing.
+function sprEdit(btn) {
+    var row = btn.closest('tr');
+    var vals = row.querySelectorAll('td.spr-val');
+    var texts = [vals[0].textContent.trim(), vals[1].textContent.trim(), vals[2].textContent.trim()];
+
+    ['text', 'number', 'number'].forEach(function (type, idx) {
+        var input = document.createElement('input');
+        input.className = 'spr-green-input';
+        input.type = type;
+        input.value = texts[idx];
+        if (type === 'number') input.min = '1';
+        vals[idx].innerHTML = '';
+        vals[idx].appendChild(input);
+    });
+
+    var cell = btn.closest('td');
+    cell.innerHTML = '';
+    cell.appendChild(sprBtn('Cancel', 'spr-cancel-btn', '', function () { location.reload(); }));
+    cell.appendChild(sprBtn('Save', 'spr-save-btn', 'ph-check', function () { sprSaveEdit(row); }));
+
+    row.querySelector('.spr-green-input').focus();
+}
+
+// Read + validate the three green boxes.
+function sprRead(row) {
+    var inputs = row.querySelectorAll('.spr-green-input');
+    if (inputs.length < 3) return null;
+
+    var paper = inputs[0].value.trim();
+    var outOf = parseInt(inputs[1].value, 10);
+    var ratio = parseInt(inputs[2].value, 10);
+
+    if (!paper) { alert('Enter the paper name, e.g. Paper 1.'); inputs[0].focus(); return null; }
+    if (!outOf || outOf < 1) { alert('Paper Out Of must be a whole number of at least 1.'); inputs[1].focus(); return null; }
+    if (!ratio || ratio < 1) { alert('Ratio must be a whole number of at least 1.'); inputs[2].focus(); return null; }
+
+    return { paper_name: paper, out_of: outOf, ratio: ratio };
+}
+
+function sprSaveAdd(row) {
+    var v = sprRead(row);
+    if (!v) return;
+    sprPost({
+        action_type: 'add_paper',
+        section: row.getAttribute('data-section'),
+        subject_name: row.getAttribute('data-subject'),
+        paper_name: v.paper_name,
+        out_of: v.out_of,
+        ratio: v.ratio
+    });
+}
+
+function sprSaveEdit(row) {
+    var v = sprRead(row);
+    if (!v) return;
+    sprPost({
+        action_type: 'edit_paper',
+        paper_id: row.getAttribute('data-paper-id'),
+        section: row.getAttribute('data-section'),
+        subject_name: row.getAttribute('data-subject'),
+        paper_name: v.paper_name,
+        out_of: v.out_of,
+        ratio: v.ratio
+    });
+}
+
+function sprDelete(btn) {
+    var row = btn.closest('tr');
+    var name = row.querySelectorAll('td.spr-val')[0].textContent.trim();
+    appConfirm({
+        message: 'Delete ' + name + '?',
+        tone: 'danger',
+        confirmText: 'Delete'
+    }).then(function (ok) {
+        if (!ok) return;
+        sprPost({
+            action_type: 'delete_paper',
+            paper_id: row.getAttribute('data-paper-id')
+        });
+    });
+}
+
+// Flash messages fade out on their own.
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.spr-alert').forEach(function (el) {
+        setTimeout(function () {
+            el.style.opacity = '0';
+            setTimeout(function () { el.remove(); }, 300);
+        }, 4000);
+    });
+});
+</script>
+
+{% endblock %}

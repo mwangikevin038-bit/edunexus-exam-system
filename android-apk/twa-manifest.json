@@ -13,9 +13,9 @@
   "backgroundColor": "#0F172A",
   "enableNotifications": true,
   "startUrl": "/",
-  "iconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo.png",
-  "maskableIconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo.png",
-  "monochromeIconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo.png",
+  "iconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo_192.png",
+  "maskableIconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo_192.png",
+  "monochromeIconUrl": "http://192.168.1.101:8000/static/images/mainametrics_logo_192.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android-keystore.jks",

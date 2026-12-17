@@ -321,6 +321,37 @@ class Subject(SchoolScopedModel):
         return f"{self.code} - {self.name} ({self.grade})"
 
 
+class SubjectPaper(SchoolScopedModel):
+    """One paper of a subject on the Subject Paper Ratios page.
+
+    e.g. section='JSS', subject_name='Mathematics', paper_name='Paper 1',
+    out_of=100, ratio=50 — the ratio is the paper's share of the subject
+    (papers of a subject should add up to 100).
+    """
+    SECTION_CHOICES = [
+        ('JSS', 'Junior Secondary'),
+        ('UPPER', 'Upper Primary'),
+        ('LOWER', 'Lower Primary'),
+    ]
+
+    section = models.CharField(max_length=10, choices=SECTION_CHOICES)
+    subject_name = models.CharField(max_length=100)
+    paper_name = models.CharField(max_length=50)
+    out_of = models.PositiveIntegerField(default=100)
+    ratio = models.PositiveIntegerField(default=50)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('school', 'section', 'subject_name', 'paper_name')
+        ordering = ['section', 'subject_name', 'order', 'id']
+        verbose_name = "Subject Paper"
+        verbose_name_plural = "Subject Papers"
+
+    def __str__(self):
+        return f"{self.subject_name} — {self.paper_name}"
+
+
 # Helper function to get the current year dynamically
 def current_year():
     return datetime.date.today().year
@@ -527,6 +558,11 @@ class Mark(SchoolScopedModel):
     raw_score = models.PositiveIntegerField(null=True, blank=True)
     maximum_marks = models.PositiveIntegerField(default=100)
     is_absent = models.BooleanField(default=False)
+    paper = models.CharField(
+        max_length=50, blank=True, default='',
+        help_text="Subject Paper this mark belongs to (e.g. 'Paper 2'); "
+                  "empty = saved before papers were configured.",
+    )
 
     # ── Primary Assessment Fields ──────────────────────────────────────
     PRIMARY_DESCRIPTOR_CHOICES = [
@@ -717,7 +753,7 @@ class Mark(SchoolScopedModel):
         ]
         constraints = [
             models.UniqueConstraint(
-                fields=['school', 'student', 'subject', 'term', 'exam_type', 'year', 'school_section', 'sub_section'],
+                fields=['school', 'student', 'subject', 'term', 'exam_type', 'year', 'school_section', 'sub_section', 'paper'],
                 name='mark_unique_per_student_subject_exam',
                 condition=models.Q(subject__isnull=False),
             ),
@@ -1126,6 +1162,13 @@ class MarkSubmission(SchoolScopedModel):
     )
 
     submitted_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Set when an admin withdraws published results; cleared "
+                  "when Release exam puts them back. Marks a sheet as "
+                  "'withdrawn by admin' so the undo can restore exactly the "
+                  "sheets it pulled, never a sheet a teacher is revising.",
+    )
 
     class Meta:
         unique_together = (
@@ -1145,6 +1188,7 @@ class MarkSubmission(SchoolScopedModel):
             models.Index(fields=['status', 'school', 'class_name', 'stream', 'year', 'term', 'exam_name'], name='ms_published_lookup_idx'),
             models.Index(fields=['school', 'class_name', 'stream', 'year', 'term', 'exam_name', 'status'], name='ms_stream_status_idx'),
             models.Index(fields=['school', 'status', 'year', 'term'], name='ms_admin_overview_idx'),
+            models.Index(fields=['school', 'class_name', 'year', 'term', 'exam_name', 'withdrawn_at'], name='ms_withdrawn_idx'),
         ]
 
     def __str__(self):
@@ -1294,11 +1338,38 @@ class Exam(SchoolScopedModel):
         on_delete=models.SET_NULL,
         related_name='deleted_exams',
     )
+    removed_classes = models.JSONField(
+        default=list, blank=True,
+        help_text="Classes removed from this assessment while it stayed alive, "
+                  "e.g. [{'class': 'Grade 7', 'at': iso, 'by': user_id}]. "
+                  "Listed in the Deleted Exams tab and restorable from there.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     integrity_checksum = models.CharField(max_length=64, editable=False, blank=True, default="")
     min_subjects = models.PositiveIntegerField(
         default=7,
         help_text="Minimum number of subjects a student must have published results for",
+    )
+    class_min_subjects = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Per-class minimum subjects, e.g. {'Grade 7': 5}. "
+                  "Classes without an entry fall back to min_subjects.",
+    )
+
+    RANKING_CHOICES = [
+        ('mean_marks', 'Rank by Mean marks'),
+        ('mean_points', 'Rank by Mean points'),
+    ]
+    ranking_method = models.CharField(
+        max_length=20, choices=RANKING_CHOICES,
+        default='mean_marks', blank=True,
+        help_text="How students are ranked when results are published.",
+    )
+    deviation_exam = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+',
+        help_text="Exam the Publish Results page measures deviation against.",
     )
     closed_at = models.DateTimeField(null=True, blank=True)
     closed_by = models.ForeignKey(
@@ -1317,6 +1388,17 @@ class Exam(SchoolScopedModel):
     def save(self, *args, **kwargs):
         self.integrity_checksum = compute_exam_checksum(self)
         super().save(*args, **kwargs)
+
+    def min_subjects_for(self, class_name):
+        """Effective minimum subjects for a class.
+
+        Uses the per-class value when one has been set on the Edit Exam page,
+        otherwise falls back to the exam-wide ``min_subjects`` default.
+        """
+        value = (self.class_min_subjects or {}).get(class_name) if class_name else None
+        if isinstance(value, int) and value > 0:
+            return value
+        return self.min_subjects
 
     def __str__(self):
         return f"{self.name} - {self.term} {self.year}"

@@ -140,8 +140,17 @@
         });
 
         showLoader(true);
+        // Hide the initial overlay as soon as the DOM is parsed — the
+        // content is in place by then. Waiting for window 'load' left it
+        // sitting on top of an already-rendered page whenever a font or
+        // image was slow to arrive.
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', hideLoader);
+        } else {
+            hideLoader();
+        }
         window.addEventListener('load', hideLoader);
-        setTimeout(hideLoader, 3000);
+        setTimeout(hideLoader, 1500);
 
         document.querySelectorAll('.nav-link-card, .btn, a[href]').forEach(el => {
             if (el.hasAttribute('hx-get') || el.hasAttribute('hx-post') || el.hasAttribute('hx-trigger')) return;

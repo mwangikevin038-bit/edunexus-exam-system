@@ -13,14 +13,14 @@ import string
 
 import numpy as np
 from django.core.cache import cache
-from django.db.models import Avg, Count, Max, Q, Sum, IntegerField, Value, F, Window
-from django.db.models.functions import Cast, DenseRank
+from django.db.models import Avg, Count, ExpressionWrapper, FloatField, IntegerField, Max, Q, Sum, Value, F, Window
+from django.db.models.functions import Cast, DenseRank, NullIf
 
 from .constants import (
     RELIGION_SUBJECTS,
     RELIGION_TAG,
 )
-from ..models import ClassTeacherMasterComment, ExamSummary, Mark, MarkSubmission, SchoolHeadteacherComment, Student, SubjectAssignment, Teacher, TermDate
+from ..models import ClassTeacherMasterComment, Exam, ExamSummary, Mark, MarkSubmission, SchoolHeadteacherComment, Student, SubjectAssignment, Teacher, TermDate
 from ..school_scope import get_current_school, get_current_school_section
 from ..security import user_has_main_school_admin_override
 from ..security.integrity import compute_mark_checksum
@@ -2884,12 +2884,36 @@ def get_religion_aware_student_count(class_name, stream, subject, school=None):
     return students.count()
 
 
+def get_exam_ranking_method(school, assessment, year=None, term=None):
+    """Resolve the Publish Results ranking method for an exam name.
+
+    Matches on the normalized display name so raw names ('END TERM 3')
+    and display names ('End Term Assessment') both resolve to the same
+    exam. Falls back to 'mean_marks' when nothing matches.
+    """
+    from .constants import normalize_exam_display_name
+
+    wanted = normalize_exam_display_name(assessment or '')
+    if not wanted:
+        return 'mean_marks'
+    qs = Exam.all_objects.filter(school=school)
+    if year:
+        qs = qs.filter(year=year)
+    if term:
+        qs = qs.filter(term=term)
+    for exam in qs:
+        if normalize_exam_display_name(exam.name) == wanted:
+            return exam.ranking_method or 'mean_marks'
+    return 'mean_marks'
+
+
 def get_class_leaderboard(school, class_name, stream, year, term, assessment, published_subjects_qs):
     """
     Return a ranked leaderboard for a class/stream using normalized Mean Score.
 
     Students taking fewer subjects are no longer penalized — ranking is by
-    average score per subject, with total score as tie-breaker.
+    average score per subject, with total score as tie-breaker. The exam's
+    Ranking Criteria switches the primary key to mean points when set.
 
     Result is cached in Redis for 1 hour. Call invalidate_report_caches()
     when marks change to force a refresh.
@@ -2900,7 +2924,11 @@ def get_class_leaderboard(school, class_name, stream, year, term, assessment, pu
             'class_count':  int       — total students ranked
             'scores_map':   dict      — {student_id: {'total': int, 'mean': float, 'count': int}}
     """
-    key = _leaderboard_cache_key(school.pk, class_name, stream, year, term, assessment)
+    ranking_method = get_exam_ranking_method(school, assessment, year, term)
+    key = (
+        _leaderboard_cache_key(school.pk, class_name, stream, year, term, assessment)
+        + ':' + ranking_method
+    )
     cached = cache.get(key)
     if cached is not None:
         return cached
@@ -2920,9 +2948,14 @@ def get_class_leaderboard(school, class_name, stream, year, term, assessment, pu
             total_score=Sum('score'),
             subject_count=Count('subject_id', distinct=True),
             mean_score=Avg('score'),
+            total_points=Sum('points'),
+            mean_points=Avg('points'),
         )
-        .order_by('-mean_score', '-total_score')
     )
+    if ranking_method == 'mean_points':
+        class_scores = class_scores.order_by('-mean_points', '-total_points')
+    else:
+        class_scores = class_scores.order_by('-mean_score', '-total_score')
 
     sorted_ids = [item['student_id'] for item in class_scores]
     result = {
@@ -2947,7 +2980,8 @@ def get_student_totals_with_rank(school, class_name, stream, year, term, assessm
     with total_marks, total_points, subject_count, and dense_rank — all
     computed entirely in PostgreSQL.
 
-    Ranking order: total_marks DESC, total_points DESC (tie-breaker).
+    Ranking order follows the exam's Ranking Criteria: mean marks (default)
+    or mean points, with the matching raw total as tie-breaker.
 
     Returns:
         QuerySet[dict]: [
@@ -2958,6 +2992,24 @@ def get_student_totals_with_rank(school, class_name, stream, year, term, assessm
     """
     from django.db.models import IntegerField
     from django.db.models.functions import Coalesce
+
+    ranking_method = get_exam_ranking_method(school, assessment, year, term)
+
+    # Mean-based window orders. NULLIF guards the divide-by-zero for
+    # zero-subject students; Cast forces float division (Postgres int/int
+    # would floor and collapse distinct means into ties).
+    mean_marks_expr = ExpressionWrapper(
+        Cast(F('total_marks'), FloatField()) / NullIf(F('subject_count'), Value(0)),
+        output_field=FloatField(),
+    )
+    mean_points_expr = ExpressionWrapper(
+        Cast(F('total_points'), FloatField()) / NullIf(F('subject_count'), Value(0)),
+        output_field=FloatField(),
+    )
+    if ranking_method == 'mean_points':
+        window_order = [mean_points_expr.desc(), F('total_points').desc()]
+    else:
+        window_order = [mean_marks_expr.desc(), F('total_marks').desc()]
 
     base_filter = dict(
         school=school,
@@ -2981,7 +3033,7 @@ def get_student_totals_with_rank(school, class_name, stream, year, term, assessm
             subject_count=Count('subject_id', distinct=True),
             rank=Window(
                 expression=DenseRank(),
-                order_by=[F('total_marks').desc(), F('total_points').desc()],
+                order_by=window_order,
             ),
         )
         .order_by('rank', '-total_points')

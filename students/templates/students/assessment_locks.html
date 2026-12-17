@@ -312,17 +312,23 @@
    */
   function bulkTogglePortals(shouldLock) {
     const actionLabel = shouldLock ? 'FREEZE ALL' : 'OPEN ALL';
-    if (!confirm(`Are you sure you want to ${actionLabel} mark entry portals across all school classes?`)) return;
+    appConfirm({
+      message: `Are you sure you want to ${actionLabel} mark entry portals across all school classes?`,
+      tone: 'danger',
+      confirmText: actionLabel
+    }).then(function (ok) {
+      if (!ok) return;
 
-    document.querySelectorAll('.lock-grid-row').forEach(row => {
-      const checkbox = row.querySelector('input[type="checkbox"]');
-      if (checkbox.checked !== shouldLock) {
-        checkbox.checked = shouldLock;
-        commitPortalLockState(checkbox);
-      }
+      document.querySelectorAll('.lock-grid-row').forEach(row => {
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        if (checkbox.checked !== shouldLock) {
+          checkbox.checked = shouldLock;
+          commitPortalLockState(checkbox);
+        }
+      });
+
+      updateDashboardMetricsCounters();
     });
-
-    updateDashboardMetricsCounters();
   }
 
   /**

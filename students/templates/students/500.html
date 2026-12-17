@@ -37,12 +37,37 @@
             .err-panel .code{font-size:80px}
             .main-panel{padding:40px 24px}
         }
-    </style>
+    
+/* ── MAINA METRICS lock-up on the error panel ───────────────────── */
+.logo {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 26px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+}
+.logo .brand-lockup { font-size: 26px; }
+.logo .brand-lockup-mark {
+    width: auto;
+    height: 1.65em;
+    background: none;
+    border: none;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+</style>
+    <link rel="stylesheet" href="/static/css/brand-lockup.css?v=1">
 </head>
 <body>
     <div class="err-panel">
         <div class="logo">
-            <img src="{% static 'images/mainametrics_logo_192.png' %}" alt="Mainametrics">
+            <span class="brand-lockup">
+                <img class="brand-lockup-mark" src="{% static 'images/mainametrics_icon.svg' %}" alt="">
+                <span class="brand-lockup-text">
+                    <span class="brand-lockup-main">MAINA</span>
+                    <span class="brand-lockup-accent">METRICS</span>
+                </span>
+            </span>
         </div>
         <div class="code">500</div>
         <div class="label">Server Error</div>

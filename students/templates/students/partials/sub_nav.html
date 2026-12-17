@@ -1,5 +1,5 @@
 {# Rendered by {% sub_nav %} in students/templatetags/nav.py #}
-<nav class="sub-nav-bar dm-subnav">
+<nav class="sub-nav-bar dm-subnav"{% if preset %} data-preset="{{ preset }}"{% endif %}>
   <ul class="sub-nav-list">
     {% for item in items %}
     <li class="sub-nav-item">

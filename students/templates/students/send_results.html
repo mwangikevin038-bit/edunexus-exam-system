@@ -1,0 +1,599 @@
+{% extends 'students/base.html' %}
+{% load nav %}
+{% load static %}
+
+{% block sub_tabs %}
+{% sub_nav "exams" %}
+{% endblock %}
+
+{% block content %}
+<style>
+    .main-content { padding: 0 !important; }
+    @media (min-width: 1024px) {
+        .main-content {
+            max-width: calc(100% - var(--sidebar-width)) !important;
+            margin-left: var(--sidebar-width) !important;
+        }
+    }
+    .app-content { background: var(--en-bg); }
+
+    /* ── Send Results page (target layout) ───────────────────────────── */
+    .srp {
+        min-height: calc(100vh - var(--global-header-height) - var(--subnav-height));
+        background: var(--en-bg);
+        padding: 26px 30px 60px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .srp-head {
+        margin: 0 0 16px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #1f2937;
+        letter-spacing: -0.1px;
+    }
+    .srp-card {
+        background: #ffffff;
+        border-radius: 10px;
+        padding: 30px 36px 26px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .srp-lbl {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0 0 14px;
+    }
+    .srp-lbl i { color: #dc2626; font-style: normal; }
+
+    /* Send Results To — one radio per row, ~30px tall, like the target */
+    .srp-radios {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin-bottom: 26px;
+    }
+    .srp-radio {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 30px;
+        cursor: pointer;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* grade bands — one checkbox per row, like the target */
+    .srp-levels {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin-bottom: 30px;
+    }
+    .srp-check {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-height: 30px;
+        font-size: 14px;
+        color: #334155;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    /* ── custom flat-blue controls (never native) ─────────────────────── */
+    .srp-radio input[type="radio"],
+    .srp-check input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        border: 2px solid #cbd5e1;
+        background: #ffffff;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .srp-radio input[type="radio"] { border-radius: 50%; }
+    .srp-check input[type="checkbox"] { border-radius: 4px; }
+    .srp-radio input[type="radio"]:hover,
+    .srp-check input[type="checkbox"]:hover { border-color: #94a3b8; }
+    .srp-radio input[type="radio"]:focus-visible,
+    .srp-check input[type="checkbox"]:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+    .srp-radio input[type="radio"]:checked {
+        border-color: #2563eb;
+        background: #2563eb radial-gradient(circle at center,
+                    #ffffff 0 3.5px, #2563eb 3.5px);
+    }
+    .srp-check input[type="checkbox"]:checked {
+        border-color: #2563eb;
+        background-color: #2563eb;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 11px 11px;
+    }
+
+    /* base.css forces a royal-blue ring on every textarea at (0,6,1)
+       (six :not() args inside :is()) — only an ID selector outranks it, so
+       the target's subtle mint border shows instead. */
+    #srBody.srp-textarea {
+        width: 100%;
+        height: 100px;
+        min-height: 96px;
+        max-height: 260px;
+        padding: 12px 14px;
+        border: 1px solid #d1fae5;
+        border-radius: 8px;
+        background: #f0fdf4;
+        font-size: 14px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        color: #1f2937;
+        resize: vertical;
+    }
+    #srBody.srp-textarea::placeholder { color: #7a8a80; }
+    #srBody.srp-textarea:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* the two toggles under the message, stacked like the target */
+    .srp-toggles {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 20px;
+    }
+    .srp-toggles .srp-check { margin-bottom: 0; }
+
+    .srp-foot {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 14px;
+    }
+    .srp-send {
+        padding: 9px 20px;
+        border: none;
+        border-radius: 7px;
+        background: #2563eb;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.30),
+                    0 1px 3px rgba(15, 23, 42, 0.08);
+        transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .srp-send:hover { background: #1d4ed8; }
+    .srp-send:active { transform: translateY(1px); }
+    .srp-send:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .srp-fld { margin-bottom: 30px; }
+    .srp-err { color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 8px; }
+    .srp-students {
+        max-height: 240px;
+        overflow-y: auto;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        background: #f8fafc;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+        gap: 4px 16px;
+    }
+
+    /* ── phone: slimmer gutters so the target's content width holds ───── */
+    @media (max-width: 480px) {
+        .srp { padding: 16px 14px 80px; }
+        .srp-card { padding: 18px 16px 20px; }
+    }
+    .srp-students .srp-check { padding: 6px 8px; border-radius: 6px; margin: 0; }
+    .srp-students .srp-check:hover { background: #eef2f7; }
+    .srp-empty { color: #64748b; font-size: 13px; padding: 8px; }
+    .srp-select {
+        width: 100%;
+        max-width: 340px;
+        padding: 11px 14px;
+        border: 1px solid #cfd8dc;
+        border-radius: 8px;
+        font-size: 14px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        color: #1f2937;
+        background: #ffffff;
+    }
+    .srp-select:focus { outline: none; border-color: #2f80ed; }
+
+    /* ── confirm dialog (units pre-flight) ────────────────────────────── */
+    .cf-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 24, 39, 0.45);
+        z-index: 10000;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        backdrop-filter: blur(3px);
+    }
+    .cf-overlay.active { display: flex; }
+    .cf-modal {
+        background: #ffffff;
+        border-radius: 14px;
+        width: 480px;
+        max-width: 100%;
+        padding: 34px 34px 28px;
+        text-align: center;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+    }
+    .cf-title {
+        margin: 0 0 16px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #4b5563;
+        letter-spacing: -0.2px;
+    }
+    .cf-text { margin: 0 0 26px; font-size: 14px; color: #6b7280; line-height: 1.5; }
+    .cf-text .cf-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 0;
+        color: #334155;
+    }
+    .cf-actions { display: flex; justify-content: center; gap: 14px; }
+    .cf-btn {
+        min-width: 132px;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 2px solid transparent;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .cf-btn-cancel { background: #ffffff; border-color: #43A047; color: #43A047; }
+    .cf-btn-cancel:hover { background: #f0fdf4; }
+    .cf-btn-proceed { background: #43A047; border-color: #43A047; color: #ffffff; }
+    .cf-btn-proceed:hover { background: #388E3C; }
+</style>
+
+<div class="srp"
+     id="srPage"
+     data-exam-name="{{ exam.name }}"
+     data-class="{{ class_name }}"
+     data-term="{{ exam.term }}"
+     data-year="{{ exam.year }}"
+     data-section="{{ exam.school_section }}">
+
+    {# CSRF token for srApi() — this page has no other form. #}
+    {% csrf_token %}
+
+    {# Em-dash heading composed here: the view's `heading` uses en-dashes, and views/exams.py is owned by another agent. #}
+    <h1 class="srp-head">Send Results — {{ class_name }} — {{ exam_name }} — ({{ exam.year }} {{ exam.term }})</h1>
+
+    <div class="srp-card">
+        <div class="srp-lbl">Send Results To</div>
+        <div class="srp-radios" id="srTo">
+            <label class="srp-radio">
+                <input type="radio" name="srTo" value="ALL" checked>
+                <span>All Grade {{ grade_number }} students</span>
+            </label>
+            <label class="srp-radio">
+                <input type="radio" name="srTo" value="STREAM">
+                <span>Specific Stream</span>
+            </label>
+            <label class="srp-radio">
+                <input type="radio" name="srTo" value="STUDENT">
+                <span>Specific student</span>
+            </label>
+        </div>
+
+        <div class="srp-fld" id="srStreamFld" hidden>
+            <div class="srp-lbl">Select Stream <i>*</i></div>
+            <select class="srp-select" id="srStreamSel">
+                <option value="">Select Stream</option>
+            </select>
+            <div class="srp-err" id="srStreamErr" hidden>Select stream is required</div>
+        </div>
+
+        <div id="srLevelsFld">
+            <div class="srp-lbl">Send to students with the selected grades</div>
+            <div class="srp-levels" id="srLevels">
+                <span class="srp-empty">Loading grades…</span>
+            </div>
+            <div class="srp-err" id="srLevelsErr" hidden>Select at least one grade</div>
+        </div>
+
+        <div class="srp-fld" id="srStudentsFld" hidden>
+            <div class="srp-lbl">Students <i>*</i></div>
+            <div class="srp-students" id="srStudents">
+                <span class="srp-empty">Loading students…</span>
+            </div>
+            <div class="srp-err" id="srStudentsErr" hidden>Students is required</div>
+        </div>
+
+        <div class="srp-fld">
+            <label class="srp-lbl" for="srBody">Optional Message</label>
+            <textarea class="srp-textarea" id="srBody"
+                placeholder="Optional message to be sent with the exam results"></textarea>
+        </div>
+
+        <div class="srp-toggles">
+            <label class="srp-check">
+                <input type="checkbox" id="srOnly">
+                <span>Only Send the optional message(exam results won't be sent along)</span>
+            </label>
+            <label class="srp-check">
+                <input type="checkbox" id="srEmail">
+                <span>Send Email</span>
+            </label>
+        </div>
+
+        <div class="srp-foot">
+            <button type="button" class="srp-send" id="srSendBtn">Send</button>
+        </div>
+    </div>
+</div>
+
+<!-- units pre-flight confirm -->
+<div class="cf-overlay" id="cfOverlay">
+    <div class="cf-modal" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+        <h3 class="cf-title" id="cfTitle"></h3>
+        <div class="cf-text" id="cfText"></div>
+        <div class="cf-actions">
+            <button type="button" class="cf-btn cf-btn-cancel" id="cfCancelBtn">Cancel</button>
+            <button type="button" class="cf-btn cf-btn-proceed" id="cfProceedBtn">Send</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    var page = document.getElementById('srPage');
+    var ctx = {
+        examName: page.dataset.examName,   // RAW name — what the ledger keys on
+        className: page.dataset.class,
+        term: page.dataset.term,
+        year: Number(page.dataset.year),
+        section: page.dataset.section
+    };
+    var levels = [];
+    var students = [];
+
+    function all(sel, root) {
+        return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+    }
+    function fmt(n) { return Number(n || 0).toLocaleString(); }
+
+    function api(url, opts) {
+        opts = opts || {};
+        var init = { method: opts.method || 'GET', headers: { 'X-CSRFToken': csrf() } };
+        if (opts.body !== undefined) {
+            init.headers['Content-Type'] = 'application/json';
+            init.body = JSON.stringify(opts.body);
+        }
+        return fetch(url, init).then(function (res) {
+            return res.json().then(function (data) {
+                if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+                return data;
+            }, function () { throw new Error('Request failed (' + res.status + ')'); });
+        });
+    }
+    function csrf() {
+        var el = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        return el ? el.value : '';
+    }
+
+    function syncRadios() {
+        var mode = (document.querySelector('#srTo input:checked') || {}).value || 'ALL';
+        document.getElementById('srStreamFld').hidden = mode !== 'STREAM';
+        document.getElementById('srLevelsFld').hidden = mode === 'STUDENT';
+        document.getElementById('srStudentsFld').hidden = mode !== 'STUDENT';
+    }
+
+    all('#srTo input[type="radio"]').forEach(function (rb) {
+        rb.addEventListener('change', syncRadios);
+    });
+    document.getElementById('srStreamSel').addEventListener('change', function () {
+        document.getElementById('srStreamErr').hidden = true;
+    });
+    document.getElementById('srLevels').addEventListener('change', function () {
+        document.getElementById('srLevelsErr').hidden = true;
+    });
+    document.getElementById('srStudents').addEventListener('change', function () {
+        document.getElementById('srStudentsErr').hidden = true;
+    });
+
+    function renderLevels() {
+        document.getElementById('srLevels').innerHTML = levels.map(function (lv) {
+            return '<label class="srp-check"><input type="checkbox" value="' + lv +
+                '" checked><span>' + lv + '</span></label>';
+        }).join('') || '<span class="srp-empty">No performance levels available.</span>';
+    }
+    function renderStudents() {
+        var box = document.getElementById('srStudents');
+        if (!students.length) {
+            box.innerHTML = '<span class="srp-empty">No students in this grade.</span>';
+            return;
+        }
+        box.innerHTML = students.map(function (s) {
+            return '<label class="srp-check"><input type="checkbox" value="' + s.id +
+                '"><span>' + s.name + '</span></label>';
+        }).join('');
+    }
+
+    // grades + streams + roster for this class
+    api('/api/sms/exams?grade=' + encodeURIComponent(ctx.className)).then(function (d) {
+        levels = d.levels || [];
+        renderLevels();
+    }).catch(function () {
+        document.getElementById('srLevels').innerHTML =
+            '<span class="srp-empty">Could not load grades.</span>';
+    });
+    api('/api/sms/students?grade=' + encodeURIComponent(ctx.className)).then(function (d) {
+        var sel = document.getElementById('srStreamSel');
+        (d.streams || []).forEach(function (s) {
+            var o = document.createElement('option');
+            o.value = s; o.textContent = s;
+            sel.appendChild(o);
+        });
+        students = d.rows || [];
+        renderStudents();
+    }).catch(function () { /* page still works for All / Specific Stream */ });
+
+    // The braces are assembled at runtime: written literally, Django would
+    // substitute its own (empty) context variables and blank every field.
+    var OP = '{' + '{', CL = '}' + '}';
+    var RESULTS_BODY =
+        'Exam Results for ' + OP + 'student_name' + CL +
+        ' (' + OP + 'adm_no' + CL + ') - ' + OP + 'class_name' + CL + '\n' +
+        OP + 'subject_scores' + CL + '\n' +
+        'Mean: ' + OP + 'mean_score' + CL +
+        ' | Grade: ' + OP + 'mean_grade' + CL +
+        ' | Position: ' + OP + 'rank' + CL;
+
+    function buildCriteria() {
+        var criteria = {
+            type: 'EXAM_RESULTS',
+            exam: {
+                exam_name: ctx.examName,
+                term: ctx.term,
+                year: ctx.year,
+                school_section: ctx.section,
+                class_name: ctx.className
+            }
+        };
+        var mode = (document.querySelector('#srTo input:checked') || {}).value || 'ALL';
+        if (mode === 'STREAM') {
+            criteria.streams = [document.getElementById('srStreamSel').value];
+        } else if (mode === 'STUDENT') {
+            // map over .value — mapping the element itself yields NaN
+            criteria.student_ids = all('#srStudents input:checked')
+                .map(function (b) { return Number(b.value); });
+        } else {
+            var boxes = all('#srLevels input[type="checkbox"]');
+            var kept = boxes.filter(function (b) { return b.checked; });
+            // every band ticked = every learner who sat it, so the key stays off
+            if (kept.length < boxes.length) {
+                criteria.levels = kept.map(function (b) { return b.value; });
+            }
+        }
+        return criteria;
+    }
+
+    /* ── confirm dialog ─────────────────────────────────────────────── */
+    var onProceed = null;
+    function openConfirm(title, html, label, fn) {
+        document.getElementById('cfTitle').textContent = title;
+        document.getElementById('cfText').innerHTML = html;
+        document.getElementById('cfProceedBtn').textContent = label;
+        onProceed = fn;
+        document.getElementById('cfOverlay').classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeConfirm() {
+        document.getElementById('cfOverlay').classList.remove('active');
+        document.body.style.overflow = '';
+        onProceed = null;
+    }
+    document.getElementById('cfCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('cfOverlay').addEventListener('click', function (e) {
+        if (e.target === this) closeConfirm();
+    });
+    document.getElementById('cfProceedBtn').addEventListener('click', function () {
+        var fn = onProceed;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeConfirm();
+    });
+
+    /* ── send ───────────────────────────────────────────────────────── */
+    document.getElementById('srSendBtn').addEventListener('click', function () {
+        var mode = (document.querySelector('#srTo input:checked') || {}).value || 'ALL';
+
+        if (mode === 'STREAM' && !document.getElementById('srStreamSel').value) {
+            document.getElementById('srStreamErr').hidden = false;
+            return;
+        }
+        if (mode === 'STUDENT' && !all('#srStudents input:checked').length) {
+            document.getElementById('srStudentsErr').hidden = false;
+            return;
+        }
+        if (mode !== 'STUDENT') {
+            var boxes = all('#srLevels input[type="checkbox"]');
+            if (!boxes.length || !boxes.some(function (b) { return b.checked; })) {
+                document.getElementById('srLevelsErr').hidden = false;
+                return;
+            }
+        }
+
+        var optional = document.getElementById('srBody').value;
+        var body;
+        if (document.getElementById('srOnly').checked) {
+            body = optional;
+            if (!body.trim()) {
+                showToast('Write the optional message first.', 'warning');
+                return;
+            }
+        } else {
+            body = RESULTS_BODY + (optional.trim() ? '\n\n' + optional.trim() : '');
+        }
+
+        var criteria = buildCriteria();
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Sending…';
+
+        api('/api/sms/preview', { method: 'POST', body: { body: body, criteria: criteria } })
+            .then(function (pre) {
+                var b = pre.breakdown || {}, c = pre.cost || {};
+                openConfirm(
+                    'Send these results?',
+                    '<div style="margin-bottom:16px">Units are deducted now and cannot be reversed.</div>' +
+                    '<div class="cf-line"><span>Recipients</span><b>' + fmt(b.valid) + '</b></div>' +
+                    '<div class="cf-line"><span>Units to debit</span><b>' + fmt(c.total_units) + '</b></div>' +
+                    '<div class="cf-line"><span>Balance after</span><b>' + fmt(c.remaining_after) + '</b></div>',
+                    'Send',
+                    function () { dispatch(criteria, body); }
+                );
+            })
+            .catch(function (e) {
+                showToast(e.message || 'Preview failed', 'error');
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.textContent = 'Send';
+            });
+    });
+
+    function dispatch(criteria, body) {
+        api('/api/sms/send', {
+            method: 'POST',
+            body: {
+                title: ctx.className + ' - ' + ctx.examName,
+                category: 'INFORMATION',
+                body: body,
+                criteria: criteria
+            }
+        }).then(function (d) {
+            var cost = d.cost || {}, camp = d.campaign || {};
+            showToast('Campaign queued: ' + fmt(cost.total_units) + ' units – ' +
+                fmt(camp.total_queued) + ' recipients', 'success');
+            // back to the table the admin came from
+            window.location.href = "{% url 'manage_exams' %}?tab=manage";
+        }).catch(function (e) {
+            showToast(e.message || 'Send failed', 'error');
+        });
+    }
+})();
+</script>
+{% endblock %}

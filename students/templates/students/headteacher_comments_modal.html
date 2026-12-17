@@ -740,40 +740,46 @@
     var htSigRemoveBtn = document.getElementById('htSigRemoveBtn');
     if (htSigRemoveBtn) {
         htSigRemoveBtn.addEventListener('click', function () {
-            if (!window.confirm('Remove the principal signature? It will no longer appear on report cards.')) return;
-            htSigRemoveBtn.disabled = true;
-            var form = document.getElementById('htCommentsForm');
-            var fd = new FormData();
-            fd.append('delete_signature', '1');
-            fetch(form ? form.action : '/manage-headteacher-comments/?section=' + encodeURIComponent('{{ selected_section|default:"JSS" }}'), {
-                method: 'POST',
-                body: fd,
-                headers: {
-                    'X-CSRFToken': getCookie('csrftoken') || '',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            }).then(function (r) {
-                return r.json().catch(function () { return null; }).then(function (j) { return { body: j }; });
-            }).then(function (res) {
-                var j = res.body;
-                if (!j || !j.ok) throw new Error((j && j.message) || 'Could not remove the signature.');
-                var box = document.getElementById('htSigPreview');
-                var img = document.getElementById('htSigImg');
-                if (img) img.remove();
-                if (box && !document.getElementById('htSigEmpty')) {
-                    var span = document.createElement('span');
-                    span.className = 'htsig-empty';
-                    span.id = 'htSigEmpty';
-                    span.textContent = 'No signature yet';
-                    box.appendChild(span);
-                }
-                htSigRemoveBtn.remove();
-                var openBtn = document.getElementById('htSigOpenBtn');
-                if (openBtn) openBtn.innerHTML = '<i class="ph ph-signature"></i> Add Signature';
-                sigToast(j.message || 'Signature removed.', 'success');
-            }).catch(function (err) {
-                sigToast(err.message || 'Could not remove the signature.', 'error');
-                htSigRemoveBtn.disabled = false;
+            appConfirm({
+                message: 'Remove the principal signature? It will no longer appear on report cards.',
+                tone: 'danger',
+                confirmText: 'Remove'
+            }).then(function (ok) {
+                if (!ok) return;
+                htSigRemoveBtn.disabled = true;
+                var form = document.getElementById('htCommentsForm');
+                var fd = new FormData();
+                fd.append('delete_signature', '1');
+                fetch(form ? form.action : '/manage-headteacher-comments/?section=' + encodeURIComponent('{{ selected_section|default:"JSS" }}'), {
+                    method: 'POST',
+                    body: fd,
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken') || '',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }).then(function (r) {
+                    return r.json().catch(function () { return null; }).then(function (j) { return { body: j }; });
+                }).then(function (res) {
+                    var j = res.body;
+                    if (!j || !j.ok) throw new Error((j && j.message) || 'Could not remove the signature.');
+                    var box = document.getElementById('htSigPreview');
+                    var img = document.getElementById('htSigImg');
+                    if (img) img.remove();
+                    if (box && !document.getElementById('htSigEmpty')) {
+                        var span = document.createElement('span');
+                        span.className = 'htsig-empty';
+                        span.id = 'htSigEmpty';
+                        span.textContent = 'No signature yet';
+                        box.appendChild(span);
+                    }
+                    htSigRemoveBtn.remove();
+                    var openBtn = document.getElementById('htSigOpenBtn');
+                    if (openBtn) openBtn.innerHTML = '<i class="ph ph-signature"></i> Add Signature';
+                    sigToast(j.message || 'Signature removed.', 'success');
+                }).catch(function (err) {
+                    sigToast(err.message || 'Could not remove the signature.', 'error');
+                    htSigRemoveBtn.disabled = false;
+                });
             });
         });
     }

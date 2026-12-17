@@ -28,13 +28,38 @@ logger = logging.getLogger("students.security.password_reset")
 
 
 class StrongPasswordResetForm(PasswordResetForm):
-    """Password reset form with the same strong validation as StrongPasswordChangeForm."""
+    """Password reset form with the same strong validation as StrongPasswordChangeForm.
+
+    Django resolves the reset link by EMAIL only, but staff here sign in
+    with a login name (e.g. 'admin@lungalunga') while their stored email
+    is a system-generated address — so typing the name they actually use
+    found nobody and the flow never reached their data.
+
+    Accepts either: an exact email match is tried first, then the value
+    is resolved against the username. Unresolvable input is passed
+    through untouched so Django still reports its normal
+    'No account found' message (no account enumeration).
+    """
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if not email:
+        raw = (self.cleaned_data.get('email') or '').strip().lower()
+        if not raw:
             raise ValidationError("Please enter your email address.")
-        return email.lower().strip()
+
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
+
+        # 1. the normal path — this really is an email address
+        if User.objects.filter(email__iexact=raw).exists():
+            return raw
+
+        # 2. fall back to the login name they type on the sign-in screen
+        by_name = User.objects.filter(username__iexact=raw, is_active=True).first()
+        if by_name and (by_name.email or '').strip():
+            return by_name.email.strip().lower()
+
+        # unknown — hand it to Django untouched for the standard error
+        return raw
 
 
 class StrongSetPasswordForm(SetPasswordForm):

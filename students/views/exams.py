@@ -58,11 +58,15 @@ from ..models import (
     Exam,
     ExamResultSnapshot,
     ExamSummary,
+    Grade,
+    GradingAssignment,
+    GradingScale,
     Mark,
     MarkSubmission,
     Student,
     Subject,
     SubjectAssignment,
+    SubjectPaper,
     Teacher,
 )
 from ..security import (
@@ -126,6 +130,25 @@ def _resolve_opposite_religion_subject(school, assignment):
         school_section=assignment.school_section,
         grade=assignment.class_name,
     ).first()
+
+
+def _get_first_paper_name(school, assignment, exam):
+    """Name of the FIRST configured Subject Paper for this subject.
+
+    Legacy marks (saved before papers were configured) carry paper='' and
+    belong to the first paper, so the save path can fold them into it.
+    """
+    if not assignment.subject:
+        return ""
+    section = (
+        'JSS' if exam.school_section == 'JSS'
+        else ('UPPER' if exam.sub_section == 'UPPER' else 'LOWER')
+    )
+    first = SubjectPaper.all_objects.filter(
+        school=school, section=section,
+        subject_name=assignment.subject.name,
+    ).order_by('paper_name').first()
+    return first.paper_name if first else ""
 
 
 def _resolve_teacher_or_admin(request, school):
@@ -763,6 +786,94 @@ def _get_available_grades(school, section, active_sub):
     return qs.order_by('order')
 
 
+def auto_close_exam_if_released(exam, school):
+    """Close an exam the moment every covered class's results are Released.
+
+    Manual close/reopen was removed — the system closes exams by itself
+    once all submissions for all covered classes are published. Returns
+    True when this call flipped the exam to closed.
+    """
+    if exam.status == 'closed':
+        return False
+
+    subs = MarkSubmission.all_objects.filter(
+        school=school, exam_name=exam.name, term=exam.term, year=exam.year,
+        school_section=exam.school_section, sub_section=exam.sub_section,
+    )
+    if not subs.exists() or subs.exclude(status='published').exists():
+        return False  # nothing yet, or something still pending
+
+    # Every class the exam covers must actually have published results —
+    # a class that never sat is not "Released".
+    covered = list(exam.classes or [])
+    if not covered:
+        covered = [
+            g.name for g in Grade.all_objects.filter(
+                school=school, school_section=exam.school_section,
+            )
+            if not exam.sub_section or g.sub_section == exam.sub_section
+        ]
+    published_classes = set(
+        subs.filter(status='published').values_list('class_name', flat=True)
+    )
+    if any(c not in published_classes for c in covered):
+        return False
+
+    exam.status = 'closed'
+    exam.closed_at = timezone.now()
+    exam.save(update_fields=['status', 'closed_at', 'integrity_checksum'])
+    return True
+
+
+@login_required(login_url='login')
+@school_admin_required
+def send_results(request):
+    """Send Results — a page inside the Exams section (the target's layout).
+
+    Reached from Manage Exams. It deliberately lives under /school-admin/exams/
+    with the Exams sub-nav so the admin is never bounced to Messages.
+    """
+    school = get_request_school(request)
+    if not school:
+        messages.error(request, "School context required.")
+        return redirect("manage_exams")
+
+    exam_id = _safe_id(request.GET.get("exam_id"))
+    class_name = (request.GET.get("class_name") or "").strip()
+
+    exam = (
+        Exam.all_objects.filter(school=school, id=exam_id, is_deleted=False).first()
+        if exam_id else None
+    )
+    if not exam:
+        messages.error(request, "Assessment not found.")
+        return redirect("manage_exams")
+
+    if not class_name or not exam_covers_class(exam, class_name):
+        messages.error(
+            request,
+            f"{exam.name} was not created for {class_name or 'that class'}.",
+        )
+        return redirect("manage_exams")
+
+    # "Grade 10" → "10": the target's radio reads "All Grade 10 students"
+    grade_number = re.search(r"\d+", class_name)
+    grade_number = grade_number.group() if grade_number else class_name
+
+    context = {
+        "exam": exam,
+        # RAW name — the target prints the exam as stored (e.g. "END TERM 3")
+        "exam_name": exam.name,
+        "class_name": class_name,
+        "grade_number": grade_number,
+        "heading": (
+            f"Send Results \u2013 {class_name} \u2013 {exam.name} "
+            f"\u2013 ({exam.year} {exam.term})"
+        ),
+    }
+    return render(request, "students/send_results.html", context)
+
+
 @login_required(login_url='login')
 @school_admin_required
 def manage_exams(request):
@@ -935,7 +1046,7 @@ def manage_exams(request):
                 where = _section_label(exam_db_section, exam_sub_section)
                 if clash.is_deleted:
                     collisions.append(
-                        f"'{exam_name}' already exists in the Deleted Assessments tab "
+                        f"'{exam_name}' already exists in the Deleted Exams tab "
                         f"for {where} ({term} {year}). Restore it from there instead."
                     )
                 elif have != wanted:
@@ -1220,73 +1331,9 @@ def manage_exams(request):
                 messages.error(request, "Grading system not found.")
             return redirect(reverse('manage_exams') + '?tab=grading')
 
-        if action_type == "toggle_status":
-            exam_id = _safe_id(request.POST.get("exam_id"))
-            if not exam_id:
-                messages.error(request, "Missing or invalid exam ID.")
-                post_year = request.POST.get('year') or request.GET.get('year')
-                return redirect(reverse('manage_exams') + f'?tab=manage&year={post_year}' if post_year else reverse('manage_exams') + '?tab=manage')
-            # Never operate on soft-deleted rows: the deleted tab has its own
-            # recover flow, so a forged toggle must not resurrect/flip one.
-            exam = Exam.all_objects.filter(
-                school=school, id=exam_id, is_deleted=False,
-            ).first()
-            if not exam:
-                messages.error(request, "Assessment not found.")
-                post_year = request.POST.get('year') or request.GET.get('year')
-                return redirect(reverse('manage_exams') + f'?tab=manage&year={post_year}' if post_year else reverse('manage_exams') + '?tab=manage')
-
-            old_status = exam.status
-            if exam.status == "active":
-                new_status = "closed"
-                action_label = "closed"
-            elif exam.status == "closed":
-                new_status = "active"
-                action_label = "reopened"
-            else:
-                new_status = "closed"
-                action_label = "closed"
-
-            exam.status = new_status
-            exam.closed_at = timezone.now() if new_status == "closed" else None
-            exam.closed_by = request.user if new_status == "closed" else None
-            exam.save(update_fields=['status', 'closed_at', 'closed_by'])
-
-            # Close/reopen sibling exams in the same merged group
-            for extra_raw in request.POST.getlist("extra_exam_ids"):
-                extra_id = _safe_id(extra_raw)
-                if not extra_id:
-                    continue
-                try:
-                    sibling = Exam.all_objects.get(school=school, id=extra_id, is_deleted=False)
-                    sibling.status = new_status
-                    sibling.closed_at = timezone.now() if new_status == "closed" else None
-                    sibling.closed_by = request.user if new_status == "closed" else None
-                    sibling.save(update_fields=['status', 'closed_at', 'closed_by'])
-                except Exam.DoesNotExist:
-                    pass
-
-            from ..models import SecurityAuditLog
-            SecurityAuditLog.objects.create(
-                actor=request.user,
-                client_ip=request.META.get('REMOTE_ADDR'),
-                action='update',
-                target_model='students.exam',
-                target_id=str(exam.pk),
-                target_fields=['status'],
-                old_values={'status': old_status},
-                new_values={'status': exam.status},
-                school_id_snapshot=school.pk if school else None,
-            )
-
-            # Close/reopen changes which exams appear in every dropdown.
-            from .students_mgmt import invalidate_score_sheet_caches
-            invalidate_score_sheet_caches(school.pk)
-
-            messages.success(request, f"Assessment {action_label}.")
-            post_year = request.POST.get('year') or request.GET.get('year') or exam.year
-            redirect_url = reverse('manage_exams') + f'?tab=manage&year={post_year}'
-            return redirect(redirect_url)
+        # NOTE: manual close/reopen is gone — exams close themselves the
+        # moment every covered class's results are Released
+        # (auto_close_exam_if_released).
 
         if action_type == "delete_exam":
             exam_id = _safe_id(request.POST.get("exam_id"))
@@ -1301,7 +1348,7 @@ def manage_exams(request):
                 return redirect(redir)
 
             if exam.status == 'closed':
-                messages.error(request, "This assessment is closed. Reopen it before deleting.")
+                messages.error(request, "This assessment's results have been released — it is closed and can no longer be deleted.")
                 post_year = request.POST.get('year') or request.GET.get('year')
                 redir = reverse('manage_exams') + '?tab=manage'
                 if post_year:
@@ -1399,24 +1446,36 @@ def manage_exams(request):
                     remaining = [c for c in old_classes if c != delete_class]
 
                     if remaining:
+                        # The assessment survives with fewer classes. Record
+                        # the removal so the class shows up (and can be
+                        # restored) from the Deleted Exams tab — a removed
+                        # class must never silently vanish.
                         exam.classes = remaining
-                        exam.save(update_fields=['classes'])
+                        exam.removed_classes = list(exam.removed_classes or []) + [{
+                            'class': delete_class,
+                            'at': timezone.now().isoformat(),
+                            'by': request.user.id,
+                        }]
+                        exam.save(update_fields=['classes', 'removed_classes'])
                         messages.success(
                             request,
-                            f"{delete_class} has been removed from {exam.name}. "
-                            f"The assessment continues for {', '.join(remaining)}.",
+                            f"{delete_class} has been removed from {exam.name} "
+                            f"(the assessment continues for {', '.join(remaining)}). "
+                            f"Find it under Deleted Exams — restore it from there.",
                         )
                     else:
                         # Last class removed — soft-delete the whole exam
                         exam.classes = []
-                        exam.save(update_fields=['classes'])
+                        exam.removed_classes = []
+                        exam.save(update_fields=['classes', 'removed_classes'])
                         exam.is_deleted = True
                         exam.deleted_at = timezone.now()
                         exam.deleted_by = request.user
                         exam.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
                         messages.success(
                             request,
-                            f"{delete_class} was the last class. {exam.name} has been deleted.",
+                            f"{delete_class} was the last class. {exam.name} has been deleted. "
+                            f"Find it under Deleted Exams.",
                         )
                 else:
                     # ── FULL EXAM DELETE (no class specified) ─────────────
@@ -1462,7 +1521,11 @@ def manage_exams(request):
                         ex.is_deleted = True
                         ex.deleted_at = timezone.now()
                         ex.deleted_by = request.user
-                        ex.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by'])
+                        # Full recovery rebuilds the class list from mark
+                        # backups, so any pending class-removal entries are
+                        # superseded — clear them to avoid stale rows.
+                        ex.removed_classes = []
+                        ex.save(update_fields=['is_deleted', 'deleted_at', 'deleted_by', 'removed_classes'])
 
                         for _cls in MarkSubmission.all_objects.filter(
                             school=school, exam_name=ex.name,
@@ -1516,18 +1579,89 @@ def manage_exams(request):
                     cache_year, cache_term, cache_name,
                 )
 
-            post_sub = request.POST.get("sub", "").strip().upper()
-            redirect_url = reverse('manage_exams')
-            params = ['tab=manage']
-            if post_sub:
-                params.append(f"sub={post_sub}")
+            # Land on Deleted Exams: the just-deleted assessment (or the
+            # just-removed class) is visible there immediately, right next
+            # to the confirmation toast — no hunting for it afterwards.
             post_year = request.POST.get('year') or request.GET.get('year')
+            redirect_url = reverse('manage_exams') + '?tab=deleted'
             if post_year:
-                params.append(f"year={post_year}")
-            redirect_url += '?' + '&'.join(params)
+                redirect_url += f'&year={post_year}'
             return redirect(redirect_url)
 
         if action_type == "recover_exam":
+            removed_class = (request.POST.get("removed_class") or "").strip()
+            if removed_class:
+                # ── CLASS-LEVEL RECOVERY ─────────────────────────────
+                # The assessment was never deleted — only this class was
+                # removed from it.  Put the class back and restore the
+                # marks that were backed up when it was removed.
+                exam_id = _safe_id(request.POST.get("exam_id"))
+                exam = Exam.all_objects.filter(
+                    school=school, id=exam_id, is_deleted=False,
+                ).first() if exam_id else None
+                entry = None
+                if exam:
+                    entry = next(
+                        (e for e in (exam.removed_classes or [])
+                         if (e.get('class') or '') == removed_class),
+                        None,
+                    )
+                if not exam or not entry:
+                    messages.error(
+                        request,
+                        "That class removal was not found — it may already be restored.",
+                    )
+                    redir = reverse('manage_exams') + '?tab=deleted'
+                    post_year = request.POST.get('year') or request.GET.get('year')
+                    if post_year:
+                        redir += f'&year={post_year}'
+                    return redirect(redir)
+
+                from ..models import MarkBackup
+                restored_count = 0
+                for backup in (
+                    MarkBackup.objects
+                    .filter(
+                        school=school,
+                        snapshot_reason__icontains=f"delete_exam: exam '{exam.name}'",
+                    )
+                    .order_by('created_at')
+                ):
+                    reason = backup.snapshot_reason or ''
+                    if f"class '{removed_class}'" not in reason:
+                        continue  # only backups made when THIS class was removed
+                    restored_count += backup.restore(
+                        term=exam.term,
+                        year=exam.year,
+                        exam_type=exam.name,
+                        school_section=exam.school_section,
+                        sub_section=exam.sub_section or None,
+                    )
+
+                classes = [str(c) for c in (exam.classes or [])]
+                if removed_class not in classes:
+                    classes.append(removed_class)
+                    classes.sort(
+                        key=lambda r: (int(m.group()) if (m := re.search(r'\d+', r)) else 99, r),
+                    )
+                exam.classes = classes
+                exam.removed_classes = [
+                    e for e in (exam.removed_classes or [])
+                    if (e.get('class') or '') != removed_class
+                ]
+                exam.save(update_fields=['classes', 'removed_classes'])
+
+                messages.success(
+                    request,
+                    f"{removed_class} has been restored to {exam.name}. "
+                    f"{restored_count} mark(s) restored from backup.",
+                )
+                redir = reverse('manage_exams') + '?tab=deleted'
+                post_year = request.POST.get('year') or request.GET.get('year')
+                if post_year:
+                    redir += f'&year={post_year}'
+                return redirect(redir)
+
             exam_id = _safe_id(request.POST.get("exam_id"))
             exam = Exam.all_objects.filter(school=school, id=exam_id, is_deleted=True).first() if exam_id else None
             if not exam:
@@ -1611,10 +1745,11 @@ def manage_exams(request):
                 post_year = request.POST.get('year') or request.GET.get('year')
                 return redirect(reverse('manage_exams') + f'?tab=manage&year={post_year}' if post_year else reverse('manage_exams') + '?tab=manage')
 
-            if withdraw_exam.status == 'closed':
-                messages.error(request, "This assessment is closed. Reopen it before withdrawing results.")
-                post_year = request.POST.get('year') or request.GET.get('year')
-                return redirect(reverse('manage_exams') + f'?tab=manage&year={post_year}' if post_year else reverse('manage_exams') + '?tab=manage')
+            # NOTE: there is deliberately no `status == 'closed'` rejection
+            # here. Manual close/reopen was removed, so 'closed' is set only
+            # by auto_close_exam_if_released — i.e. exactly the fully
+            # Released exams this button is shown on. Blocking them would
+            # make Withdraw Results a dead button.
 
             with transaction.atomic():
                 sub_filter = dict(
@@ -1646,6 +1781,7 @@ def manage_exams(request):
                     status='returned',
                     published_at=None,
                     published_by=None,
+                    withdrawn_at=timezone.now(),
                 )
 
                 summary_filter = dict(
@@ -1688,11 +1824,153 @@ def manage_exams(request):
             from .students_mgmt import invalidate_score_sheet_caches
             invalidate_score_sheet_caches(school.pk)
 
+            # A withdraw breaks the "every covered class Released" condition,
+            # so an auto-closed exam must open again — otherwise the row would
+            # read Pending Publishing on an exam the system still calls Closed.
+            if withdraw_exam.status == 'closed':
+                withdraw_exam.status = 'active'
+                withdraw_exam.closed_at = None
+                withdraw_exam.save(
+                    update_fields=['status', 'closed_at', 'integrity_checksum']
+                )
+
             label = withdraw_class if withdraw_class else "all classes"
             messages.success(request, f"Withdrawn {reverted} published submission(s) for {label}. Results are now editable again.")
             post_year = request.POST.get('year') or request.GET.get('year') or withdraw_exam.year
             redirect_url = reverse('manage_exams') + f'?tab=manage&year={post_year}'
             return redirect(redirect_url)
+
+        if action_type == "release_exam":
+            # ── Undo a withdraw: put back exactly what the withdraw pulled ──
+            # Only sheets carrying withdrawn_at are touched, so a sheet a
+            # teacher is legitimately revising is never force-published.
+            release_exam_id = _safe_id(request.POST.get("release_exam_id"))
+            release_class = request.POST.get("release_class_name", "").strip()
+
+            if not release_exam_id:
+                messages.error(request, "Missing or invalid assessment ID.")
+                post_year = request.POST.get('year') or request.GET.get('year')
+                return redirect(
+                    reverse('manage_exams') + f'?tab=manage&year={post_year}'
+                    if post_year else reverse('manage_exams') + '?tab=manage'
+                )
+
+            release_exam = Exam.all_objects.filter(
+                school=school, id=release_exam_id, is_deleted=False
+            ).first()
+            if not release_exam:
+                messages.error(request, "Assessment not found.")
+                post_year = request.POST.get('year') or request.GET.get('year')
+                return redirect(
+                    reverse('manage_exams') + f'?tab=manage&year={post_year}'
+                    if post_year else reverse('manage_exams') + '?tab=manage'
+                )
+
+            rel_filter = dict(
+                school=school,
+                exam_name=release_exam.name,
+                term=release_exam.term,
+                year=release_exam.year,
+                school_section=release_exam.school_section,
+                sub_section=release_exam.sub_section,
+                withdrawn_at__isnull=False,
+            )
+            if release_class:
+                rel_filter['class_name'] = release_class
+
+            with transaction.atomic():
+                # Capture the affected (class, stream) pairs BEFORE the marker
+                # is cleared below — rel_filter keys on withdrawn_at.
+                pairs = list(
+                    MarkSubmission.all_objects.filter(**rel_filter).values_list(
+                        'class_name', 'stream'
+                    ).distinct()
+                )
+
+                # the sheets this withdraw actually pulled, back to Published
+                released = MarkSubmission.all_objects.filter(**rel_filter).exclude(
+                    status='published'
+                ).update(
+                    status='published',
+                    published_at=timezone.now(),
+                    published_by=request.user,
+                    withdrawn_at=None,
+                )
+                # anything already re-published through Publish Results just
+                # loses its stale marker so the button disappears
+                MarkSubmission.all_objects.filter(**rel_filter).update(
+                    withdrawn_at=None
+                )
+
+                if not released:
+                    messages.info(
+                        request,
+                        "Nothing to release — these results are not withdrawn.",
+                    )
+                    post_year = request.POST.get('year') or request.GET.get('year') or release_exam.year
+                    return redirect(
+                        reverse('manage_exams') + f'?tab=manage&year={post_year}'
+                    )
+
+                # Withdraw deleted the summary + snapshot rows — rebuild both,
+                # summaries first so the snapshot never bakes stale ranks.
+                # A class-less release spans several grades, so rebuild each.
+                # (invalidate_report_caches is module-level at line 29 — do NOT
+                # re-import it here: a function-local import would shadow it for
+                # the whole view and crash the withdraw path above.)
+                from students.tasks import populate_exam_summaries
+                from students.views.helpers import build_exam_result_snapshot
+                grades_touched = sorted({p[0] for p in pairs})
+                for grade_name in grades_touched:
+                    try:
+                        populate_exam_summaries.apply(kwargs={
+                            'school_id': school.pk,
+                            'grade': grade_name,
+                            'year': release_exam.year,
+                            'term': release_exam.term,
+                            'exam_name': release_exam.name,
+                            'school_section': release_exam.school_section,
+                            'sub_section': release_exam.sub_section,
+                        })
+                    except Exception as broker_exc:  # noqa: BLE001 — rebuild inline
+                        logger.warning(
+                            "release_exam summaries broker unavailable (%s); running inline",
+                            broker_exc,
+                        )
+                        populate_exam_summaries(
+                            school_id=school.pk,
+                            grade=grade_name,
+                            year=release_exam.year,
+                            term=release_exam.term,
+                            exam_name=release_exam.name,
+                            school_section=release_exam.school_section,
+                            sub_section=release_exam.sub_section,
+                        )
+
+                for pair_class, pair_stream in pairs:
+                    invalidate_report_caches(
+                        school.pk, pair_class, pair_stream,
+                        release_exam.year, release_exam.term, release_exam.name,
+                    )
+                    build_exam_result_snapshot(
+                        school=school, exam=release_exam,
+                        class_name=pair_class, stream=pair_stream,
+                    )
+
+                if not release_class:
+                    from .helpers import invalidate_school_grade_caches
+                    invalidate_school_grade_caches(school.pk)
+                from .students_mgmt import invalidate_score_sheet_caches
+                invalidate_score_sheet_caches(school.pk)
+
+            # every covered class Released again → the exam closes itself
+            auto_close_exam_if_released(release_exam, school)
+
+            messages.success(request, "Exam released successfully")
+            post_year = request.POST.get('year') or request.GET.get('year') or release_exam.year
+            return redirect(
+                reverse('manage_exams') + f'?tab=manage&year={post_year}'
+            )
 
 
 
@@ -1728,7 +2006,9 @@ def manage_exams(request):
     if selected_year and selected_year.isdigit():
         selected_year = int(selected_year)
     else:
-        selected_year = current_year
+        # default to the LATEST year on record (available_years is ordered
+        # newest-first); the calendar year only when no exams exist yet
+        selected_year = available_years[0] if available_years else current_year
 
     # If selected year has no exams, fall back to latest year with exams
     if selected_year not in available_years and available_years:
@@ -1774,6 +2054,11 @@ def manage_exams(request):
             exam_normalized_names[ex.id] = norm_name
             unique_year_exams.append(ex)
     all_year_exams = unique_year_exams
+
+    # Auto-close: the moment every class's results are Released the exam
+    # closes itself — manual close/reopen no longer exists.
+    for _ex in all_year_exams:
+        auto_close_exam_if_released(_ex, school)
 
     if all_year_exams:
         year_submissions = list(MarkSubmission.all_objects.filter(
@@ -1823,6 +2108,16 @@ def manage_exams(request):
             if sub.status in sub_counts[key]:
                 sub_counts[key][sub.status] += 1
 
+        # Classes whose results an admin withdrew (and hasn't re-released
+        # yet) — these are the only rows that offer "Release exam".
+        withdrawn_keys = set()
+        for sub in year_submissions:
+            if sub.withdrawn_at:
+                withdrawn_keys.add(
+                    (sub_normalized_names[sub.id], sub.term,
+                     sub.class_name, sub.school_section)
+                )
+
         # Bucket the year's submissions once by (normalized name, term,
         # section). The per-exam walk below reads its own slice instead of
         # rescanning every submission for every exam.
@@ -1836,28 +2131,30 @@ def manage_exams(request):
             total_subjects_by_class[(row['class_name'], row['school_section'])] = row['cnt']
 
         def _compute_class_status(exam_name_norm, term, class_name, school_section):
+            """Exactly two display states: 'Released' or 'Pending Publishing'.
+
+            Every submission is either fully published (released to parents)
+            or still waiting to be published — the six intermediate states
+            (Not Started / In Progress / Returned / Approved / ...) all read
+            as Pending Publishing on the Manage Exams table.
+            """
             counts = sub_counts.get((exam_name_norm, term, class_name, school_section), None)
             if not counts or counts['total'] == 0:
-                return 'Not Started'
-            total_submitted = counts['total']
-            published = counts.get('published', 0)
-            approved = counts.get('approved', 0)
-            submitted = counts.get('submitted', 0)
-            returned = counts.get('returned', 0)
-            if published == total_submitted:
-                return 'Published'
-            if approved + published == total_submitted:
-                return 'Approved'
-            if returned > 0:
-                return 'Returned'
-            if submitted + approved + published == total_submitted and total_submitted > 0:
                 return 'Pending Publishing'
-            return 'In Progress'
+            if counts.get('published', 0) == counts['total']:
+                return 'Released'
+            return 'Pending Publishing'
 
         # Every grade in the school, fetched once. The per-exam lookup below
         # filters this list in Python instead of running a fresh Grade query
         # for each exam (N+1).
         school_grades = list(Grade.all_objects.filter(school=school).order_by('order'))
+
+        # Same exam done by different sections (e.g. Opener Assessment
+        # for Grade 1-3 AND Grade 4-6) must render as ONE block — group
+        # by term + normalized display name, then sort each group's
+        # classes by grade number regardless of section/sub-section.
+        exam_groups = {}
 
         for exam in all_year_exams:
             term_key = exam.term
@@ -1866,6 +2163,28 @@ def manage_exams(request):
                     'term': term_key,
                     'exams': [],
                 }
+
+            group_key = (term_key, exam_normalized_names[exam.id])
+            if group_key not in exam_groups:
+                exam_groups[group_key] = {
+                    'term': term_key,
+                    'id': exam.id,
+                    'name': exam_normalized_names[exam.id],
+                    'status': exam.status,
+                    'section_label': (
+                        'Junior Secondary' if exam.school_section == 'JSS'
+                        else 'Lower Primary' if exam.sub_section == 'LOWER'
+                        else 'Upper Primary' if exam.sub_section == 'UPPER'
+                        else 'Primary'
+                    ),
+                    'exam_ids': [],
+                    'classes': [],
+                    '_seen': set(),
+                    '_closed': [],
+                }
+            group = exam_groups[group_key]
+            group['exam_ids'].append(exam.id)
+            group['_closed'].append(exam.status == 'closed')
 
             classes_seen = set()
             class_rows = []
@@ -1907,12 +2226,23 @@ def manage_exams(request):
 
                 status_display = _compute_class_status(exam_normalized_names[exam.id], exam.term, sub.class_name, exam.school_section)
 
+                _wkey = (exam_normalized_names[exam.id], exam.term, sub.class_name, exam.school_section)
                 class_rows.append({
                     'class_name': sub.class_name,
                     'status': status_display,
                     'updated_by': updated_by,
                     'updated_on': updated_on,
                     'exam_id': exam.id,
+                    # true only while a withdraw is still outstanding
+                    'withdrawn': _wkey in withdrawn_keys,
+                    # raw identity — the Send Results panel builds its
+                    # EXAM_RESULTS criteria from these (the table shows the
+                    # NORMALIZED name, but the marks ledger keys on the raw one)
+                    'exam_raw_name': exam.name,
+                    'term': exam.term,
+                    'year': exam.year,
+                    'school_section': exam.school_section,
+                    'sub_section': exam.sub_section or '',
                 })
 
             # Supplement with grades from the Grade model that have no
@@ -1934,6 +2264,12 @@ def manage_exams(request):
                         'updated_by': '',
                         'updated_on': exam.created_at,
                         'exam_id': exam.id,
+                        'withdrawn': False,
+                        'exam_raw_name': exam.name,
+                        'term': exam.term,
+                        'year': exam.year,
+                        'school_section': exam.school_section,
+                        'sub_section': exam.sub_section or '',
                     })
                     classes_seen.add(g.name)
             if not class_rows:
@@ -1943,34 +2279,36 @@ def manage_exams(request):
                     'updated_by': '',
                     'updated_on': exam.created_at,
                     'exam_id': exam.id,
+                    'withdrawn': False,
+                    'exam_raw_name': exam.name,
+                    'term': exam.term,
+                    'year': exam.year,
+                    'school_section': exam.school_section,
+                    'sub_section': exam.sub_section or '',
                 })
 
-            class_rows.sort(key=lambda r: (int(m.group()) if (m := re.search(r'\d+', r['class_name'])) else 99))
+            for row in class_rows:
+                if row['class_name'] in group['_seen']:
+                    continue
+                group['_seen'].add(row['class_name'])
+                group['classes'].append(row)
 
-            all_published = (
-                class_rows
-                and all(r['status'] == 'Published' for r in class_rows)
-                and exam.status != 'closed'
+        # Publish every group: classes ascending by grade number
+        # (Grade 1 → Grade 9, regardless of section), one name cell
+        # spanning them all.
+        for group in exam_groups.values():
+            group['classes'].sort(
+                key=lambda r: (int(m.group()) if (m := re.search(r'\d+', r['class_name'])) else 99)
             )
-
-            exam_list_by_term[term_key]['exams'].append({
-                'id': exam.id,
-                'name': exam_normalized_names[exam.id],
-                'status': exam.status,
-                'classes': class_rows,
-                'rowspan': len(class_rows),
-                'all_published': all_published,
-                'exam_ids': [exam.id],
-                # Sections are no longer merged into one display row, so the
-                # same name can legitimately appear once per section — the
-                # label tells them apart.
-                'section_label': (
-                    'Junior Secondary' if exam.school_section == 'JSS'
-                    else 'Lower Primary' if exam.sub_section == 'LOWER'
-                    else 'Upper Primary' if exam.sub_section == 'UPPER'
-                    else 'Primary'
-                ),
-            })
+            group['rowspan'] = len(group['classes'])
+            group['status'] = (
+                'closed' if group['_closed'] and all(group['_closed'])
+                else 'active'
+            )
+            group.pop('_seen', None)
+            group.pop('_closed', None)
+            term = group.pop('term')
+            exam_list_by_term[term]['exams'].append(group)
 
     # Exams are displayed one row per section — they are never merged by
     # name across PRIMARY/LOWER, PRIMARY/UPPER and JSS. Merging keyed on the
@@ -1978,6 +2316,9 @@ def manage_exams(request):
     # grade that any same-named sibling section had ever touched. Each
     # section's exam keeps its own row, classes and status.
     term_order = {'Term 3': 1, 'Term 2': 2, 'Term 1': 3}
+    # three term cards, always — a term with no exams yet still gets its card
+    for _term in ('Term 1', 'Term 2', 'Term 3'):
+        exam_list_by_term.setdefault(_term, {'term': _term, 'exams': []})
     exam_list_by_term = dict(
         sorted(
             exam_list_by_term.items(),
@@ -2104,6 +2445,20 @@ def manage_exams(request):
 
         deleted_exam_rows = []
         for exam in deleted_exams:
+            # The target design has a single "Class" column: show the grade
+            # names the exam was offered to, or fall back to the section
+            # label for legacy exams saved with an empty class list.
+            class_names = [str(c) for c in (exam.classes or [])]
+            if class_names:
+                class_display = ', '.join(class_names)
+            elif exam.school_section == 'JSS':
+                class_display = 'JSS'
+            elif exam.sub_section == 'LOWER':
+                class_display = 'Lower Primary'
+            elif exam.sub_section == 'UPPER':
+                class_display = 'Upper Primary'
+            else:
+                class_display = 'Primary'
             deleted_exam_rows.append({
                 'id': exam.id,
                 'name': exam.name,
@@ -2112,18 +2467,61 @@ def manage_exams(request):
                 'school_section': exam.school_section,
                 'sub_section': exam.sub_section or '',
                 'classes': ', '.join(exam.classes or []),
+                'class_display': class_display,
                 'deleted_by': exam.deleted_by.get_full_name() if exam.deleted_by else 'System',
                 'deleted_at': exam.deleted_at.strftime('%d/%m/%Y') if exam.deleted_at else '-',
             })
 
+        # Class-level removals: the assessment is still alive but a class was
+        # removed from it.  They live in this same tab so a removed class is
+        # always visible and restorable — never silently lost.
+        from django.contrib.auth import get_user_model
+        _User = get_user_model()
+        for exam in (
+            Exam.all_objects
+            .filter(school=school, is_deleted=False, year=deleted_year)
+            .exclude(removed_classes=[])
+            .order_by('-term', 'name')
+        ):
+            for entry in reversed(list(exam.removed_classes or [])):
+                removed_at = None
+                raw_at = entry.get('at')
+                if raw_at:
+                    try:
+                        removed_at = datetime.datetime.fromisoformat(raw_at)
+                    except (TypeError, ValueError):
+                        removed_at = None
+                actor = _User.objects.filter(id=entry.get('by')).first() if entry.get('by') else None
+                deleted_exam_rows.append({
+                    'id': exam.id,
+                    'name': exam.name,
+                    'year': exam.year,
+                    'term': exam.term,
+                    'school_section': exam.school_section,
+                    'sub_section': exam.sub_section or '',
+                    'classes': entry.get('class', ''),
+                    'class_display': entry.get('class', ''),
+                    'removed_class': entry.get('class', ''),
+                    'deleted_by': (actor.get_full_name() or actor.username) if actor else 'System',
+                    'deleted_at': removed_at.strftime('%d/%m/%Y') if removed_at else '-',
+                })
+
         context['deleted_exam_rows'] = deleted_exam_rows
         # Offered years = recent window UNION every year that actually has a
-        # deleted exam, so an old deletion is always reachable via the dropdown.
+        # deleted exam OR a class removal, so an old one is always reachable.
         deleted_year_values = Exam.all_objects.filter(
             school=school, is_deleted=True,
         ).values_list('year', flat=True)
+        removed_year_values = (
+            Exam.all_objects
+            .filter(school=school, is_deleted=False)
+            .exclude(removed_classes=[])
+            .values_list('year', flat=True)
+        )
         context['deleted_years'] = sorted(
-            set(range(current_year - 5, current_year + 1)) | {int(y) for y in deleted_year_values}
+            set(range(current_year - 5, current_year + 1))
+            | {int(y) for y in deleted_year_values}
+            | {int(y) for y in removed_year_values}
         )
         context['deleted_selected_year'] = deleted_year
 
@@ -2178,9 +2576,126 @@ def edit_exam(request):
         .distinct()
         .order_by('class_name')
     )
-    classes_list = ', '.join(classes_taking) if classes_taking else 'No classes assigned'
+
+    # ── ONE source of truth for the "Add Form(s)" block ────────────────
+    # `all_classes` drives the offer list: EVERY grade this school has,
+    # in one flat list from Grade 1 upward — deliberately NOT filtered by
+    # the exam's section (Lower Primary / Upper Primary / JSS).
+    all_classes = [
+        g.name
+        for g in Grade.all_objects.filter(school=school).order_by('order')
+    ]
+
+    # `section_classes` is only about coverage: a legacy exam
+    # (exam.classes == []) covers its own section, and the footer must
+    # keep saying exactly that rather than claiming every grade sits it.
+    section_classes = [
+        g.name
+        for g in Grade.all_objects.filter(school=school).order_by('order')
+        if g.school_section == exam.school_section
+        and (not exam.sub_section or g.sub_section == exam.sub_section)
+    ]
+
+    # The footer ("already on this assessment") and the checkbox list are
+    # both derived from `already_on`, so they can never disagree the way
+    # they did when the footer read submissions while the list read
+    # exam.classes.
+    current_classes = list(exam.classes or [])
+    covered = current_classes if current_classes else section_classes
+    # a grade that already has submissions has sat the exam: never offer it
+    # again, or the footer would list it while the list offered it.
+    already_on = sorted(
+        set(covered) | (set(classes_taking) & set(all_classes)),
+        key=lambda n: (int(re.search(r'\d+', str(n)).group())
+                       if re.search(r'\d+', str(n)) else 99),
+    )
+    available_classes = [n for n in all_classes if n not in already_on]
+
+    classes_list = ', '.join(already_on) if already_on else 'No classes assigned'
 
     if request.method == 'POST':
+        action_type = request.POST.get('action_type', '')
+
+        # ── Add Form(s) that sat for the exam ──────────────────────────
+        if action_type == 'add_classes':
+            from django.utils.text import slugify
+
+            current = list(exam.classes or [])
+            # The offer list is no longer section-filtered, so the guard
+            # must accept every grade this school actually has (it still
+            # rejects forged names that exist nowhere).
+            eligible = set(
+                Grade.all_objects.filter(school=school)
+                .values_list('name', flat=True)
+            )
+
+            # exam.classes == [] means "every grade in the exam's own
+            # section". Seed from THAT before the union — seeding from the
+            # unfiltered list would stamp a legacy Primary exam with Grade
+            # 7-9 and strand auto-close waiting for grades that never sat.
+            if not current:
+                current = sorted(section_classes, key=lambda n: (
+                    int(re.search(r'\d+', str(n)).group())
+                    if re.search(r'\d+', str(n)) else 99
+                ))
+
+            selected = [
+                c for c in dict.fromkeys(request.POST.getlist('selected_classes'))
+                if c and c not in current
+            ]
+            unknown = [c for c in selected if c not in eligible]
+            if unknown:
+                messages.error(
+                    request,
+                    "These forms do not exist in this school: "
+                    + ", ".join(unknown) + ".",
+                )
+                return redirect(f'{reverse("edit_exam")}?exam_id={exam_id}')
+            if not selected:
+                messages.error(request, "Select at least one form to add.")
+                return redirect(f'{reverse("edit_exam")}?exam_id={exam_id}')
+
+            new_mins = {}
+            for name in selected:
+                raw = (request.POST.get(f'min_{slugify(name)}') or '').strip()
+                if not raw:
+                    messages.error(
+                        request,
+                        f"Minimum subjects is required for {name}.",
+                    )
+                    return redirect(f'{reverse("edit_exam")}?exam_id={exam_id}')
+                try:
+                    value = int(raw)
+                    if value < 1:
+                        raise ValueError
+                except (TypeError, ValueError):
+                    messages.error(
+                        request,
+                        f"Minimum subjects for {name} must be a positive whole number.",
+                    )
+                    return redirect(f'{reverse("edit_exam")}?exam_id={exam_id}')
+                new_mins[name] = value
+
+            def _grade_key(n):
+                m = re.search(r'\d+', str(n))
+                return int(m.group()) if m else 99
+
+            exam.classes = sorted(set(current) | set(selected), key=_grade_key)
+            merged_mins = dict(exam.class_min_subjects or {})
+            merged_mins.update(new_mins)
+            exam.class_min_subjects = merged_mins
+            exam.save(update_fields=['classes', 'class_min_subjects', 'integrity_checksum'])
+
+            # The per-grade exam dropdowns embed the class list — refresh them.
+            from .students_mgmt import invalidate_score_sheet_caches
+            invalidate_score_sheet_caches(school.pk)
+
+            messages.success(
+                request,
+                "✓ " + ", ".join(selected) + " added to " + exam.name,
+            )
+            return redirect(f'{reverse("edit_exam")}?exam_id={exam_id}')
+
         new_name = request.POST.get('exam_name', '').strip()
         if not new_name:
             messages.error(request, "Exam name cannot be empty.")
@@ -2291,8 +2806,244 @@ def edit_exam(request):
     context = {
         'exam': exam,
         'classes_list': classes_list,
+        'current_class_names': list(exam.classes or []),
+        # Forms in this exam's section NOT already on it — derived from the
+        # same `already_on` set as the footer, so the two always agree.
+        'available_classes': available_classes,
     }
     return render(request, 'students/edit_exam.html', context)
+
+
+#: Official KNEC subjects under KJSEA — the Kenya Junior School
+#: Assessment (Grade 7-9) as registered with the KNEC. Kept as one
+#: plain list so the Subject Paper Ratios page and the follow-up
+#: paper-ratio configuration share the same source of truth.
+KJSEA_SUBJECTS = [
+    "English",
+    "Kiswahili",
+    "Kenyan Sign Language (KSL)",
+    "Mathematics",
+    "Integrated Science",
+    "Agriculture",
+    "Social Studies",
+    "Pre-Technical Studies",
+    "Creative Arts and Sports",
+    "Christian Religious Education (CRE)",
+    "Islamic Religious Education (IRE)",
+    "Hindu Religious Education (HRE)",
+]
+
+
+def _section_subject_names(school, section, sub_section=None):
+    """Distinct subject names for one school section, in the system's
+    own code order — this is exactly how subjects appear today."""
+    qs = Subject.all_objects.filter(
+        school=school, school_section=section, is_active=True,
+    )
+    if sub_section:
+        qs = qs.filter(sub_section=sub_section)
+    names, seen = [], set()
+    for subject in qs.order_by('code', 'name'):
+        if subject.name not in seen:
+            seen.add(subject.name)
+            names.append(subject.name)
+    return names
+
+
+@login_required(login_url='login')
+def subject_paper_ratios(request):
+    """Subject Paper Ratios — subjects grouped by school level.
+
+    JSS shows the official KNEC KJSEA list; Upper and Lower Primary
+    show the subjects registered in the system right now. Each subject
+    can hold papers (name / out-of / ratio) added from the table.
+    """
+    if not user_has_main_school_admin_override(request.user):
+        messages.error(request, "You are not allowed to view subject paper ratios.")
+        return redirect('select_exam')
+
+    school = get_request_school(request)
+    if not school:
+        messages.error(request, "School context is required.")
+        return redirect('welcome_page')
+
+    # ── Add / edit / delete a subject paper ───────────────────────
+    if request.method == 'POST':
+        action = request.POST.get('action_type', '')
+
+        if action in ('add_paper', 'edit_paper'):
+            section = request.POST.get('section', '')
+            subject = (request.POST.get('subject_name') or '').strip()
+            paper_name = (request.POST.get('paper_name') or '').strip()
+            raw_out = (request.POST.get('out_of') or '').strip()
+            raw_ratio = (request.POST.get('ratio') or '').strip()
+
+            if section not in ('JSS', 'UPPER', 'LOWER'):
+                messages.error(request, "Invalid section.")
+                return redirect('subject_paper_ratios')
+            if not subject:
+                messages.error(request, "Subject is required.")
+                return redirect('subject_paper_ratios')
+            if not paper_name:
+                messages.error(request, "Give the paper a name, e.g. Paper 1.")
+                return redirect('subject_paper_ratios')
+            try:
+                out_of = int(raw_out)
+                ratio = int(raw_ratio)
+                if out_of < 1 or ratio < 1:
+                    raise ValueError
+            except (TypeError, ValueError):
+                messages.error(
+                    request,
+                    "Paper Out Of and Ratio must be whole numbers of at least 1.",
+                )
+                return redirect('subject_paper_ratios')
+
+            if action == 'edit_paper':
+                paper = SubjectPaper.all_objects.filter(
+                    school=school, id=_safe_id(request.POST.get('paper_id')),
+                ).first()
+                if not paper:
+                    messages.error(request, "Paper not found.")
+                    return redirect('subject_paper_ratios')
+                clash = SubjectPaper.all_objects.filter(
+                    school=school, section=section, subject_name=subject,
+                    paper_name=paper_name,
+                ).exclude(id=paper.id).exists()
+                if clash:
+                    messages.error(
+                        request, f"'{paper_name}' already exists for {subject}.",
+                    )
+                    return redirect('subject_paper_ratios')
+                paper.section = section
+                paper.subject_name = subject
+                paper.paper_name = paper_name
+                paper.out_of = out_of
+                paper.ratio = ratio
+                paper.save()
+            else:
+                if SubjectPaper.all_objects.filter(
+                    school=school, section=section, subject_name=subject,
+                    paper_name=paper_name,
+                ).exists():
+                    messages.error(
+                        request, f"'{paper_name}' already exists for {subject}.",
+                    )
+                    return redirect('subject_paper_ratios')
+                SubjectPaper.all_objects.create(
+                    school=school, section=section, subject_name=subject,
+                    paper_name=paper_name, out_of=out_of, ratio=ratio,
+                )
+
+            total = sum(
+                p.ratio for p in SubjectPaper.all_objects.filter(
+                    school=school, section=section, subject_name=subject,
+                )
+            )
+            if total != 100:
+                messages.warning(
+                    request,
+                    f"Ratios for {subject} now total {total}% — they should add up to 100%.",
+                )
+            else:
+                messages.success(request, f"✓ {paper_name} saved for {subject}")
+            return redirect('subject_paper_ratios')
+
+        if action == 'delete_paper':
+            paper = SubjectPaper.all_objects.filter(
+                school=school, id=_safe_id(request.POST.get('paper_id')),
+            ).first()
+            if paper:
+                label = f"{paper.paper_name} ({paper.subject_name})"
+                paper.delete()
+                messages.success(request, f"✓ {label} deleted.")
+            return redirect('subject_paper_ratios')
+
+        return redirect('subject_paper_ratios')
+
+    # ── GET: group saved papers under their subject ───────────────
+    papers_map = {}
+    for saved in SubjectPaper.all_objects.filter(school=school):
+        papers_map.setdefault((saved.section, saved.subject_name), []).append(saved)
+
+    def _rows(subjects, section):
+        return [
+            {
+                'number': i,
+                'subject': name,
+                'papers': papers_map.get((section, name), []),
+            }
+            for i, name in enumerate(subjects, 1)
+        ]
+
+    upper = _section_subject_names(school, 'PRIMARY', 'UPPER')
+    lower = _section_subject_names(school, 'PRIMARY', 'LOWER')
+
+    return render(request, 'students/subject_paper_ratios.html', {
+        'jss_rows': _rows(list(KJSEA_SUBJECTS), 'JSS'),
+        'upper_rows': _rows(upper, 'UPPER'),
+        'lower_rows': _rows(lower, 'LOWER'),
+    })
+
+
+def _fmt_num(value, min_dp=2, max_dp=4):
+    """Format a number the way the target's tables do.
+
+    Round to ``max_dp``, strip trailing zeros, then pad back out to
+    ``min_dp`` so a value never renders shorter than the column expects::
+
+        4.8495 -> '4.8495'    5.5 -> '5.50'    -1.0 -> '-1.00'
+        36.34  -> '36.3'  (min_dp=1, max_dp=1)
+        2.6    -> '2.6'   (min_dp=0, max_dp=4)
+    """
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return str(value or "")
+    if max_dp < min_dp:
+        max_dp = min_dp
+    whole, _, frac = f"{v:.{max_dp}f}".partition(".")
+    if not min_dp:
+        return (whole + "." + frac).rstrip("0").rstrip(".")
+    frac = frac.rstrip("0")
+    if len(frac) < min_dp:
+        frac = frac.ljust(min_dp, "0")
+    return f"{whole}.{frac}"
+
+
+def _breakdown_teacher(school, grade_name, form):
+    """(class teacher name, TSC number) for one grade-breakdown row.
+
+    A stream row's ``form`` is '<grade> <stream>' (e.g. 'Grade 1 Main') and
+    resolves that stream's own teacher; the grade total row's form is just
+    the grade, so it lists every class teacher assigned to it. Rows with no
+    assignment render as '-', never blank.
+    """
+    from .helpers import resolve_class_teacher, resolve_class_teachers_for_grade
+
+    form = (form or "").strip()
+    prefix = f"{grade_name} "
+    stream = form[len(prefix):].strip() if form.startswith(prefix) else ""
+
+    if stream:
+        single = resolve_class_teacher(school, grade_name, stream)
+        teachers = [single] if single else []
+    else:
+        teachers = [
+            t for t in (resolve_class_teachers_for_grade(school, grade_name) or []) if t
+        ]
+
+    def name_of(t):
+        getter = getattr(t, "get_full_title", None)
+        return getter() if callable(getter) else str(t)
+
+    names = [name_of(t) for t in teachers]
+    tscs = [
+        (getattr(t, "tsc_number", "") or "").strip()
+        for t in teachers
+        if (getattr(t, "tsc_number", "") or "").strip()
+    ]
+    return (", ".join(n for n in names if n) or "-"), (", ".join(tscs) or "-")
 
 
 @login_required(login_url='login')
@@ -2545,6 +3296,9 @@ def analyse_exam(request):
             subject_rows.append({
                 'name': subj_name,
                 'points': round(mean_pts, 4),
+                # Mean points are always presented at exactly 4 dp
+                # (2.7590, not 2.759) — school-wide display rule.
+                'points_display': _fmt_num(mean_pts, min_dp=4, max_dp=4),
                 # Non-absent mean (broadsheet Σscore/Σstudents) + the
                 # sitter count and level spread the premium table shows.
                 'mean_marks': round(data['total_score'] / data['count'], 2),
@@ -2694,6 +3448,22 @@ def analyse_exam(request):
             prev_exam = sorted(exams_before, key=lambda e: (TERM_ORDER.get(e.term, 0), e.name), reverse=True)[0]
         elif exams_after:
             prev_exam = sorted(exams_after, key=lambda e: (TERM_ORDER.get(e.term, 0), e.name))[0]
+
+    # The "Comparison Exam" dropdown: an explicit choice replaces the
+    # auto-detected baseline. Everything below (baseline means, per-subject
+    # perf, mm_change/mp_change, each row's change) then flows from it, so
+    # the dropdown, the two delta cards and the table's Change column can
+    # never disagree about which exam they are measured against.
+    compare_exam_id = _safe_id(
+        request.GET.get('compare_exam_id') or request.POST.get('compare_exam_id')
+    )
+    if compare_exam_id and compare_exam_id != exam.id:
+        chosen_compare = Exam.all_objects.filter(
+            school=school, id=compare_exam_id, is_deleted=False,
+        ).first()
+        if chosen_compare:
+            prev_exam = chosen_compare
+
     prev_mean_marks = 0
     prev_mean_points = 0
     prev_total_count = 0
@@ -2762,6 +3532,11 @@ def analyse_exam(request):
             row['change'] = round(row['points'] - prev_mean, 4)
         else:
             row['change'] = None
+        # same rule as Points — the target shows '-1.00' but '-0.1864'
+        row['change_display'] = (
+            _fmt_num(row['change'], min_dp=2, max_dp=4)
+            if row['change'] is not None else '—'
+        )
 
     if snapshot_ctx:
         overall_plv = snapshot_ctx['overall_plv']
@@ -2883,6 +3658,64 @@ def analyse_exam(request):
                 subj_total[lvl] = sum(r.get(lvl, 0) for r in subj_rows)
             subject_breakdowns[subj_name] = {'rows': subj_rows, 'total': subj_total}
 
+    # Class Teacher / TSC Number on every breakdown row — the target's
+    # table carries both, and both data paths (snapshot or live) must
+    # supply them so the columns are never blank.
+    for _row in grade_breakdown:
+        _row['teacher'], _row['tsc'] = _breakdown_teacher(
+            school, grade_name, _row.get('form', '')
+        )
+    if total_row:
+        total_row['teacher'], total_row['tsc'] = _breakdown_teacher(
+            school, grade_name, total_row.get('form', '')
+        )
+    # Subject rows carry the SUBJECT teacher — whoever teaches that subject
+    # to the grade/stream — not the class teacher. One SubjectAssignment
+    # query per subject (same pattern as students_mgmt's breakdown lookup).
+    def _join_pairs(_pairs):
+        _names = [n for n, _t in _pairs if n]
+        _tscs = [t for _n, t in _pairs if t]
+        return (", ".join(_names) or "-"), (", ".join(_tscs) or "-")
+
+    _prefix = f"{grade_name} "
+    for _subj_name, _subj_bd in subject_breakdowns.items():
+        _assignments = SubjectAssignment.all_objects.filter(
+            school=school, class_name=grade_name,
+            subject__name=_subj_name, is_active=True,
+        ).select_related('teacher_profile__user')
+        # (name, tsc) per assignment, deduped: all of them for the grade,
+        # grouped by stream for row lookup, plus the stream-less fallback.
+        _all_pairs, _stream_pairs, _streamless_pairs = [], {}, []
+        for _a in _assignments:
+            _tp = _a.teacher_profile
+            if not (_tp and _tp.user):
+                continue
+            _pair = (
+                _tp.user.get_full_name() or _tp.user.username,
+                (_tp.tsc_number or '').strip(),
+            )
+            if _pair not in _all_pairs:
+                _all_pairs.append(_pair)
+            if _a.stream:
+                _s_pairs = _stream_pairs.setdefault(_a.stream, [])
+                if _pair not in _s_pairs:
+                    _s_pairs.append(_pair)
+            elif _pair not in _streamless_pairs:
+                _streamless_pairs.append(_pair)
+        for _row in (_subj_bd.get('rows') or []):
+            _form = (_row.get('form') or '').strip()
+            _stream = _form[len(_prefix):].strip() if _form.startswith(_prefix) else ""
+            # Stream match → stream-less assignment → any assignment for
+            # the grade (mirrors stream_tch.get(..., subject_teachers...)).
+            _row['teacher'], _row['tsc'] = _join_pairs(
+                _stream_pairs.get(_stream) or _streamless_pairs or _all_pairs
+            )
+        _tot = _subj_bd.get('total')
+        if _tot:
+            # The subject total row lists every teacher of the subject
+            # across all streams of the grade.
+            _tot['teacher'], _tot['tsc'] = _join_pairs(_all_pairs)
+
     subject_names = sorted(subject_perf.keys())
 
     available_grades = list(
@@ -2948,10 +3781,12 @@ def analyse_exam(request):
             'exams': exams_list,
         })
 
-    # Performance over time: collect all exams for same grade across years
+    # Performance over time: every exam THIS year that the selected grade
+    # sat. Year-scoped exactly like the exam dropdown above, so the chart
+    # can never drift into previous years.
     pot_exams = _scope_to_section(
         Exam.all_objects.filter(
-            school=school, is_deleted=False,
+            school=school, is_deleted=False, year=exam.year,
         ),
         section, sub_section,
     ).order_by('year', 'term', 'name')
@@ -2973,6 +3808,21 @@ def analyse_exam(request):
         if pe_summaries.exists():
             seen_pot_names.add(key)
             pot_unique_exams.append(pe)
+
+    # Within a year+term the exams must be drawn in the order they were
+    # sat — an opener always precedes that term's end-of-term. Exam has no
+    # date column, so the name gives the stage (opener/mid/end) and
+    # created_at breaks ties. Ordering by name alone sorted alphabetically
+    # and drew "END OF TERM ASSESSMENT" before the "Opener Exam" that ran
+    # ahead of it, so the trend read backwards inside the term.
+    def _pot_order(e):
+        n = (e.name or '').lower()
+        stage = (1 if 'opener' in n else
+                 2 if 'mid' in n else
+                 3 if 'end' in n else 4)
+        return (e.year or 0, TERM_ORDER.get(e.term, 9), stage, e.created_at)
+
+    pot_unique_exams.sort(key=_pot_order)
 
     # Build time-series data: labels = exam names, per-stream mean points
     pot_labels = []
@@ -3124,6 +3974,8 @@ def analyse_exam(request):
         'available_grades': available_grades,
         'exam_groups': exam_groups,
         'current_exam_id': exam.id,
+        # the Comparison Exam dropdown's preselection (None = auto baseline)
+        'compare_exam_id': prev_exam.id if prev_exam else None,
         'is_admin': user_has_main_school_admin_override(request.user),
         'pot_labels_json': json.dumps(pot_labels),
         'pot_streams_data_json': json.dumps(pot_streams_data),
@@ -3291,24 +4143,31 @@ def review_stream_submission(request):
             row["display_status"] = "Awaiting Subject Teacher"
             row["status_color"] = "orange"
 
-        # Readiness for the one-click publish action (mirrors quick_publish_stream:
-        # submission must exist; already-published counts as satisfied; marks complete)
-        if sub and (sub.status == "published" or missing == 0):
+        # Readiness for the one-click publish action. A formal submission is
+        # NOT required: the admin can see and edit marks as soon as the
+        # teacher starts capturing them, so a complete sheet may be
+        # published directly even if the teacher never submitted it.
+        if sub is not None and sub.status == "published":
+            row["publish_ready"] = True
+            row["publish_blocker"] = ""
+        elif has_marks and missing == 0:
             row["publish_ready"] = True
             row["publish_blocker"] = ""
         else:
             row["publish_ready"] = False
-            if not sub:
-                row["publish_blocker"] = "Not submitted yet"
+            if not has_marks:
+                row["publish_blocker"] = "No marks captured yet"
             else:
                 row["publish_blocker"] = f"{missing} learner(s) missing marks"
 
-        # Split: only subjects with a formal submission AND marks go to upper table
+        # Split: anything with marks — or a sheet the teacher already
+        # lodged — belongs in the upper table so the admin can open it.
+        # Gating on the submission alone hid every captured-but-unsubmitted
+        # subject from the admin in the lower "not started" table.
         row["student_without_marks"] = f"{missing} / {row['total_students']} Don't have marks"
-        if has_submission and has_marks:
+        if has_marks or has_submission:
             submitted_rows.append(row)
         else:
-            # No submission, or submission without marks — lower table
             not_started_rows.append(row)
 
     # ── Stream-level publish readiness (drives button state) ──────────
@@ -3341,9 +4200,8 @@ def review_stream_submission(request):
 
     if request.method == "POST":
         import bleach
-        if exam.status == 'closed':
-            messages.error(request, "This assessment is closed. Reopen it before reviewing submissions.")
-            return redirect(f"{request.path}?exam_id={exam.id}&class_name={class_name}&stream={stream}")
+        # Pending results stay workable until the exam is fully Released —
+        # the lifecycle 'closed' flag must not block reviewing submissions.
         action_type = request.POST.get("action_type")
         admin_note = bleach.clean(request.POST.get("admin_note", "").strip())
         submissions = [
@@ -3495,6 +4353,7 @@ def review_stream_submission(request):
             )
 
             messages.success(request, f"{class_name} {stream} results have been published.")
+            auto_close_exam_if_released(exam, school)
 
         return redirect(f"{request.path}?exam_id={exam.id}&class_name={class_name}&stream={stream}")
 
@@ -3557,10 +4416,6 @@ def review_submission(request):
     if not exam:
         messages.error(request, "Exam not found.")
         return redirect("manage_exams")
-
-    if exam.status == 'closed':
-        messages.error(request, "This assessment is closed. Reopen it before reviewing submissions.")
-        return redirect(reverse('manage_exams') + '?tab=manage')
 
     # Exam.classes scoping: reviewing/approving/publishing a sheet for a
     # class this exam never covered is never legitimate.
@@ -3640,6 +4495,12 @@ def review_submission(request):
                 school=school,
             )
 
+            # ── Which Subject Paper is being edited (Subject Paper switcher) ──
+            _paper = (request.POST.get("subject_paper") or "").strip()
+            if not _paper:
+                # no papers configured for this subject → legacy single-paper marks
+                _paper = ""
+
             # ── BULK READ: fetch existing marks in ONE query (fixes N+1) ──
             existing_marks = Mark.all_objects.filter(
                 school=school,
@@ -3651,6 +4512,15 @@ def review_submission(request):
                 school_section=assignment.school_section,
                 sub_section=assignment.sub_section,
             )
+            if _paper:
+                # legacy marks (paper='') belong to the first configured paper
+                _first_paper_name = _get_first_paper_name(school, assignment, exam)
+                if _paper == _first_paper_name:
+                    existing_marks = existing_marks.filter(paper__in=[_paper, ''])
+                else:
+                    existing_marks = existing_marks.filter(paper=_paper)
+            else:
+                existing_marks = existing_marks.filter(paper='')
             existing_map = {m.student_id: m for m in existing_marks}
 
             # ── PHASE 1: Validate all inputs + build operation lists ────────
@@ -3673,6 +4543,7 @@ def review_submission(request):
                     year=exam.year,
                     school_section=assignment.school_section,
                     sub_section=assignment.sub_section,
+                    paper=_paper,
                 )
 
                 if value.upper() == "AB":
@@ -3745,6 +4616,7 @@ def review_submission(request):
 
             # ── PHASE 2: Atomic bulk write — all deletes + creates in one transaction ──
             with transaction.atomic():
+                from students.models import MarkAuditLog
                 if marks_to_delete_ids:
                     from ..security.protection import backup_marks_before_delete
                     backup_marks_before_delete(
@@ -3752,7 +4624,6 @@ def review_submission(request):
                         reason="save_admin_scores: admin overriding published scores",
                         request=request,
                     )
-                    from students.models import MarkAuditLog
                     _del_marks = list(Mark.all_objects.filter(id__in=marks_to_delete_ids).values(
                         'student_id', 'subject_id', 'score', 'raw_score', 'is_absent', 'term', 'year', 'exam_type',
                     ))
@@ -4011,8 +4882,11 @@ def review_submission(request):
             )
 
             messages.success(request, "Assessment sheet has been published.")
+        # Keep the Subject Paper selection across the post-save reload
+        _paper_q = (request.POST.get("subject_paper") or "").strip()
+        _paper_param = f"&paper={_paper_q}" if _paper_q else ""
         return redirect(
-            f"{request.path}?assignment_id={assignment.id}&exam_id={exam.id}"
+            f"{request.path}?assignment_id={assignment.id}&exam_id={exam.id}{_paper_param}"
         )
 
     students = get_subject_students(
@@ -4020,6 +4894,35 @@ def review_submission(request):
         assignment.stream,
         assignment.subject,
     )
+
+    # ── Subject Paper switcher: which paper these marks belong to ──
+    paper_section = (
+        'JSS' if exam.school_section == 'JSS'
+        else ('UPPER' if exam.sub_section == 'UPPER' else 'LOWER')
+    )
+    subject_papers = []
+    if assignment.subject:
+        subject_papers = list(
+            SubjectPaper.all_objects.filter(
+                school=school, section=paper_section,
+                subject_name=assignment.subject.name,
+            ).order_by('paper_name')
+        )
+    selected_paper = None
+    if subject_papers:
+        _raw_paper = (request.GET.get('paper') or '').strip()
+        _pid = _safe_id(_raw_paper)
+        if _pid:
+            selected_paper = next((p for p in subject_papers if p.id == _pid), None)
+        if selected_paper is None and _raw_paper:
+            # ?paper= may carry the paper NAME (post-save redirect)
+            selected_paper = next(
+                (p for p in subject_papers if p.paper_name.lower() == _raw_paper.lower()),
+                None,
+            )
+        if selected_paper is None:
+            selected_paper = subject_papers[0]
+    selected_paper_name = selected_paper.paper_name if selected_paper else ''
 
     marks_qs = get_subject_marks(
         assignment.class_name,
@@ -4029,6 +4932,12 @@ def review_submission(request):
         exam.name,
         exam.year,
     ).select_related("student")
+    if selected_paper_name:
+        if selected_paper.id == subject_papers[0].id:
+            # legacy marks (saved before papers were configured) belong to paper 1
+            marks_qs = marks_qs.filter(paper__in=[selected_paper_name, ''])
+        else:
+            marks_qs = marks_qs.filter(paper=selected_paper_name)
 
     marks_by_student = {
         mark.student_id: mark
@@ -4140,8 +5049,14 @@ def review_submission(request):
         "mean_score": mean_score,
         "submission": submission,
         "submission_status": submission_status,
-        "current_maximum_marks": _first_mark.maximum_marks if _first_mark else 100,
+        "current_maximum_marks": (
+            selected_paper.out_of if selected_paper
+            else (_first_mark.maximum_marks if _first_mark else 100)
+        ),
         "admin_override_enabled": user_has_main_school_admin_override(request.user),
+        "subject_papers": subject_papers,
+        "selected_paper": selected_paper,
+        "selected_paper_name": selected_paper_name,
     }
 
     return render(request, "students/review_submission.html", context)
@@ -5938,9 +6853,70 @@ def publish_results_overview(request):
         messages.error(request, "Exam not found.")
         return redirect("manage_exams")
 
-    if exam.status == 'closed':
-        messages.error(request, "This assessment is closed. Reopen it before publishing results.")
-        return redirect(reverse('manage_exams') + '?tab=manage')
+    # NOTE: an exam whose classes still read "Pending Publishing" is still
+    # in progress — only a fully Released exam is officially finished — so
+    # the old lifecycle 'closed' flag must never block this page.
+
+    # Auto-close: this exam closes itself once every class is Released.
+    auto_close_exam_if_released(exam, school)
+
+    # ── AJAX saves from this page (ranking / deviation / grading) ──
+    if request.method == 'POST':
+        action = request.POST.get('action_type', '')
+
+        if action == 'save_publish_settings':
+            ranking = request.POST.get('ranking_method')
+            if ranking in dict(Exam.RANKING_CHOICES):
+                exam.ranking_method = ranking
+            dev_raw = (request.POST.get('deviation_exam_id') or '').strip()
+            if dev_raw:
+                dev = Exam.all_objects.filter(
+                    school=school, id=_safe_id(dev_raw), is_deleted=False,
+                ).exclude(id=exam.id).first()
+                exam.deviation_exam = dev
+            else:
+                exam.deviation_exam = None
+            exam.save(
+                update_fields=['ranking_method', 'deviation_exam', 'integrity_checksum'],
+            )
+            return JsonResponse({'ok': True})
+
+        if action == 'save_grading_assignment':
+            subject_id = _safe_id(request.POST.get('subject_id'))
+            scale_id = _safe_id(request.POST.get('scale_id'))
+            subject = Subject.all_objects.filter(school=school, id=subject_id).first()
+            if not subject:
+                return JsonResponse(
+                    {'ok': False, 'error': 'Subject not found.'}, status=400,
+                )
+            if scale_id:
+                scale = GradingScale.objects.filter(school=school, id=scale_id).first()
+                if not scale:
+                    return JsonResponse(
+                        {'ok': False, 'error': 'Grading system not found.'}, status=400,
+                    )
+                GradingAssignment.objects.update_or_create(
+                    school=school,
+                    school_section=exam.school_section,
+                    sub_section=exam.sub_section,
+                    subject=subject,
+                    defaults={'grading_scale': scale},
+                )
+            else:
+                GradingAssignment.objects.filter(
+                    school=school,
+                    school_section=exam.school_section,
+                    sub_section=exam.sub_section,
+                    subject=subject,
+                ).delete()
+
+            # The grading engine memoises assignments — invalidate so the
+            # new pick is enforced immediately, not after the cache expires.
+            from .grading_engine import clear_grading_cache
+            clear_grading_cache()
+            return JsonResponse({'ok': True})
+
+        return redirect(request.get_full_path())
 
     if not class_name or class_name == '-':
         first_class = (
@@ -6039,7 +7015,31 @@ def publish_results_overview(request):
             "returned": returned,
         })
 
-    min_subjects = exam.min_subjects
+    # Per-class value when this class has one, else the exam-wide default.
+    min_subjects = exam.min_subjects_for(class_name)
+
+    # Subject Grading System: this class's subjects + their assigned scales.
+    assigned_scales = {
+        a.subject_id: a.grading_scale_id
+        for a in GradingAssignment.objects.filter(
+            school=school, school_section=exam.school_section,
+            sub_section=exam.sub_section, subject__isnull=False,
+        )
+    }
+    subject_rows, _seen_subjects = [], set()
+    for sa in (
+        SubjectAssignment.all_objects
+        .filter(school=school, class_name=class_name, is_active=True)
+        .select_related('subject')
+        .order_by('subject__name')
+    ):
+        if sa.subject and sa.subject_id not in _seen_subjects:
+            _seen_subjects.add(sa.subject_id)
+            subject_rows.append({
+                'id': sa.subject_id,
+                'name': sa.subject.name,
+                'scale_id': assigned_scales.get(sa.subject_id),
+            })
 
     context = {
         "exam": exam,
@@ -6047,6 +7047,17 @@ def publish_results_overview(request):
         "class_name": class_name,
         "stream_data": stream_data,
         "min_subjects": min_subjects,
+        "ranking_options": Exam.RANKING_CHOICES,
+        "ranking_method": exam.ranking_method,
+        "deviation_exam_id": exam.deviation_exam_id,
+        "deviation_options": all_exams.exclude(id=exam.id),
+        "subject_rows": subject_rows,
+        "scales": GradingScale.objects.filter(school=school).order_by('name'),
+        "stream_names": [s["stream"] for s in stream_data],
+        "download_context_key": (
+            f"{exam.year}|{exam.term}|{exam.name}|{class_name}|{stream_data[0]['stream']}"
+            if stream_data else ""
+        ),
     }
     return render(request, "students/publish_results_overview.html", context)
 
@@ -6054,7 +7065,11 @@ def publish_results_overview(request):
 @require_POST
 @login_required
 def save_exam_min_subjects(request):
-    """AJAX endpoint: save min_subjects for an exam."""
+    """AJAX endpoint: save min_subjects for an exam.
+
+    Posts a ``class_name`` to store a per-class value (the Publish Results
+    page is per-class); without one it updates the exam-wide default.
+    """
     if not user_has_main_school_admin_override(request.user):
         return JsonResponse({"success": False, "error": "Permission denied."}, status=403)
 
@@ -6079,10 +7094,19 @@ def save_exam_min_subjects(request):
     if not exam:
         return JsonResponse({"success": False, "error": "Exam not found."}, status=404)
 
-    exam.min_subjects = min_subjects
-    exam.save(update_fields=["min_subjects", "integrity_checksum"])
+    class_name = (request.POST.get("class_name") or "").strip()
+    if class_name:
+        merged = dict(exam.class_min_subjects or {})
+        merged[class_name] = min_subjects
+        exam.class_min_subjects = merged
+        exam.save(update_fields=["class_min_subjects", "integrity_checksum"])
+        effective = exam.min_subjects_for(class_name)
+    else:
+        exam.min_subjects = min_subjects
+        exam.save(update_fields=["min_subjects", "integrity_checksum"])
+        effective = exam.min_subjects
 
-    return JsonResponse({"success": True, "min_subjects": exam.min_subjects})
+    return JsonResponse({"success": True, "min_subjects": effective})
 
 
 @login_required(login_url='login')
@@ -6220,7 +7244,7 @@ def upload_results(request):
     # ── POST handling (save + submit in one pass, matching teacher view) ──
     if request.method == "POST":
         if exam.status == 'closed':
-            messages.error(request, "This assessment is closed. Reopen it before entering marks.")
+            messages.error(request, "This assessment's results have been released — marks can no longer be entered.")
             return _htmx_redirect(request,
                 f"{request.path}?assignment_id={assignment.id}&exam_id={exam.id}"
             )
@@ -6554,6 +7578,96 @@ def upload_results(request):
 
 @login_required(login_url='login')
 @school_admin_required
+@require_POST
+@login_required
+def send_exam_reminders(request):
+    """AJAX: SMS every teacher who still owes marks for this class + exam.
+
+    One message per teacher (deduped across streams/subjects). Only sheets
+    that are missing or were returned for revision get a reminder —
+    submitted/approved/published sheets are already done.
+    """
+    if not user_has_main_school_admin_override(request.user):
+        return JsonResponse({'error': 'Permission denied'}, status=403)
+
+    school = get_request_school(request)
+    if not school:
+        return JsonResponse({'error': 'School context required'}, status=400)
+
+    exam_id = _safe_id(request.POST.get('exam_id'))
+    class_name = (request.POST.get('class_name') or '').strip()
+    exam = Exam.all_objects.filter(school=school, id=exam_id, is_deleted=False).first()
+    if not exam or not class_name:
+        return JsonResponse({'error': 'Exam and class are required.'}, status=400)
+
+    from ..sms.engine import InvalidPhone, InsufficientBalance, send_single
+
+    streams = (
+        SubjectAssignment.all_objects
+        .filter(school=school, class_name=class_name, is_active=True)
+        .values_list('stream', flat=True)
+        .distinct()
+        .order_by('stream')
+    )
+
+    pending = {}
+    for stream in streams:
+        rows, _totals = get_stream_submission_summary(class_name, stream, exam)
+        for row in rows:
+            submission = row.get('submission')
+            # remind only for missing sheets and returned-for-revision sheets
+            if submission and submission.status != 'returned':
+                continue
+            assignment = row.get('assignment')
+            teacher = assignment.teacher_profile if assignment else None
+            if not teacher or not getattr(teacher, 'phone_number', None):
+                continue
+            pending[teacher.id] = (teacher, row, submission)
+
+    sent = failed = 0
+    if not pending:
+        return JsonResponse({
+            'sent': 0,
+            'failed': 0,
+            'pending_teachers': 0,
+            'message': (
+                'All marks are in for this class — no reminders needed. '
+                'Review and publish the results.'
+            ),
+        })
+
+    for teacher, row, submission in pending.values():
+        state = 'were returned for revision' if submission else 'are not yet submitted'
+        message = (
+            f"Reminder: {exam.name} — {class_name} "
+            f"{row.get('subject_name') or ''} marks {state}. "
+            f"Please action them on MAINAMETRICS."
+        )
+        try:
+            send_single(
+                school, teacher.phone_number, message,
+                title='Exam Reminder', initiated_by=request.user,
+            )
+            sent += 1
+        except InsufficientBalance:
+            return JsonResponse(
+                {'error': 'Not enough SMS units to send reminders.'}, status=402,
+            )
+        except (InvalidPhone, Exception):
+            failed += 1
+
+    return JsonResponse({
+        'sent': sent,
+        'failed': failed,
+        'pending_teachers': len(pending),
+        'message': (
+            f'Reminder sent to {sent} teacher(s).'
+            if sent
+            else 'Reminders could not be sent — check the teachers\' phone numbers.'
+        ),
+    })
+
+
 def quick_publish_stream(request):
     """
     AJAX endpoint: publish ALL subjects in a stream in one click.
@@ -6579,9 +7693,11 @@ def quick_publish_stream(request):
         return JsonResponse({'error': 'Missing parameters'}, status=400)
 
     try:
-        exam = Exam.all_objects.get(id=exam_id, school=school, status='active', is_deleted=False)
+        # Pending results stay workable until the exam is fully Released —
+        # the lifecycle 'closed' flag must not block publishing.
+        exam = Exam.all_objects.get(id=exam_id, school=school, is_deleted=False)
     except Exam.DoesNotExist:
-        return JsonResponse({'error': 'Exam not found or closed'}, status=404)
+        return JsonResponse({'error': 'Exam not found'}, status=404)
 
     # Never publish sheets for a class this exam was never assigned to.
     if not exam_covers_class(exam, class_name):
@@ -6605,12 +7721,37 @@ def quick_publish_stream(request):
         teacher_name = row.get('teacher_name') or '—'
 
         if not submission:
-            errors.append({
-                'subject': subject_name,
-                'teacher': teacher_name,
-                'issue': 'Not submitted yet',
-            })
-            continue
+            # The teacher never lodged this sheet, but the marks exist — the
+            # admin can see and edit them, so they can publish directly.
+            # Create the sheet on the fly instead of refusing.
+            assignment = row.get('assignment')
+            captured = row.get('captured_count', 0)
+            if not assignment or not captured:
+                errors.append({
+                    'subject': subject_name,
+                    'teacher': teacher_name,
+                    'issue': 'No marks captured yet',
+                })
+                continue
+            submission, _ = MarkSubmission.objects.update_or_create(
+                school=school,
+                teacher=assignment.teacher_profile,
+                subject=assignment.subject,
+                class_name=assignment.class_name,
+                stream=assignment.stream,
+                exam_name=exam.name,
+                term=exam.term,
+                year=exam.year,
+                school_section=assignment.school_section,
+                sub_section=assignment.sub_section,
+                defaults={
+                    "status": "submitted",
+                    "admin_note": "",
+                    "reviewed_at": None,
+                    "published_at": None,
+                    "published_by": None,
+                },
+            )
 
         if submission.status == 'published':
             continue

@@ -22,7 +22,9 @@
         --text-main: #0f172a;
         --text-soft: #64748b;
         --line: #e2e8f0;
-        --page-bg: #f6f8fb;
+        /* Premium surface grey — one grey for every Exams tab so the
+           white cards float clearly against it. */
+        --page-bg: #e2e8f0;
     }
 
     .main-content {
@@ -42,7 +44,7 @@
     .manage-exams-page {
         min-height: 100vh;
         background: var(--page-bg);
-        padding: 34px;
+        padding: 20px;
     }
 
     .manage-exams-shell {
@@ -89,27 +91,6 @@
         to { opacity: 1; transform: translateY(0); }
     }
 
-    .page-header {
-        margin-bottom: 24px;
-    }
-
-    .page-header h1 {
-        font-family: 'Montserrat', sans-serif;
-        font-size: 34px;
-        font-weight: 900;
-        color: var(--text-main);
-        margin: 0;
-        letter-spacing: -0.4px;
-    }
-
-    .page-header p {
-        margin: 8px 0 0;
-        font-size: 14px;
-        font-weight: 500;
-        color: var(--text-soft);
-        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
-    }
-
     .message-alert {
         background: #f0fdf4;
         color: #166534;
@@ -120,33 +101,36 @@
         font-weight: 800;
     }
 
+    /* the target's Academic Year card: a roomy white card, a 16px label and
+       a tall pale-green select with a soft grey outline — never royal blue */
     .year-filter-card {
         background: #ffffff;
-        border: 1px solid #e5e7eb;
+        border: none;
         border-radius: 0;
-        padding: 12px 28px;
-        margin-bottom: 24px;
+        padding: 30px 32px 34px;
+        margin-bottom: 26px;
     }
 
     .year-filter-card label {
         display: block;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 500;
         color: #1e293b;
-        margin-bottom: 6px;
+        margin-bottom: 14px;
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     }
 
-    .year-filter-card select {
+    /* the id out-specifies the global royal-blue field rule in base.css */
+    #yearSelect {
         width: 100%;
-        height: 36px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
+        height: 38px;
+        border: 1px solid #2563eb;
+        border-radius: 0;
+        background-color: #f2f8f3;
         color: #1e293b;
         font-size: 14px;
         font-weight: 500;
-        padding: 0 14px;
+        padding: 0 40px 0 16px;
         cursor: pointer;
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
         appearance: none;
@@ -154,34 +138,35 @@
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
         background-repeat: no-repeat;
-        background-position: right 14px center;
-        background-size: 14px;
+        background-position: right 16px center;
+        background-size: 15px;
     }
 
-    .year-filter-card select:focus {
+    #yearSelect:focus {
         outline: none;
-        border-color: var(--ex-green);
-        box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.18);
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
     }
 
     .exam-list-card {
         background: #ffffff;
         border: 1px solid #e5e7eb;
         border-radius: 0;
-        margin-bottom: 24px;
+        margin-bottom: 16px;
     }
 
     .exam-list-card-header {
-        padding: 18px 24px;
+        padding: 14px 20px;
         border-bottom: 1px solid #e5e7eb;
     }
 
     .exam-list-card-header h3 {
-        font-size: 15px;
-        font-weight: 700;
-        color: #1e293b;
+        font-size: 18px;
+        font-weight: 800;
+        color: #1e3a8a;
         margin: 0;
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        letter-spacing: -0.01em;
     }
 
     .exam-list-table-wrap {
@@ -190,16 +175,20 @@
 
     .exam-list-table {
         width: 100%;
+        min-width: 1315px;
         border-collapse: collapse;
-        table-layout: auto;
+        /* Fixed geometry + an identical colgroup in every term card, so the
+           vertical column lines land at the same position in all cards
+           regardless of each card's own content. */
+        table-layout: fixed;
     }
 
     .exam-list-table th {
         background: #ffffff;
-        color: #374151;
-        padding: 8px 14px;
+        color: #1f2937;
+        padding: 8px 12px;
         text-align: left;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 700;
         border: 1px solid #94a3b8;
         white-space: nowrap;
@@ -215,23 +204,27 @@
         width: auto;
     }
 
+    .exam-empty-row {
+        padding: 16px 14px;
+        text-align: center;
+        font-size: 14px;
+        color: #6b7280;
+    }
+
     .exam-list-table td {
-        padding: 8px 14px;
+        padding: 5px 12px;
         border: 1px solid #94a3b8;
         color: #1f2937;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 500;
         vertical-align: middle;
         white-space: nowrap;
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
-    }
-
-    .exam-list-table tr.exam-first-row td {
-        border-top: 3px solid #374151;
+        line-height: 1.35;
     }
 
     .exam-list-table tr:last-child td {
-        border-bottom: 1px solid #e5e7eb;
+        border-bottom: 1px solid #94a3b8;
     }
 
     .status-pill {
@@ -371,39 +364,6 @@
         font-size: 12px;
     }
 
-    .btn-reopen {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 12px;
-        background: var(--ex-blue);
-        color: #fff;
-        border: none;
-        border-radius: 6px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s;
-        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
-    }
-    .btn-reopen:hover {
-        background: var(--ex-blue-hover);
-    }
-    .btn-reopen i {
-        font-size: 14px;
-    }
-
-    .exam-row-closed td {
-        background: #fafafa;
-    }
-    .exam-row-closed:first-child td {
-        background: #fafafa;
-    }
-
-    .exam-mob-closed {
-        opacity: 0.75;
-    }
-
     .auto-close-banner {
         display: flex;
         align-items: center;
@@ -451,9 +411,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
-        padding: 6px 10px;
-        font-size: 12px;
+        gap: 6px;
+        padding: 7px 12px;
+        font-size: 14px;
         font-weight: 600;
         border-radius: 6px;
         text-decoration: none;
@@ -461,14 +421,11 @@
         transition: all 0.15s ease;
         white-space: nowrap;
         font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        line-height: 1.2;
     }
 
     .exam-list-table .btn-action i {
-        font-size: 14px;
-    }
-
-    .exam-list-table button.btn-action {
-        border: none;
+        font-size: 15px;
     }
 
     .exam-list-table .btn-edit {
@@ -481,36 +438,60 @@
         background: #f3f4f6;
     }
 
+    /* Subject Papers — grey button with a visible org-chart icon,
+       exactly as the reference (pending rows: readable slate text) */
     .exam-list-table .btn-subject-papers {
-        background: #eff6ff;
-        color: #1d4ed8;
-        border: 1px solid #bfdbfe;
+        background: #f1f3f6;
+        color: #64748b;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
     }
 
     .exam-list-table .btn-subject-papers:hover {
-        background: #dbeafe;
+        background: #e9edf2;
+    }
+
+    /* Released rows: same grey button, lighter text so it reads as locked */
+    .exam-list-table .btn-subject-papers.is-disabled {
+        background: #f1f3f6;
+        color: #94a3b8;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        cursor: default;
+        pointer-events: none;
     }
 
     .exam-list-table .btn-publish-results {
-        background: var(--ex-green);
+        background: var(--deep-navy);
         color: #ffffff;
-        border: 1px solid var(--ex-green);
+        border: 1px solid var(--deep-navy);
     }
 
     .exam-list-table .btn-publish-results:hover {
-        background: var(--ex-green-hover);
-        border-color: var(--ex-green-hover);
+        background: #1e293b;
+        border-color: #1e293b;
     }
 
     .exam-list-table .btn-analyze {
-        background: var(--ex-blue);
+        background: #3b82f6;
         color: #ffffff;
-        border: 1px solid var(--ex-blue);
+        border: 1px solid #3b82f6;
     }
 
     .exam-list-table .btn-analyze:hover {
-        background: var(--ex-blue-hover);
-        border-color: var(--ex-blue-hover);
+        background: #2563eb;
+        border-color: #2563eb;
+    }
+
+    /* Send Results — outlined blue placeholder (not wired up yet) */
+    .exam-list-table .btn-send {
+        background: #ffffff;
+        color: #2563eb;
+        border: 1px solid #3b82f6;
+    }
+
+    .exam-list-table .btn-send:hover {
+        background: #eff6ff;
     }
 
     .exam-list-table .btn-withdraw {
@@ -523,12 +504,28 @@
         background: #fff7ed;
     }
 
+    /* Released rows stack Send + Withdraw in the last Action column */
+    .btn-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: stretch;
+    }
+
+    .btn-stack form {
+        margin: 0;
+    }
+
+    .btn-stack .btn-action {
+        width: 100%;
+    }
+
     .exam-list-table .btn-delete-exam {
-        background: #ffffff;
-        color: #dc2626;
-        border: 1px solid #dc2626 !important;
-        padding: 6px 10px;
-        font-size: 12px;
+        background: #ef4444;
+        color: #ffffff;
+        border: 1px solid #ef4444 !important;
+        padding: 7px 12px;
+        font-size: 13px;
         font-weight: 600;
         border-radius: 6px;
         cursor: pointer;
@@ -538,15 +535,16 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 6px;
     }
 
     .exam-list-table .btn-delete-exam i {
-        font-size: 14px;
+        font-size: 15px;
     }
 
     .exam-list-table .btn-delete-exam:hover {
-        background: #fef2f2;
+        background: #dc2626;
+        border-color: #dc2626 !important;
     }
 
     .empty-state {
@@ -569,757 +567,158 @@
     }
 
     /* ═══════════════════════════════════════════════════════════════
-       MANAGE EXAMS — Premium Mobile (iOS 17 / Zeraki-quality)
-       All phone sizes · Uses dm-* design tokens from results-mobile
+       PHONE FIT LAYER — the exams section keeps the EXACT desktop
+       design on every phone (320px → 430px+). Nothing is hidden or
+       restyled: this block only resets the desktop sidebar offsets,
+       trims padding so the design fits, keeps wide tables horizontally
+       scrollable (identical columns to desktop), stacks the few
+       multi-column form rows, and clears the fixed bottom nav.
        ═══════════════════════════════════════════════════════════════ */
     @media (max-width: 1023px) {
-        /* ── Layout reset ── */
+        /* No sidebar on phones — full-width content. */
         .main-content {
             padding: 0 !important;
             max-width: 100% !important;
             margin-left: 0 !important;
         }
 
-        .app-content { background: linear-gradient(180deg, #C8E6C9 0%, #E8F5E9 40%, #f5f5f5 100%); }
+        /* One premium grey everywhere, even though the global mobile
+           shell paints body/app-content transparent. */
+        body { background: var(--page-bg) !important; }
 
-        /* ── Page containers ── */
-        .manage-exams-page,
-        .create-exam-page,
-        .deleted-exams-wrap {
-            padding: 16px !important;
-            padding-top: 16px !important;
-            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 24px) !important;
-            background: transparent !important;
-            min-height: 100vh !important;
-        }
-
-        .page-header h1 {
-            font-size: 22px !important;
-            font-weight: 800 !important;
-            letter-spacing: -0.02em !important;
-            margin-bottom: 16px !important;
-        }
-
-        /* ── Year Filter Card ── */
-        .year-filter-card {
-            background: var(--dm-surface, #fff) !important;
-            border: none !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            padding: 20px 18px !important;
-            margin-bottom: 16px !important;
-            box-shadow: var(--dm-shadow, 0 2px 12px -1px rgba(0,0,0,0.06)) !important;
-        }
-
-        .year-filter-card label {
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            letter-spacing: 0.06em !important;
-            text-transform: uppercase !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            margin-bottom: 8px !important;
-        }
-
-        .year-filter-card select {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
-            font-weight: 600 !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-            background: var(--dm-bg, #F2F2F7) !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            padding: 0 40px 0 14px !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") !important;
-            background-repeat: no-repeat !important;
-            background-position: right 14px center !important;
-            background-size: 16px !important;
-        }
-
-        /* ── Term Section Card ── */
-        .exam-list-card {
-            background: rgba(255, 255, 255, 0.85) !important;
-            backdrop-filter: blur(20px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-            border: none !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            margin-bottom: 16px !important;
-            overflow: visible !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 12px rgba(0,0,0,0.04) !important;
-        }
-
-        .exam-list-card-header {
-            padding: 16px 18px !important;
-            border-radius: var(--dm-radius, 16px) var(--dm-radius, 16px) 0 0 !important;
-            border-bottom: 1px solid var(--dm-separator, rgba(60,60,67,0.06)) !important;
-            background: rgba(76,175,80,0.06) !important;
-        }
-
-        .exam-list-card-header h3 {
-            font-size: 15px !important;
-            font-weight: 800 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            letter-spacing: -0.01em !important;
-            margin: 0 !important;
-        }
-
-        /* Hide desktop table */
-        .exam-list-table-wrap { display: none !important; }
-
-        /* Show mobile cards */
-        .exam-mobile-cards {
-            display: block !important;
+        /* Page containers — desktop design, phone-sized padding, and
+           clearance for the fixed bottom nav + home indicator. */
+        .manage-exams-page {
             padding: 14px !important;
+            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 20px) !important;
         }
-
-        /* ── Exam Mobile Card ── */
-        .exam-mobile-card {
-            background: rgba(255, 255, 255, 0.85) !important;
-            backdrop-filter: blur(20px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-            border: none !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            padding: 16px !important;
-            margin-bottom: 10px !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 12px rgba(0,0,0,0.04) !important;
-            transition: transform 0.15s ease;
+        .create-exam-page {
+            padding: 14px !important;
+            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 20px) !important;
         }
-
-        .exam-mobile-card:last-child { margin-bottom: 0 !important; }
-
-        .exam-mobile-card:active { transform: scale(0.985); }
-
-        /* Header row: name on its own line, pills wrap below (never overflow) */
-        .exam-mob-header {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
-            gap: 6px 6px !important;
-            margin-bottom: 8px !important;
-        }
-
-        .exam-mob-name {
-            font-size: 15px !important;
-            font-weight: 700 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            line-height: 1.3 !important;
-            flex: 1 1 100% !important;
-            min-width: 0 !important;
-            overflow-wrap: anywhere !important;
-            letter-spacing: -0.01em !important;
-        }
-
-        /* Status pill */
-        .status-pill {
-            padding: 4px 10px !important;
-            border-radius: 20px !important;
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            letter-spacing: 0.01em !important;
-            white-space: nowrap !important;
-            flex-shrink: 0 !important;
-        }
-
-        .exam-section-pill,
-        .lifecycle-pill {
-            flex-shrink: 0 !important;
-        }
-
-        .status-not-started { background: var(--dm-bg, #F2F2F7) !important; color: var(--dm-text-secondary, #6B7280) !important; }
-        .status-in-progress  { background: var(--dm-amber-subtle, rgba(245,158,11,0.08)) !important; color: #92400e !important; }
-        .status-pending,
-        .status-pending-publishing { background: var(--dm-blue-subtle, rgba(59,130,246,0.08)) !important; color: #1e40af !important; }
-        .status-returned     { background: rgba(239,68,68,0.08) !important; color: #991b1b !important; }
-        .status-approved,
-        .status-published,
-        .status-released     { background: rgba(76,175,80,0.14) !important; color: var(--ex-green-deep) !important; }
-        .status-closed       { background: rgba(239,68,68,0.08) !important; color: #991b1b !important; }
-        .status-draft        { background: var(--dm-bg, #F2F2F7) !important; color: var(--dm-text-secondary, #6B7280) !important; }
-
-        /* Class name */
-        .exam-mob-class {
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            margin-bottom: 6px !important;
-        }
-
-        /* Meta row: date + updated by */
-        .exam-mob-meta {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: space-between !important;
-            margin-bottom: 14px !important;
-            gap: 8px !important;
-        }
-
-        .exam-mob-date {
-            font-size: 12px !important;
-            color: var(--dm-text-muted, #8E8E93) !important;
-            font-weight: 500 !important;
-        }
-
-        .exam-mob-by {
-            font-size: 12px !important;
-            color: var(--dm-text-muted, #8E8E93) !important;
-            font-weight: 500 !important;
-        }
-
-        /* ── Action Buttons — Premium Grid ── */
-        .exam-mob-actions {
-            display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
-            gap: 8px !important;
-        }
-
-        .exam-mob-actions .btn-action {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            gap: 6px !important;
-            height: 42px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-            padding: 0 12px !important;
-            text-decoration: none !important;
-            cursor: pointer !important;
-            transition: all 0.15s ease !important;
-            white-space: nowrap !important;
-            border: none !important;
-            -webkit-tap-highlight-color: transparent !important;
-        }
-
-        .exam-mob-actions .btn-action i {
-            font-size: 15px !important;
-            flex-shrink: 0 !important;
-        }
-
-        /* Full-width span for the last odd button */
-        .exam-mob-actions .btn-action:last-child:nth-child(odd) {
-            grid-column: 1 / -1 !important;
-        }
-
-        /* Button variants — flat, clearly visible */
-        .btn-edit {
-            background: #475569 !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(71,85,105,0.25) !important;
-        }
-        .btn-edit:active { background: #334155 !important; }
-
-        .btn-subject-papers {
-            background: var(--ex-blue) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(37,99,235,0.25) !important;
-        }
-        .btn-subject-papers:active { background: var(--ex-blue-hover) !important; }
-
-        .btn-publish-results {
-            background: var(--ex-green) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
-        }
-        .btn-publish-results:active { background: var(--ex-green-hover) !important; }
-
-        .btn-analyze {
-            background: var(--ex-blue) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 4px 16px rgba(37,99,235,0.22), 0 8px 32px rgba(37,99,235,0.12) !important;
-        }
-        .btn-analyze:active { background: var(--ex-blue-hover) !important; }
-
-        .btn-withdraw {
-            background: var(--ex-amber) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(249,115,22,0.25) !important;
-        }
-        .btn-withdraw:active { background: #ea580c !important; }
-
-        .btn-delete-exam {
-            background: var(--ex-red) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(220,38,38,0.25) !important;
-        }
-        .btn-delete-exam:active { background: #b91c1c !important; }
-
-        /* ═══ CREATE EXAM — Premium Mobile ═══ */
-        .create-exam-card {
-            background: var(--dm-surface, #fff) !important;
-            border: none !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            padding: 24px 18px !important;
-            box-shadow: var(--dm-shadow, 0 2px 12px -1px rgba(0,0,0,0.06)) !important;
-        }
-
-        .create-exam-title {
-            font-size: 20px !important;
-            font-weight: 800 !important;
-            letter-spacing: -0.02em !important;
-            margin-bottom: 24px !important;
-            color: var(--dm-text, #1C1C1E) !important;
-        }
-
-        .ce-field-row {
-            flex-direction: column !important;
-            gap: 16px !important;
-            margin-bottom: 16px !important;
-        }
-
-        .ce-field label {
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            letter-spacing: 0.06em !important;
-            text-transform: uppercase !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            margin-bottom: 6px !important;
-        }
-
-        .ce-field input[type="text"],
-        .ce-field select {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
-            font-weight: 500 !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-            background: var(--dm-bg, #F2F2F7) !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            padding: 0 14px !important;
-            -webkit-appearance: none !important;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
-        }
-
-        .ce-field input:focus,
-        .ce-field select:focus {
-            border-color: var(--ex-green) !important;
-            box-shadow: 0 0 0 3px rgba(76,175,80,0.16) !important;
-            outline: none !important;
-        }
-
-        .ce-divider {
-            font-size: 14px !important;
-            font-weight: 700 !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            margin: 16px 0 12px !important;
-        }
-
-        .ce-select-all {
-            padding: 14px 0 !important;
-            margin-bottom: 4px !important;
-            border-bottom: 1px solid var(--dm-separator, rgba(60,60,67,0.06)) !important;
-        }
-
-        .ce-class-row {
-            padding: 14px 4px !important;
-            gap: 12px !important;
-        }
-
-        .ce-class-row .ce-class-name {
-            font-size: 14px !important;
-            font-weight: 600 !important;
-            min-width: 0 !important;
-            flex: 1 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-        }
-
-        .ce-class-row .ce-badge {
-            font-size: 10px !important;
-            padding: 3px 8px !important;
-            border-radius: 20px !important;
-        }
-
-        .ce-btn-row {
-            margin-top: 24px !important;
-        }
-
-        .ce-btn-create {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
-            font-weight: 700 !important;
-            justify-content: center !important;
-            background: var(--ex-green) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
-        }
-
-        /* ═══ GRADING TAB — Premium Mobile ═══ */
         .gs-page {
-            padding: 16px !important;
-            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 24px) !important;
-            background: var(--dm-bg, #F2F2F7) !important;
-            min-height: 100vh !important;
+            padding: 14px !important;
+            padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 20px) !important;
+        }
+        .deleted-exams-wrap {
+            padding: 16px 14px calc(56px + env(safe-area-inset-bottom, 0px) + 20px) !important;
         }
 
-        .gs-header {
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 12px !important;
-            margin-bottom: 16px !important;
+        /* Cards keep their desktop look, trimmed to fit. */
+        .create-exam-card { padding: 20px 16px !important; }
+        .deleted-card { padding: 18px 14px 20px !important; }
+        .gs-card { overflow-x: auto !important; }
+        .gs-card[style] { padding: 20px 16px !important; }
+
+        /* Desktop tables stay visible and scroll horizontally — the
+           columns are byte-identical to the laptop view. */
+        .exam-list-table-wrap { display: block !important; overflow-x: auto !important; }
+        .exam-mobile-cards { display: none !important; }
+
+        /* Multi-column form rows wrap instead of squeezing. */
+        .ce-field-row { flex-wrap: wrap; gap: 14px; }
+        .ce-field { flex: 1 1 140px !important; min-width: 0; }
+        .gs-form-grid { grid-template-columns: 1fr !important; }
+
+        /* Dialogs fit small screens. */
+        .cf-modal { padding: 30px 18px 24px !important; }
+
+        /* ── PHONE TABLE SCALE ──────────────────────────────────────
+           The desktop tables keep their exact layout and column order,
+           rendered at a premium compact density: 12px type (85% of
+           desktop) and slim rows. Wide tables still scroll
+           horizontally inside their cards. */
+        .exam-list-table { min-width: 1020px !important; font-size: 12px; }
+        .exam-list-table th { font-size: 11.5px !important; padding: 6px 6px !important; }
+        .exam-list-table td {
+            font-size: 12px !important; padding: 4px 6px !important;
+            overflow: hidden; text-overflow: ellipsis;
         }
 
-        .gs-header h2 {
-            font-size: 20px !important;
-            font-weight: 800 !important;
-            letter-spacing: -0.02em !important;
-        }
+        /* Action links keep the DESKTOP column stack — Send Results on
+           top, Withdraw Results below (the user's evidence image). Only
+           their padding/font shrink so rows stay compact. */
+        .exam-list-table .btn-action { padding: 4px 7px !important; font-size: 11.5px !important; gap: 4px !important; }
+        .exam-list-table .btn-action i { font-size: 13px !important; }
+        .exam-list-table .btn-delete-exam { padding: 4px 7px !important; font-size: 11.5px !important; }
 
-        .gs-btn-create {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 14px !important;
-            font-weight: 700 !important;
-            justify-content: center !important;
-            background: var(--ex-green) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
-        }
+        /* Column widths re-tuned for 12px type — identical order. */
+        .exam-list-table col:nth-child(1) { width: 130px !important; }
+        .exam-list-table col:nth-child(2) { width: 66px !important; }
+        .exam-list-table col:nth-child(3) { width: 118px !important; }
+        .exam-list-table col:nth-child(4) { width: 96px !important; }
+        .exam-list-table col:nth-child(5) { width: 90px !important; }
+        .exam-list-table col:nth-child(6) { width: 110px !important; }
+        .exam-list-table col:nth-child(7) { width: 130px !important; }
+        .exam-list-table col:nth-child(8) { width: 130px !important; }
+        /* Action column: stacked Send(106) + Withdraw(131) — the
+           column only needs the widest button plus cell padding. */
+        .exam-list-table col:nth-child(9) { width: 150px !important; }
 
-        .gs-card {
-            background: var(--dm-surface, #fff) !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            box-shadow: var(--dm-shadow, 0 2px 12px -1px rgba(0,0,0,0.06)) !important;
-            border: none !important;
-        }
-
-        .gs-list-table-wrap,
-        .gs-list-table { width: 100% !important; }
-
-        .gs-list-table th {
-            padding: 12px 16px !important;
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.04em !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-        }
-
-        .gs-list-table td {
-            padding: 14px 16px !important;
-            font-size: 14px !important;
-            font-weight: 500 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-        }
-
-        .gs-list-table th:last-child { width: auto !important; }
-
-        .gs-action-cell {
-            flex-direction: column !important;
-            gap: 8px !important;
-        }
-
-        .gs-btn-view,
-        .gs-btn-delete {
-            width: 100% !important;
-            justify-content: center !important;
-            height: 40px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-        }
-
-        /* Grading Grid */
-        .gs-grid-wrap {
-            margin: 0 -4px !important;
-            padding: 0 4px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            overflow: hidden !important;
-        }
-
-        .gs-grid-table { min-width: 100% !important; }
-
-        .gs-grid-table th {
-            padding: 10px 8px !important;
-            font-size: 10px !important;
-            font-weight: 700 !important;
-            text-align: center !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.04em !important;
-        }
-
-        .gs-grid-table th:first-child { width: 30px !important; }
-
-        .gs-grid-table td {
-            padding: 6px 4px !important;
-        }
-
-        .gs-grid-table td:first-child {
-            text-align: center !important;
-            width: 30px !important;
-            font-size: 13px !important;
-        }
-
-        .gs-grid-input {
-            width: 100% !important;
-            height: 42px !important;
-            border-radius: var(--dm-radius-xs, 8px) !important;
-            font-size: 14px !important;
-            text-align: center !important;
-            padding: 0 6px !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-            background: var(--dm-bg, #F2F2F7) !important;
-        }
-
-        .gs-grid-input:focus {
-            border-color: var(--ex-green) !important;
-            box-shadow: 0 0 0 2px rgba(76,175,80,0.14) !important;
-            outline: none !important;
-        }
-
-        .gs-grid-input.grade-input {
-            text-align: center !important;
-            font-size: 15px !important;
-            font-weight: 700 !important;
-        }
-
-        .gs-actions-cell { gap: 4px !important; }
-
-        .gs-btn-add,
-        .gs-btn-remove {
-            padding: 6px 10px !important;
-            font-size: 11px !important;
-            border-radius: var(--dm-radius-xs, 8px) !important;
-            height: 34px !important;
-            font-weight: 600 !important;
-        }
-
-        /* Scale card */
-        .gs-scale-card {
-            background: var(--dm-surface, #fff) !important;
-            border-radius: var(--dm-radius, 16px) !important;
-            box-shadow: var(--dm-shadow, 0 2px 12px -1px rgba(0,0,0,0.06)) !important;
-            border: none !important;
-        }
-
-        .gs-scale-header {
-            padding: 16px !important;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 10px !important;
-        }
-
-        .gs-btn-close {
-            width: 100% !important;
-            justify-content: center !important;
-            height: 42px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-        }
-
+        /* The other tables in the section get the same density, plus a
+           phone minimum width so columns never crush and wrap text into
+           tall stacks — they lay out properly and scroll instead. */
+        .deleted-exam-table { min-width: 780px !important; }
+        .deleted-exam-table th { font-size: 12.5px !important; padding: 8px 8px !important; }
+        .deleted-exam-table td { font-size: 13px !important; padding: 8px 8px !important; }
+        .btn-recover { padding: 6px 12px !important; font-size: 12.5px !important; }
+        /* Grading Systems list fits the phone exactly — NO horizontal
+           scroll. The old 560px min-width pushed Actions off-screen
+           (only half the eye icon showed). Name wraps; View + Delete
+           stay fully visible like the target. */
+        .gs-list-table { min-width: 0 !important; width: 100% !important; table-layout: fixed !important; }
+        .gs-list-table th { font-size: 13px !important; padding: 10px 10px !important; }
+        /* Fixed layout: Actions gets exactly its content width (buttons
+           142 + cell padding 20); Name takes the rest and wraps.
+           NOTE: !important is required — the base gs styles sit LATER
+           in this file than this phone block and would win otherwise. */
+        .gs-list-table th:last-child { width: 164px !important; }
+        .gs-list-table td { font-size: 13px !important; padding: 8px 10px !important; line-height: 1.35; }
+        .gs-list-table tr td { height: 48px !important; }
+        .gs-action-cell { gap: 5px !important; }
+        .gs-btn-view, .gs-btn-delete { padding: 6px 9px !important; font-size: 12px !important; gap: 4px !important; }
+        .gs-btn-view i, .gs-btn-delete i { font-size: 13px !important; }
+        /* Heading + blue create button stay on ONE line like the
+           target, even at 320px. */
+        .gs-header { padding: 13px 12px 12px !important; gap: 8px !important; }
+        .gs-header h1, .gs-header h2 { font-size: 16px !important; white-space: nowrap; }
+        .gs-btn-create { padding: 8px 10px !important; font-size: 12.5px !important; }
+        .gs-scale-table { min-width: 420px !important; }
         .gs-scale-table th,
-        .gs-scale-table td {
-            padding: 10px 12px !important;
-            font-size: 12px !important;
-        }
+        .gs-scale-table td { font-size: 13px !important; padding: 8px 8px !important; }
 
-        /* Grading Form */
-        .gs-card[style*="32px"] {
-            padding: 18px !important;
-        }
-
-        .gs-card[style*="32px"] .gs-form-group {
-            margin-bottom: 16px !important;
-        }
-
-        .gs-card[style*="32px"] .gs-form-group label {
-            font-size: 11px !important;
-            font-weight: 700 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.06em !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-        }
-
-        .gs-form-input {
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-        }
-
-        .gs-form-input:focus {
-            border-color: var(--ex-green) !important;
-            box-shadow: 0 0 0 3px rgba(76,175,80,0.14) !important;
-        }
-
-        .gs-card[style*="32px"] > form > div[style*="grid"] {
-            grid-template-columns: 1fr !important;
-            gap: 12px !important;
-        }
-
-        .gs-sample-toggle {
-            font-size: 13px !important;
-            font-weight: 600 !important;
-        }
-
-        .gs-sample-tabs {
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-        }
-
-        .gs-sample-tab {
-            padding: 10px 14px !important;
-            font-size: 13px !important;
-            font-weight: 600 !important;
-            white-space: nowrap !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-        }
-
-        .gs-btn-row {
-            flex-direction: column !important;
-            gap: 8px !important;
-        }
-
-        .gs-btn-autofill {
-            width: 100% !important;
-            justify-content: center !important;
-            height: 44px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-        }
-
-        .gs-save-row { margin-top: 16px !important; }
-
-        .gs-btn-save {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            justify-content: center !important;
-            font-size: 15px !important;
-            font-weight: 700 !important;
-            background: var(--ex-green) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 4px 16px rgba(76,175,80,0.22), 0 8px 32px rgba(76,175,80,0.12) !important;
-        }
-
-        .gs-back-btn {
-            width: 100% !important;
-            justify-content: center !important;
-            height: 44px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-        }
-
-        .gs-empty {
-            padding: 40px 18px !important;
-        }
-
-        /* ═══ DELETED TAB — Premium Mobile ═══ */
-        .deleted-exams-title {
-            font-size: 20px !important;
-            font-weight: 800 !important;
-            letter-spacing: -0.02em !important;
-            padding-bottom: 12px !important;
-            color: var(--dm-text, #1C1C1E) !important;
-        }
-
-        .deleted-year-select {
-            width: 100% !important;
-            height: 48px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 15px !important;
-            font-weight: 600 !important;
-            border: 1.5px solid var(--dm-separator-opaque, #E5E5EA) !important;
-            background: var(--dm-surface, #fff) !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            margin-bottom: 16px !important;
-            padding: 0 40px 0 14px !important;
-            -webkit-appearance: none !important;
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E") !important;
-            background-repeat: no-repeat !important;
-            background-position: right 14px center !important;
-            background-size: 16px !important;
-            box-shadow: var(--dm-shadow-sm, 0 1px 3px rgba(0,0,0,0.04)) !important;
-        }
-
-        .deleted-section-header {
-            background: var(--dm-surface, #fff) !important;
-            padding: 12px 16px !important;
-            border-radius: var(--dm-radius-md, 12px) !important;
-            font-size: 13px !important;
-            font-weight: 700 !important;
-            margin-bottom: 8px !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            box-shadow: var(--dm-shadow-sm, 0 1px 3px rgba(0,0,0,0.04)) !important;
-        }
-
-        .deleted-exam-table {
-            background: var(--dm-surface, #fff) !important;
-            border-radius: 0 0 var(--dm-radius-md, 12px) var(--dm-radius-md, 12px) !important;
-            overflow: hidden !important;
-            display: block !important;
-            overflow-x: auto !important;
-            -webkit-overflow-scrolling: touch !important;
-            box-shadow: var(--dm-shadow-sm, 0 1px 3px rgba(0,0,0,0.04)) !important;
-        }
-
-        .deleted-exam-table th {
-            padding: 10px 12px !important;
-            font-size: 10px !important;
-            font-weight: 700 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.04em !important;
-            color: var(--dm-text-secondary, #6B7280) !important;
-            white-space: nowrap !important;
-        }
-
-        .deleted-exam-table td {
-            padding: 12px !important;
-            font-size: 13px !important;
-            font-weight: 500 !important;
-            color: var(--dm-text, #1C1C1E) !important;
-            white-space: nowrap !important;
-        }
-
-        .btn-recover {
-            padding: 8px 16px !important;
-            border-radius: var(--dm-radius-sm, 10px) !important;
-            font-size: 12px !important;
-            font-weight: 600 !important;
-            white-space: nowrap !important;
-            background: var(--ex-green) !important;
-            color: #fff !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(76,175,80,0.18) !important;
-        }
-
-        .btn-recover:active { background: var(--ex-green-hover) !important; }
-
-        .deleted-empty {
-            padding: 40px 18px !important;
-            color: var(--dm-text-muted, #8E8E93) !important;
-        }
-
-        /* ── Empty state ── */
-        .empty-state {
-            padding: 48px 18px !important;
-        }
-
-        .empty-state i {
-            font-size: 40px !important;
-            margin-bottom: 12px !important;
-            color: var(--dm-text-muted, #8E8E93) !important;
-        }
-
-        .empty-state p {
-            font-size: 14px !important;
-            font-weight: 500 !important;
-            color: var(--dm-text-muted, #8E8E93) !important;
-        }
-
-        /* ── Bottom-nav safe area ── */
         .bottom-nav { display: flex !important; }
+
+        /* Scroll affordance: a clearly visible scrollbar with room for
+           overlay scrollbars, so wide tables always read as scrollable
+           and the last row is never half-covered. contain stops the
+           end-of-table drag from chaining into the page (which felt
+           like the view "getting cut"), and the table's right margin
+           gives the last column breathing room at full scroll. */
+        .exam-list-table-wrap,
+        .table-x {
+            padding-bottom: 8px;
+            overscroll-behavior-x: contain;
+        }
+        .exam-list-table,
+        .deleted-exam-table { margin-right: 8px; }
+        /* End gutter INSIDE the table: Chrome excludes the table's right
+           margin from the scroll range, which left the final button
+           pressed against the edge (looked cut). Padding on the last
+           cell is part of the table box → always reachable at max
+           scroll, giving Withdraw/Recover real breathing room. */
+        .exam-list-table td:last-child,
+        .exam-list-table th:last-child,
+        .deleted-exam-table td:last-child,
+        .deleted-exam-table th:last-child { padding-right: 20px !important; }
+        .exam-list-table-wrap::-webkit-scrollbar,
+        .table-x::-webkit-scrollbar { height: 8px; }
+        .exam-list-table-wrap::-webkit-scrollbar-thumb,
+        .table-x::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+        .exam-list-table-wrap::-webkit-scrollbar-track,
+        .table-x::-webkit-scrollbar-track { background: #eef2f7; }
+        .exam-list-table-wrap,
+        .table-x { scrollbar-width: thin; scrollbar-color: #94a3b8 #eef2f7; }
     }
 
     /* Desktop: hide mobile cards */
@@ -1329,17 +728,28 @@
 </style>
 
 {% if messages %}
-<div class="flash-banner-list">
+{# ONE notification only: messages render invisibly and feed showToast(). #}
+<div class="flash-banner-list" id="flashBannerHost" hidden>
     {% for message in messages %}
     <div class="flash-banner flash-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>
     {% endfor %}
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    if (typeof showToast !== 'function') return;
-    document.querySelectorAll('.flash-banner').forEach(function(el) {
+    var host = document.getElementById('flashBannerHost');
+    if (!host) return;
+    var banners = host.querySelectorAll('.flash-banner');
+    if (typeof showToast !== 'function') {
+        host.hidden = false;   // no toast engine — show them in place instead
+        return;
+    }
+    // showToast paints one pill at a time, so queue the rest instead of
+    // letting each call evict the previous message.
+    banners.forEach(function(el, i) {
         var m = el.className.match(/flash-(success|error|warning|info)/);
-        showToast(el.textContent.trim(), m ? m[1] : 'info');
+        var kind = m ? m[1] : 'info';
+        if (i === 0) showToast(el.textContent.trim(), kind);
+        else setTimeout(function() { showToast(el.textContent.trim(), kind); }, i * 4500);
     });
 });
 </script>
@@ -1350,7 +760,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <style>
     .create-exam-page {
         min-height: 100vh;
-        background: #f6f8fb;
+        background: var(--page-bg);
         padding: 34px;
     }
     .create-exam-shell {
@@ -1639,26 +1049,29 @@ document.addEventListener('DOMContentLoaded', function() {
 {% elif active_tab == 'grading' %}
 
 <style>
-    .gs-page{min-height:100vh;background:#f6f8fb;padding:34px}
+    .gs-page{min-height:100vh;background:var(--page-bg);padding:34px}
     .gs-shell{max-width:1100px;margin:0 auto}
-    .gs-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
-    .gs-header h1,.gs-header h2{font-size:24px;font-weight:800;color:#1a1a2e;margin:0;font-family:'Inter','Plus Jakarta Sans',sans-serif}
-    .gs-btn-create{display:inline-flex;align-items:center;gap:6px;padding:12px 28px;background:var(--ex-green);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:all .15s;box-shadow:0 2px 8px rgba(76,175,80,.25)}
-    .gs-btn-create:hover{background:var(--ex-green-hover);box-shadow:0 4px 12px rgba(76,175,80,.35)}
-    .gs-card{background:#fff;border-radius:14px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .gs-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:18px 22px 16px;border-bottom:1px solid #eef1f6}
+    .gs-header h1,.gs-header h2{font-size:21px;font-weight:600;color:#1a3a6b;margin:0;font-family:'Inter','Plus Jakarta Sans',sans-serif;letter-spacing:-0.01em}
+    /* Target's create button: blue pill, one line, compact. */
+    .gs-btn-create{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;background:#1a73e8;color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;white-space:nowrap;transition:all .15s;box-shadow:0 2px 6px rgba(26,115,232,.28)}
+    .gs-btn-create:hover{background:#1565c0;box-shadow:0 4px 10px rgba(26,115,232,.35)}
+    .gs-card{background:#fff;border:1px solid #e5e8f0;border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.05)}
     .gs-list-table{width:100%;border-collapse:collapse}
-    .gs-list-table th{background:#fff;color:#1e293b;padding:16px 24px;text-align:left;font-size:15px;font-weight:700;border-bottom:2px solid #e5e7eb;font-family:'Inter','Plus Jakarta Sans',sans-serif}
-    .gs-list-table th:last-child{text-align:right;width:260px;border-bottom:2px solid #e5e7eb}
-    .gs-list-table td{padding:0 24px;color:#1e293b;font-size:15px;font-weight:500;font-family:'Inter','Plus Jakarta Sans',sans-serif;vertical-align:middle;border-bottom:1px solid #e5e7eb}
-    .gs-list-table tr td{height:62px}
+    .gs-list-table th{background:#fff;color:#1f2937;padding:13px 22px;text-align:left;font-size:14px;font-weight:700;border-bottom:1px solid #e5e7eb;font-family:'Inter','Plus Jakarta Sans',sans-serif}
+    .gs-list-table th:last-child{text-align:right;width:210px;border-bottom:1px solid #e5e7eb}
+    .gs-list-table td{padding:0 22px;color:#1f2937;font-size:14px;font-weight:500;font-family:'Inter','Plus Jakarta Sans',sans-serif;vertical-align:middle;border-bottom:1px solid #eef1f6}
+    .gs-list-table tr td{height:54px}
+    /* Zebra rows like the target. */
+    .gs-list-table tbody tr:nth-child(even) td{background:#f8fafc}
     .gs-list-table tr:last-child td{border-bottom:none}
-    .gs-list-table tr:hover td{background:#f9fafb}
+    .gs-list-table tr:hover td{background:#f1f5f9}
     .gs-list-table td:last-child{text-align:right}
     .gs-action-cell{display:inline-flex;gap:10px;justify-content:flex-end;align-items:center}
-    .gs-btn-view{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:#e5e7eb;color:#374151;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
-    .gs-btn-view:hover{background:#d1d5db}
-    .gs-btn-delete{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;background:var(--ex-red);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
-    .gs-btn-delete:hover{background:#b91c1c}
+    .gs-btn-view{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#e2e8f0;color:#334155;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
+    .gs-btn-view:hover{background:#d3dbe6}
+    .gs-btn-delete{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#f4513f;color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:'Inter','Plus Jakarta Sans',sans-serif;transition:background .15s;white-space:nowrap}
+    .gs-btn-delete:hover{background:#e0432f}
     .gs-scale-card{background:#fff;border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
     .gs-scale-header{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid #f3f4f6}
     .gs-scale-name{font-size:16px;font-weight:700;color:#111827;font-family:'Inter','Plus Jakarta Sans',sans-serif}
@@ -1719,12 +1132,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <!-- ====== LIST VIEW ====== -->
         <div id="gsListView">
-            <div class="gs-header">
-                <h1>Grading Systems</h1>
-                <button class="gs-btn-create" onclick="gsShowForm()">+ Create Grading System</button>
-            </div>
-
-            <div class="gs-card">
+            <!-- One white card holds the header row AND the table —
+                 the target's layout (heading + create button sit on
+                 top of the card, not on the grey page). -->
+            <div class="gs-card gs-list-card">
+                <div class="gs-header">
+                    <h1>Grading Systems</h1>
+                    <button class="gs-btn-create" onclick="gsShowForm()">+ Create Grading System</button>
+                </div>
                 <table class="gs-list-table">
                     <thead>
                         <tr><th>Name</th><th>Actions</th></tr>
@@ -1788,7 +1203,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <input type="text" name="grading_name" class="gs-form-input" placeholder="e.g. KCSE Standard, Primary CBC" required id="gsNameInput">
                     </div>
 
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="gs-form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                         <div class="gs-form-group">
                             <label>Section <span class="required">*</span></label>
                             <select name="school_section" class="gs-form-input" id="gsSectionSelect" required onchange="gsFilterSubjects()">
@@ -1966,14 +1381,20 @@ function gsViewScale(configId) {
 }
 function gsCloseScale() { gsShowList(); }
 function gsDeleteConfig(id, name) {
-    if (!confirm('Delete "' + name + '" grading system?')) return;
-    var form = document.createElement('form');
-    form.method = 'POST';
-    form.innerHTML = '<input type="hidden" name="csrfmiddlewaretoken" value="' + document.querySelector('[name=csrfmiddlewaretoken]').value + '">' +
-        '<input type="hidden" name="action_type" value="delete_grading_config">' +
-        '<input type="hidden" name="config_id" value="' + id + '">';
-    document.body.appendChild(form);
-    form.submit();
+    appConfirm({
+        message: 'Delete "' + name + '" grading system?',
+        tone: 'danger',
+        confirmText: 'Delete'
+    }).then(function (ok) {
+        if (!ok) return;
+        var form = document.createElement('form');
+        form.method = 'POST';
+        form.innerHTML = '<input type="hidden" name="csrfmiddlewaretoken" value="' + document.querySelector('[name=csrfmiddlewaretoken]').value + '">' +
+            '<input type="hidden" name="action_type" value="delete_grading_config">' +
+            '<input type="hidden" name="config_id" value="' + id + '">';
+        document.body.appendChild(form);
+        form.submit();
+    });
 }
 function gsInitGrid() {
     var grades = ['E','D-','D','D+','C-','C','C+','B-','B','B+','A-','A'];
@@ -2111,63 +1532,105 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 
 {% elif active_tab == 'deleted' %}
 <style>
-.deleted-exams-wrap { padding: 30px 40px; max-width: 1100px; }
+/* ── Deleted Exams tab — matches the target design ── */
+.deleted-exams-wrap {
+    padding: 22px 28px 40px;
+    max-width: none;
+    background: transparent;
+    /* Fill down to the viewport bottom so the grey never stops early and
+       exposes the system body colour (the "two shades" boundary). */
+    min-height: calc(100vh - var(--global-header-height, 64px) - var(--subnav-height, 35px));
+    box-sizing: border-box;
+}
+.deleted-card {
+    background: #fff;
+    border: 1px solid #e9edf3;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px -1px rgba(0, 0, 0, 0.06);
+    padding: 22px 26px 26px;
+    box-sizing: border-box;
+}
 .deleted-exams-title {
-    font-size: 20px; font-weight: 700; color: #1e293b;
-    margin: 0 0 24px; padding-bottom: 16px;
+    font-size: 21px; font-weight: 600; color: #1a3a6b;
+    margin: 0 0 16px; padding-bottom: 12px;
     border-bottom: 1px solid #e2e8f0;
 }
 .deleted-year-label {
-    font-size: 13px; font-weight: 600; color: #4a6fa5;
-    margin-bottom: 6px;
+    display: block; font-size: 15px; font-weight: 500;
+    color: #2563eb; margin-bottom: 6px;
 }
 .deleted-year-select {
-    width: 100%; padding: 12px 16px; font-size: 14px;
-    border: 1px solid #c8e6c9; border-radius: 6px;
-    background: #f1f8e9; color: #1e293b; margin-bottom: 28px;
-    appearance: auto;
+    width: 100%; box-sizing: border-box; cursor: pointer;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    height: 38px !important;
+    padding: 0 40px 0 16px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    color: #1e293b !important;
+    background-color: #f2f8f3 !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%2364748b' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 16px center !important;
+    background-size: 15px !important;
+    border: 1px solid #2563eb !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    margin-bottom: 16px !important;
+}
+/* Same focus treatment as #yearSelect: no green :focus-visible ring —
+   just the royal-blue border with a soft blue halo. */
+.deleted-year-select:focus,
+.deleted-year-select:focus-visible {
+    outline: none !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
 }
 .deleted-section-header {
-    background: #f1f8e9; border: 1px solid #c8e6c9;
-    padding: 10px 16px; font-size: 14px; font-weight: 700;
-    color: #1e293b; border-radius: 6px 6px 0 0; margin-bottom: 0;
+    background: #f6f6f6; border: 1px solid #d9d9d9;
+    padding: 7px 14px; font-size: 15px; font-weight: 700;
+    color: #111; margin: 0;
 }
 .deleted-exam-table {
     width: 100%; border-collapse: collapse;
-    border: 1px solid #d5e8d4; border-radius: 0 0 6px 6px; overflow: hidden;
+    background: #fff; border: 1px solid #d9d9d9; border-top: none;
 }
+.deleted-exam-table thead tr:first-child th { border-top: none; }
 .deleted-exam-table th {
-    background: #fff; padding: 12px 16px; font-size: 12px;
-    font-weight: 700; color: #4a6fa5; text-transform: uppercase;
-    letter-spacing: 0.3px; border-bottom: 1px solid #d5e8d4;
-    text-align: left;
+    background: #fff; padding: 9px 12px; font-size: 15px;
+    font-weight: 700; color: #111; border: 1px solid #d9d9d9;
+    text-align: left; vertical-align: middle;
 }
-.deleted-exam-table th.group-header {
-    text-align: center; border-bottom: 1px solid #d5e8d4;
-}
-.deleted-exam-table td {
-    padding: 14px 16px; font-size: 13px; color: #334155;
-    border-bottom: 1px solid #e8f5e9; vertical-align: middle;
-}
-.deleted-exam-table tr:last-child td { border-bottom: none; }
+.deleted-exam-table th.center,
 .deleted-exam-table td.center { text-align: center; }
+.deleted-exam-table th.group-header { text-align: center; }
+.deleted-exam-table td {
+    padding: 10px 12px; font-size: 15px; color: #333;
+    border: 1px solid #d9d9d9; vertical-align: middle;
+}
+.deleted-empty {
+    border: 1px solid #d9d9d9; border-top: none; background: #fff;
+    padding: 11px 12px; text-align: left; color: #111;
+    font-size: 15px; font-weight: 500;
+}
+/* Horizontal scroll container so the table keeps its exact desktop
+   columns on phones instead of being clipped by the card. */
+.table-x { overflow-x: auto; }
 .btn-recover {
     display: inline-flex; align-items: center; gap: 6px;
-    background: #00897b; color: #fff; border: none; border-radius: 6px;
-    padding: 8px 20px; font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: background 0.2s;
+    background: #2196f3; color: #fff; border: none; border-radius: 6px;
+    padding: 7px 16px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s; white-space: nowrap;
 }
-.btn-recover:hover { background: #00796b; }
-.deleted-empty {
-    text-align: center; padding: 40px 20px; color: #94a3b8;
-    font-size: 14px;
-}
+.btn-recover:hover { background: #1976d2; }
 </style>
 
 <div class="deleted-exams-wrap">
-    <h1 class="deleted-exams-title">Deleted Assessments</h1>
+    <div class="deleted-card">
+    <h1 class="deleted-exams-title">Deleted Exams</h1>
 
-    <label class="deleted-year-label">Select Academic Year</label>
+    <label class="deleted-year-label" for="deletedYearSelect">Select Academic Year</label>
     <select class="deleted-year-select" id="deletedYearSelect" onchange="window.location.href='?tab=deleted&year='+this.value">
         {% for y in deleted_years %}
         <option value="{{ y }}" {% if y == deleted_selected_year %}selected{% endif %}>{{ y }}</option>
@@ -2177,22 +1640,23 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
     <div class="deleted-section-header">Ordinary Exams</div>
 
     {% if deleted_exam_rows %}
+    <div class="table-x">
     <table class="deleted-exam-table">
         <thead>
             <tr>
                 <th>Name</th>
                 <th>Academic Year</th>
-                <th>Term</th>
+                <th class="center">Term</th>
                 <th class="group-header" colspan="4">Offered in Form</th>
             </tr>
             <tr>
                 <th></th>
                 <th></th>
                 <th></th>
-                <th>Section</th>
+                <th>Class</th>
                 <th>Deleted by</th>
                 <th>Deletion Date</th>
-                <th>Action</th>
+                <th class="center">Action</th>
             </tr>
         </thead>
         <tbody>
@@ -2200,23 +1664,18 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
             <tr>
                 <td>{{ row.name }}</td>
                 <td>{{ row.year }}</td>
-                <td>{{ row.term }}</td>
-                <td>
-                    {% if row.school_section == 'JSS' %}JSS
-                    {% elif row.sub_section == 'LOWER' %}Lower Primary
-                    {% elif row.sub_section == 'UPPER' %}Upper Primary
-                    {% else %}Primary{% endif %}
-                    {% if row.classes %}<span style="color:#64748b;font-weight:500;"> &middot; {{ row.classes }}</span>{% endif %}
-                </td>
+                <td class="center">{{ row.term }}</td>
+                <td>{{ row.class_display }}</td>
                 <td>{{ row.deleted_by }}</td>
                 <td>{{ row.deleted_at }}</td>
                 <td class="center">
-                    <form method="POST" style="display:inline;" onsubmit="return confirm('Recover {{ row.name|escapejs }} ({{ row.term }} {{ row.year }})? It will reappear in the exam list and any backed-up marks will be restored.');">
+                    <form method="POST" style="display:inline;" onsubmit="return askConfirm(this, '{% if row.removed_class %}Restore {{ row.removed_class|escapejs }} to {{ row.name|escapejs }} ({{ row.term }} {{ row.year }})? Its backed-up marks will be restored too.{% else %}Recover {{ row.name|escapejs }} ({{ row.term }} {{ row.year }})? It will reappear in the exam list and any backed-up marks will be restored.{% endif %}', {confirmText: 'Recover'});">
                         {% csrf_token %}
                         <input type="hidden" name="action_type" value="recover_exam">
                         <input type="hidden" name="exam_id" value="{{ row.id }}">
+                        {% if row.removed_class %}<input type="hidden" name="removed_class" value="{{ row.removed_class }}">{% endif %}
                         <button type="submit" class="btn-recover">
-                            <i class="ph ph-arrow-counter-clockwise"></i> Recover
+                            <i class="ph ph-cloud-arrow-up"></i> Recover
                         </button>
                     </form>
                 </td>
@@ -2224,12 +1683,13 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
             {% endfor %}
         </tbody>
     </table>
+    </div>
     {% else %}
     <div class="deleted-empty">
-        <i class="ph ph-trash" style="font-size:32px;display:block;margin-bottom:8px;"></i>
         No deleted exams found for {{ deleted_selected_year }}.
     </div>
     {% endif %}
+    </div>
 </div>
 
 {% else %}
@@ -2237,17 +1697,12 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 <div class="manage-exams-page">
     <div class="manage-exams-shell">
 
-        <div class="page-header">
-            <h1>Manage Assessments</h1>
-            <p>Track teacher submissions, publish results and close assessments for {{ selected_year }}.</p>
-        </div>
-
         <div class="year-filter-card">
             <label>Academic Year</label>
             <form method="GET" id="yearFilterForm">
                 {% if active_sub %}<input type="hidden" name="sub" value="{{ active_sub }}">{% endif %}
                 {% if active_tab %}<input type="hidden" name="tab" value="{{ active_tab }}">{% endif %}
-                <select name="year" onchange="this.form.submit()">
+                <select name="year" id="yearSelect" onchange="this.form.submit()">
                     {% for year in available_years %}
                         <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
                     {% endfor %}
@@ -2262,6 +1717,9 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
             </div>
             <div class="exam-list-table-wrap">
                 <table class="exam-list-table">
+                    <colgroup>
+                        <col style="width:130px"><col style="width:90px"><col style="width:140px"><col style="width:130px"><col style="width:120px"><col style="width:145px"><col style="width:180px"><col style="width:185px"><col style="width:195px">
+                    </colgroup>
                     <thead>
                         <tr>
                             <th>Exam</th>
@@ -2275,111 +1733,93 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                     <tbody>
                         {% for exam in term_data.exams %}
                             {% for class_row in exam.classes %}
-                            <tr{% if forloop.first %} class="exam-first-row{% if exam.status == 'closed' %} exam-row-closed{% endif %}"{% endif %}>
+                            <tr{% if forloop.first %} class="exam-first-row"{% endif %}>
                                 {% if forloop.first %}
                                 <td rowspan="{{ exam.rowspan }}" style="white-space: normal; word-wrap: break-word;">
-                                    <div class="exam-name-cell">
-                                        <span>{{ exam.name }}</span>
-                                        {% if exam.section_label %}
-                                        <span class="exam-section-pill">{{ exam.section_label }}</span>
-                                        {% endif %}
-                                        {% if exam.status == 'closed' %}
-                                        <span class="lifecycle-pill lifecycle-closed"><i class="ph ph-lock"></i> Closed</span>
-                                        {% else %}
-                                        <span class="lifecycle-pill lifecycle-active">Active</span>
-                                        {% endif %}
-                                    </div>
-                                    {% if exam.status != 'closed' and exam.all_published %}
-                                    <div class="auto-close-banner">
-                                        <i class="ph ph-info"></i>
-                                        All results published.
-                                        <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Close {{ exam.name|escapejs }}? Teachers will no longer be able to edit marks.');">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="action_type" value="toggle_status">
-                                            <input type="hidden" name="exam_id" value="{{ exam.id }}">
-                                            {% for eid in exam.exam_ids %}{% if not forloop.first %}<input type="hidden" name="extra_exam_ids" value="{{ eid }}">{% endif %}{% endfor %}
-                                            <input type="hidden" name="year" value="{{ selected_year }}">
-                                            <button type="submit" class="auto-close-btn">Close now</button>
-                                        </form>
-                                    </div>
-                                    {% elif exam.status != 'closed' %}
-                                    <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="margin-top: 6px;" onsubmit="return confirm('Close {{ exam.name|escapejs }}? Teachers will no longer be able to edit marks. Published results remain visible.');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action_type" value="toggle_status">
-                                        <input type="hidden" name="exam_id" value="{{ exam.id }}">
-                                        {% for eid in exam.exam_ids %}{% if not forloop.first %}<input type="hidden" name="extra_exam_ids" value="{{ eid }}">{% endif %}{% endfor %}
-                                        <input type="hidden" name="year" value="{{ selected_year }}">
-                                        <button type="submit" class="btn-close-exam">
-                                            <i class="ph ph-lock"></i> Close Exam
-                                        </button>
-                                    </form>
-                                    {% endif %}
+                                    <span>{{ exam.name }}</span>
                                 </td>
                                 {% endif %}
                                 <td>{{ class_row.class_name }}</td>
-                                <td>
-                                    <span class="status-pill status-{{ class_row.status|slugify }}">{{ class_row.status }}</span>
-                                </td>
+                                <td>{{ class_row.status }}</td>
                                 <td>{{ class_row.updated_by|default:"-" }}</td>
                                 <td>{{ class_row.updated_on|date:"d/m/Y" }}</td>
-                                {% if exam.status == 'closed' %}
-                                <td style="text-align: center;">
-                                    <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
-                                        <i class="ph ph-chart-bar"></i> Analyse
-                                    </a>
-                                </td>
-                                <td style="text-align: center;" colspan="2"></td>
-                                {% else %}
                                 <td style="text-align: center;">
                                     <a href="{% url 'edit_exam' %}?exam_id={{ class_row.exam_id }}" class="btn-action btn-edit">
                                         <i class="ph ph-pencil-simple"></i> Edit Exam
                                     </a>
                                 </td>
-                                {% if class_row.status == 'Published' %}
+                                <td style="text-align: center;">
+                                    {% if class_row.status == 'Released' %}
+                                    <span class="btn-action btn-subject-papers is-disabled" aria-disabled="true">
+                                        <i class="ph ph-network"></i> Subject Papers
+                                    </span>
+                                    {% else %}
+                                    <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-subject-papers">
+                                        <i class="ph ph-network"></i> Subject Papers
+                                    </a>
+                                    {% endif %}
+                                </td>
+                                {% if class_row.status == 'Released' %}
                                 <td style="text-align: center;">
                                     <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
-                                        <i class="ph ph-chart-bar"></i> Analyse Exam
+                                        <i class="ph ph-chart-bar"></i> Analyze Results
                                     </a>
                                 </td>
                                 <td style="text-align: center;">
-                                    <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Withdraw all published results for {{ class_row.class_name|escapejs }}? This will revert published submissions back to submitted.');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action_type" value="withdraw_results">
-                                        <input type="hidden" name="withdraw_exam_id" value="{{ class_row.exam_id }}">
-                                        <input type="hidden" name="withdraw_class_name" value="{{ class_row.class_name }}">
-                                        <input type="hidden" name="year" value="{{ selected_year }}">
-                                        <button type="submit" class="btn-action btn-withdraw">
-                                            <i class="ph ph-arrow-u-up-left"></i> Withdraw Results
-                                        </button>
-                                    </form>
+                                    <div class="btn-stack">
+                                        <a href="{% url 'send_results' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-send">
+                                            <i class="ph ph-paper-plane-tilt"></i> Send Results
+                                        </a>
+                                        <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action_type" value="withdraw_results">
+                                            <input type="hidden" name="withdraw_exam_id" value="{{ class_row.exam_id }}">
+                                            <input type="hidden" name="withdraw_class_name" value="{{ class_row.class_name }}">
+                                            <input type="hidden" name="year" value="{{ selected_year }}">
+                                            <button type="button" class="btn-action btn-withdraw" onclick="confirmWithdraw(this.form, '{{ exam.name|escapejs }}', '{{ class_row.class_name|escapejs }}')">
+                                                <i class="ph ph-download-simple"></i> Withdraw Results
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                                {% elif class_row.withdrawn %}
+                                <td style="text-align: center;">
+                                    <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
+                                        <i class="ph ph-chart-bar"></i> Analyze Results
+                                    </a>
+                                </td>
+                                <td style="text-align: center;">
+                                    <div class="btn-stack">
+                                        <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action_type" value="release_exam">
+                                            <input type="hidden" name="release_exam_id" value="{{ class_row.exam_id }}">
+                                            <input type="hidden" name="release_class_name" value="{{ class_row.class_name }}">
+                                            <input type="hidden" name="year" value="{{ selected_year }}">
+                                            <button type="button" class="btn-action btn-release" onclick="confirmRelease(this.form, '{{ exam.name|escapejs }}')">
+                                                <i class="ph ph-rocket-launch"></i> Release exam
+                                            </button>
+                                        </form>
+                                        <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action_type" value="withdraw_results">
+                                            <input type="hidden" name="withdraw_exam_id" value="{{ class_row.exam_id }}">
+                                            <input type="hidden" name="withdraw_class_name" value="{{ class_row.class_name }}">
+                                            <input type="hidden" name="year" value="{{ selected_year }}">
+                                            <button type="button" class="btn-action btn-withdraw" onclick="confirmWithdraw(this.form, '{{ exam.name|escapejs }}', '{{ class_row.class_name|escapejs }}')">
+                                                <i class="ph ph-arrow-u-up-left"></i> Unpublish Results
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                                 {% else %}
                                 <td style="text-align: center;">
-                                    <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-subject-papers">
-                                        <i class="ph ph-users"></i> Subject Papers
-                                    </a>
-                                </td>
-                                <td style="text-align: center;">
                                     <a href="{% url 'publish_results_overview' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-publish-results">
-                                        <i class="ph ph-chart-bar"></i> Publish Results
+                                        <i class="ph ph-export"></i> Publish Results
                                     </a>
                                 </td>
-                                {% endif %}
-                                {% endif %}
                                 <td style="text-align: center;">
-                                    {% if exam.status == 'closed' %}
-                                    <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Reopen this assessment? Teachers will be able to edit marks again.');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action_type" value="toggle_status">
-                                        <input type="hidden" name="exam_id" value="{{ exam.id }}">
-                                        {% for eid in exam.exam_ids %}{% if not forloop.first %}<input type="hidden" name="extra_exam_ids" value="{{ eid }}">{% endif %}{% endfor %}
-                                        <input type="hidden" name="year" value="{{ selected_year }}">
-                                        <button type="submit" class="btn-action btn-reopen">
-                                            <i class="ph ph-arrow-clockwise"></i> Reopen
-                                        </button>
-                                    </form>
-                                    {% else %}
-                                    <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Delete {{ class_row.class_name|escapejs }} from this assessment? Only {{ class_row.class_name|escapejs }} marks will be removed.');">
+                                    <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return askConfirm(this, 'Remove {{ class_row.class_name|escapejs }} from this assessment? Its marks will be backed up — you can restore it any time from the Deleted Exams tab.', {tone: 'danger', confirmText: 'Remove'});">
                                         {% csrf_token %}
                                         <input type="hidden" name="action_type" value="delete_exam">
                                         <input type="hidden" name="exam_id" value="{{ class_row.exam_id }}">
@@ -2389,10 +1829,14 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                                             <i class="ph ph-trash"></i> Delete
                                         </button>
                                     </form>
-                                    {% endif %}
                                 </td>
+                                {% endif %}
                             </tr>
                             {% endfor %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="9" class="exam-empty-row">No exams in {{ term_key }} yet.</td>
+                            </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -2400,17 +1844,14 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
 
             <!-- Mobile card layout (hidden on desktop, shown on mobile via CSS) -->
             <div class="exam-mobile-cards">
+                {% if not term_data.exams %}
+                <div class="exam-empty-row">No exams in {{ term_key }} yet.</div>
+                {% endif %}
                 {% for exam in term_data.exams %}
                     {% for class_row in exam.classes %}
-                    <div class="exam-mobile-card{% if exam.status == 'closed' %} exam-mob-closed{% endif %}">
+                    <div class="exam-mobile-card">
                         <div class="exam-mob-header">
                             <span class="exam-mob-name">{{ exam.name }}</span>
-                            {% if exam.section_label %}
-                            <span class="exam-section-pill">{{ exam.section_label }}</span>
-                            {% endif %}
-                            {% if exam.status == 'closed' %}
-                            <span class="lifecycle-pill lifecycle-closed"><i class="ph ph-lock"></i> Closed</span>
-                            {% endif %}
                             <span class="status-pill status-{{ class_row.status|slugify }}">{{ class_row.status }}</span>
                         </div>
                         <div class="exam-mob-class">{{ class_row.class_name }}</div>
@@ -2419,29 +1860,14 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                             <span class="exam-mob-by">{{ class_row.updated_by|default:"-" }}</span>
                         </div>
                         <div class="exam-mob-actions">
-                            {% if exam.status == 'closed' %}
-                            <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
-                                <i class="ph ph-chart-bar"></i> Analyse
-                            </a>
-                            <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Reopen this assessment? Teachers will be able to edit marks again.');">
-                                {% csrf_token %}
-                                <input type="hidden" name="action_type" value="toggle_status">
-                                <input type="hidden" name="exam_id" value="{{ exam.id }}">
-                                {% for eid in exam.exam_ids %}{% if not forloop.first %}<input type="hidden" name="extra_exam_ids" value="{{ eid }}">{% endif %}{% endfor %}
-                                <input type="hidden" name="year" value="{{ selected_year }}">
-                                <button type="submit" class="btn-action btn-reopen">
-                                    <i class="ph ph-arrow-clockwise"></i> Reopen
-                                </button>
-                            </form>
-                            {% else %}
                             <a href="{% url 'edit_exam' %}?exam_id={{ class_row.exam_id }}" class="btn-action btn-edit">
                                 <i class="ph ph-pencil-simple"></i> Edit Exam
                             </a>
-                            {% if class_row.status == 'Published' %}
+                            {% if class_row.status == 'Released' %}
                             <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
                                 <i class="ph ph-chart-bar"></i> Analyse Exam
                             </a>
-                            <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return confirm('Withdraw all published results for {{ class_row.class_name|escapejs }}? This will revert published submissions back to submitted.');">
+                            <form method="post" action="{% url 'manage_exams' %}?tab=manage&year={{ selected_year }}" style="display:inline;" onsubmit="return askConfirm(this, 'Withdraw all published results for {{ class_row.class_name|escapejs }}? This will revert published submissions back to submitted.', {tone: 'danger', confirmText: 'Withdraw'});">
                                 {% csrf_token %}
                                 <input type="hidden" name="action_type" value="withdraw_results">
                                 <input type="hidden" name="withdraw_exam_id" value="{{ class_row.exam_id }}">
@@ -2462,7 +1888,6 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                             <button type="button" class="btn-action btn-delete-exam" onclick="openDeleteModal({{ class_row.exam_id }}, '{{ exam.name|escapejs }}', '{{ class_row.class_name|escapejs }}')">
                                 <i class="ph ph-trash"></i> Delete
                             </button>
-                            {% endif %}
                         </div>
                     </div>
                     {% endfor %}
@@ -2575,6 +2000,104 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
         color: #ffffff;
     }
     .delete-modal-btn-delete:hover { background: #b91c1c; }
+
+    /* ── Confirm dialog (target style): thin outline "?" circle, big
+           grey title, one line of copy, Cancel + Proceed side by side ── */
+    .cf-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 24, 39, 0.45);
+        z-index: 10000;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(3px);
+        padding: 20px;
+    }
+    .cf-overlay.active { display: flex; }
+    .cf-modal {
+        background: #ffffff;
+        border-radius: 14px;
+        width: 520px;
+        max-width: 100%;
+        padding: 46px 40px 34px;
+        text-align: center;
+        box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+        animation: cfSlideIn 0.22s ease;
+    }
+    @keyframes cfSlideIn {
+        from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .cf-icon {
+        box-sizing: border-box;
+        width: 108px;
+        height: 108px;
+        margin: 0 auto 26px;
+        border: 5px solid #93a9b8;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #93a9b8;
+        font-size: 54px;
+        font-weight: 700;
+        line-height: 1;
+        padding-bottom: 8px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .cf-title {
+        margin: 0 0 16px;
+        font-size: 33px;
+        font-weight: 800;
+        color: #4b5563;
+        letter-spacing: -0.5px;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .cf-text {
+        margin: 0 0 34px;
+        font-size: 17px;
+        color: #6b7280;
+        line-height: 1.55;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .cf-actions {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+    }
+    .cf-btn {
+        min-width: 148px;
+        padding: 13px 26px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        transition: all 0.15s ease;
+        border: 2px solid transparent;
+    }
+    .cf-btn-cancel {
+        background: #ffffff;
+        border-color: #43A047;
+        color: #43A047;
+    }
+    .cf-btn-cancel:hover { background: #f0fdf4; }
+    .cf-btn-proceed {
+        background: #43A047;
+        border-color: #43A047;
+        color: #ffffff;
+    }
+    .cf-btn-proceed:hover { background: #388E3C; border-color: #388E3C; }
+    .cf-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* "Release exam" — green outline pill, sits above Withdraw */
+    .exam-list-table .btn-release {
+        background: #ffffff;
+        border: 1.5px solid #43A047;
+        color: #2e7d32;
+    }
+    .exam-list-table .btn-release:hover { background: #f0fdf4; }
 </style>
 
 <div class="delete-modal-overlay" id="deleteModalOverlay" onclick="closeDeleteModal(event)">
@@ -2586,7 +2109,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
             <h3 class="delete-modal-title">Delete Assessment</h3>
         </div>
         <div class="delete-modal-body">
-            <p>Are you sure you want to delete <span class="exam-name-highlight" id="deleteModalClassName"></span> from <span class="exam-name-highlight" id="deleteModalExamName"></span>?<br><br>Only this class's marks will be removed. The assessment continues for the remaining classes.</p>
+            <p>Are you sure you want to delete <span class="exam-name-highlight" id="deleteModalClassName"></span> from <span class="exam-name-highlight" id="deleteModalExamName"></span>?<br><br>Only this class's marks will be removed — the assessment continues for the remaining classes. You'll find it under <strong>Deleted Exams</strong>, where you can restore it.</p>
         </div>
         <div class="delete-modal-footer">
             <button class="delete-modal-btn delete-modal-btn-cancel" onclick="closeDeleteModal()">Cancel</button>
@@ -2595,7 +2118,45 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
     </div>
 </div>
 
+<!-- ── Confirm dialog: Withdraw / Release exam (target style) ─────────── -->
+<div class="cf-overlay" id="cfOverlay" onclick="closeConfirmDialog(event)">
+    <div class="cf-modal" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="cfTitle">
+        <div class="cf-icon" aria-hidden="true">?</div>
+        <h3 class="cf-title" id="cfTitle"></h3>
+        <p class="cf-text" id="cfText"></p>
+        <div class="cf-actions">
+            <button type="button" class="cf-btn cf-btn-cancel" id="cfCancelBtn" onclick="closeConfirmDialog()">Cancel</button>
+            <button type="button" class="cf-btn cf-btn-proceed" id="cfProceedBtn">Proceed</button>
+        </div>
+    </div>
+</div>
+
 <script>
+/* Keep every term card's horizontal scroll in lockstep so the column
+   lines stay aligned across all cards while scrolling.
+   ─ Desktop only: on phones, syncing on touch momentum fought the
+     finger (programmatic writes ping-ponged back → visible shake,
+     jank and a "stuck" end), so phones scroll each card natively.
+   ─ A per-element timestamp guard stops any late programmatic scroll
+     event from pulling the source card backwards. */
+(function () {
+    if (window.matchMedia('(max-width: 1023px)').matches) return;
+    var wraps = Array.prototype.slice.call(document.querySelectorAll('.exam-list-table-wrap'));
+    if (wraps.length < 2) return;
+    var setAt = new WeakMap();
+    wraps.forEach(function (w) {
+        w.addEventListener('scroll', function () {
+            var now = Date.now();
+            if (now - (setAt.get(w) || 0) < 250) return; // our own sync echo
+            wraps.forEach(function (o) {
+                if (o !== w && Math.abs(o.scrollLeft - w.scrollLeft) > 1) {
+                    setAt.set(o, now);
+                    o.scrollLeft = w.scrollLeft;
+                }
+            });
+        });
+    });
+})();
 function toggleSelectAll(checkbox) {
     document.querySelectorAll('.ce-classes-list input[type="checkbox"]').forEach(cb => {
         cb.checked = checkbox.checked;
@@ -2728,6 +2289,69 @@ document.addEventListener('keydown', function (e) {
     var overlay = document.getElementById('deleteModalOverlay');
     if (overlay && overlay.classList.contains('active')) closeDeleteModal();
 });
+
+// ── Confirm dialog (Withdraw / Release exam) ──────────────────────────────
+// One shared dialog: the caller supplies the title, the sentence the target
+// shows, and what Proceed should do. ESC and overlay-click both dismiss it.
+var cfOnProceed = null;
+
+function openConfirmDialog(opts) {
+    var overlay = document.getElementById('cfOverlay');
+    if (!overlay) return;
+    document.getElementById('cfTitle').textContent = opts.title || '';
+    var textEl = document.getElementById('cfText');
+    // `html` lets a caller show a summary (units/recipients); plain text otherwise
+    if (opts.html) textEl.innerHTML = opts.html;
+    else textEl.textContent = opts.text || '';
+    var proceed = document.getElementById('cfProceedBtn');
+    proceed.textContent = opts.proceedLabel || 'Proceed';
+    cfOnProceed = opts.onProceed || null;
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    proceed.focus();
+}
+
+function closeConfirmDialog(e) {
+    if (e && e.target !== document.getElementById('cfOverlay')) return;
+    var overlay = document.getElementById('cfOverlay');
+    if (overlay) overlay.classList.remove('active');
+    document.body.style.overflow = '';
+    cfOnProceed = null;
+}
+
+document.getElementById('cfProceedBtn').addEventListener('click', function () {
+    var run = cfOnProceed;
+    closeConfirmDialog();
+    if (typeof run === 'function') run();
+});
+
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var overlay = document.getElementById('cfOverlay');
+    if (overlay && overlay.classList.contains('active')) closeConfirmDialog();
+});
+
+// Withdraw Results → "Withdraw Exam!" dialog, then posts the row's form.
+function confirmWithdraw(form, examName, className) {
+    if (!form) return;
+    openConfirmDialog({
+        title: 'Withdraw Exam!',
+        text: "Are you sure you'd like to withdraw " + examName + '?',
+        proceedLabel: 'Proceed',
+        onProceed: function () { form.submit(); }
+    });
+}
+
+// Release exam → "Release Exam" dialog, then undoes the withdraw.
+function confirmRelease(form, examName) {
+    if (!form) return;
+    openConfirmDialog({
+        title: 'Release Exam',
+        text: "Are you sure you'd like to release " + examName + '?',
+        proceedLabel: 'Proceed',
+        onProceed: function () { form.submit(); }
+    });
+}
 
 // Grading grid: mirror the server-side rules so bad ranges never post.
 (function () {

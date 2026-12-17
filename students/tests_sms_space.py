@@ -214,7 +214,9 @@ class MessagePortalTests(SmsSpaceBase):
         self.assertIn('<h1 class="sr-only">Message</h1>', html)
 
         # The sub-nav tabs are the shared green top bar used by every page.
-        self.assertIn('<nav class="sub-nav-bar dm-subnav">', html)
+        # sub_nav.html may carry an optional data-preset attribute, so match
+        # the opening tag up to the class list rather than the exact ">".
+        self.assertIn('<nav class="sub-nav-bar dm-subnav', html)
         self.assertIn('css/sub-nav.css', html)
         labels = (
             ("inbox", "View Inbox"),

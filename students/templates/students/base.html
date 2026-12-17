@@ -77,17 +77,137 @@
     </script>
 
     <!-- DESIGN SYSTEM -->
-    <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+    <link rel="stylesheet" href="{% static 'css/variables.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
     <link rel="stylesheet" href="{% static 'css/components.css' %}">
-    <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/brand-lockup.css' %}?v=1">
     <link rel="stylesheet" href="{% static 'css/animations.css' %}">
     <link rel="stylesheet" href="{% static 'css/broadsheet.css' %}">
     <link rel="stylesheet" href="{% static 'css/premium-sidebar.css' %}">
-    <link rel="stylesheet" href="{% static 'css/sub-nav.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/sub-nav.css' %}?v=9">
     <link rel="stylesheet" href="{% static 'css/print-shared.css' %}?v=2" media="print">
 
     {% block extra_head %}{% endblock %}
+
+    <!-- ══ Premium dialog system (shared by every page) ══════════
+         Modelled on the Manage Exams target-style confirm: centred
+         520px card, 108px outlined circle, 33px grey title, 17px copy
+         and two 148px buttons. Every page inherits this via base.html. -->
+    <style>
+        .appdlg-overlay {
+            display: flex;
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.45);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            padding: 20px;
+            animation: appdlg-fade .18s ease;
+        }
+        .appdlg-overlay[hidden] { display: none; }
+        @keyframes appdlg-fade { from { opacity: 0; } to { opacity: 1; } }
+
+        .appdlg {
+            background: #ffffff;
+            border-radius: 14px;
+            width: 520px;
+            max-width: 100%;
+            padding: 46px 40px 34px;
+            text-align: center;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+            animation: appdlg-slide .22s ease;
+            font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+        }
+        @keyframes appdlg-slide {
+            from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .appdlg-icon {
+            box-sizing: border-box;
+            width: 108px;
+            height: 108px;
+            margin: 0 auto 26px;
+            border: 5px solid #93a9b8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #93a9b8;
+            font-size: 54px;
+            font-weight: 700;
+            line-height: 1;
+            padding-bottom: 8px;
+        }
+        .appdlg.danger .appdlg-icon { border-color: #dc2626; color: #dc2626; }
+        .appdlg.info    .appdlg-icon { border-color: #43A047; color: #43A047; }
+
+        .appdlg-title {
+            margin: 0 0 16px;
+            font-size: 33px;
+            font-weight: 800;
+            color: #4b5563;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+        .appdlg-msg {
+            margin: 0 0 34px;
+            font-size: 17px;
+            color: #6b7280;
+            line-height: 1.55;
+            word-break: break-word;
+        }
+        .appdlg-msg strong { color: #111827; font-weight: 700; }
+
+        .appdlg-actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+        .appdlg-btn {
+            min-width: 148px;
+            padding: 13px 26px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+            transition: all 0.15s ease;
+            border: 2px solid transparent;
+        }
+        .appdlg-btn.ghost {
+            background: #ffffff;
+            border-color: #43A047;
+            color: #43A047;
+        }
+        .appdlg-btn.ghost:hover { background: #f0fdf4; }
+        .appdlg-btn.primary {
+            background: #43A047;
+            border-color: #43A047;
+            color: #ffffff;
+        }
+        .appdlg-btn.primary:hover { background: #388E3C; border-color: #388E3C; }
+        .appdlg-btn.danger {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: #ffffff;
+        }
+        .appdlg-btn.danger:hover { background: #b91c1c; border-color: #b91c1c; }
+        .appdlg-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        @media (max-width: 560px) {
+            .appdlg { padding: 34px 20px 26px; }
+            .appdlg-icon { width: 84px; height: 84px; font-size: 42px; margin-bottom: 20px; }
+            .appdlg-title { font-size: 26px; }
+            .appdlg-msg { font-size: 15px; margin-bottom: 26px; }
+            .appdlg-actions { flex-direction: column; }
+            .appdlg-btn { width: 100%; min-width: 0; }
+        }
+    </style>
 </head>
 <body>
 
@@ -95,8 +215,8 @@
     <!-- ═══ GLOBAL HEADER (Desktop) ═══ -->
     <header class="global-header">
         <div class="header-brand">
-            <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="MAINAMETRICS" class="brand-logo">
-            <span class="brand-text">MAINA<span class="brand-accent">METRICS</span></span>
+            <img src="{% static 'images/mainametrics_icon.svg' %}" alt="MAINAMETRICS" class="brand-logo">
+            <span class="brand-text"><span class="brand-main">MAINA</span><span class="brand-accent">METRICS</span></span>
         </div>
         <div class="header-surface">
             {% if request.school %}
@@ -515,10 +635,147 @@
     {% endif %}{# end user.is_authenticated #}
 
     <!-- SCRIPTS -->
-    <script src="{% static 'js/app.js' %}?v=1"></script>
+    <script src="{% static 'js/app.js' %}?v=3"></script>
 
     <script src="{% static 'js/mainametrics_print.js' %}?v=7"></script>
 
     {% block extra_js %}{% endblock %}
+
+    <!-- ══ Premium dialog: markup + API (Manage Exams target style) ══ -->
+    <div class="appdlg-overlay" id="appDlgOverlay" hidden
+         onclick="if (event.target === this) appDlgResolve(false)">
+        <div class="appdlg" id="appDlg" role="dialog" aria-modal="true"
+             aria-labelledby="appDlgTitle" aria-describedby="appDlgMsg">
+            <div class="appdlg-icon" id="appDlgIcon">?</div>
+            <h2 class="appdlg-title" id="appDlgTitle"></h2>
+            <p class="appdlg-msg" id="appDlgMsg"></p>
+            <div class="appdlg-actions" id="appDlgActions"></div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        // Native fallbacks first — used if this page somehow has no dialog
+        // markup, and they also keep the alert() override from recursing.
+        var nativeAlert = window.alert.bind(window);
+        var nativeConfirm = window.confirm.bind(window);
+        window.appConfirm = function (o) {
+            return Promise.resolve(nativeConfirm((o && o.message) || ''));
+        };
+        window.appAlert = function (o) {
+            nativeAlert((o && o.message) || '');
+            return Promise.resolve();
+        };
+
+        var overlay = document.getElementById('appDlgOverlay');
+        if (!overlay) return;   // no base.html shell — leave natives alone
+
+        var box     = document.getElementById('appDlg');
+        var icon    = document.getElementById('appDlgIcon');
+        var titleEl = document.getElementById('appDlgTitle');
+        var msgEl   = document.getElementById('appDlgMsg');
+        var actions = document.getElementById('appDlgActions');
+        var pending = null;
+        var lastFocus = null;
+
+        function close(value) {
+            if (!pending) return;
+            var resolve = pending.resolve;
+            pending = null;
+            overlay.hidden = true;
+            if (lastFocus && lastFocus.focus) {
+                try { lastFocus.focus(); } catch (e) {}
+            }
+            resolve(value);
+        }
+        window.appDlgResolve = close;
+
+        function button(label, cls, onClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'appdlg-btn ' + cls;
+            b.textContent = label;
+            b.onclick = onClick;
+            return b;
+        }
+
+        function build(opts, kind) {
+            lastFocus = document.activeElement;
+
+            box.className = 'appdlg' + (opts.tone ? ' ' + opts.tone : '');
+            icon.textContent = opts.icon || (kind === 'alert' ? '!' : '?');
+            titleEl.textContent = opts.title ||
+                (kind === 'alert' ? 'Notice' : 'Are you sure?');
+            if (opts.html) { msgEl.innerHTML = opts.message || ''; }
+            else { msgEl.textContent = opts.message || ''; }
+
+            actions.innerHTML = '';
+            var primary;
+
+            if (kind === 'alert') {
+                primary = button(opts.confirmText || 'OK', 'primary',
+                                 function () { close(true); });
+                actions.appendChild(primary);
+            } else {
+                var cancel = button(opts.cancelText || 'Cancel', 'ghost',
+                                    function () { close(false); });
+                primary = button(opts.confirmText || 'Proceed',
+                                 opts.tone === 'danger' ? 'danger' : 'primary',
+                                 function () { close(true); });
+                actions.appendChild(cancel);
+                actions.appendChild(primary);
+            }
+
+            overlay.hidden = false;
+            // Enter confirms, so give the primary action focus
+            setTimeout(function () { try { primary.focus(); } catch (e) {} }, 30);
+        }
+
+        window.appConfirm = function (opts) {
+            return new Promise(function (resolve) {
+                if (pending) { resolve(false); return; }
+                pending = { resolve: resolve };
+                build(opts || {}, 'confirm');
+            });
+        };
+
+        window.appAlert = function (opts) {
+            return new Promise(function (resolve) {
+                if (pending) { resolve(true); return; }
+                pending = { resolve: resolve };
+                build(opts || {}, 'alert');
+            });
+        };
+
+        /* One-liner for inline handlers — always blocks the default
+           action, then submits the form / runs the callback on confirm:
+             onsubmit="return askConfirm(this, 'Delete this class?')"
+             onclick="return askConfirm(btn.form, 'Withdraw?')"
+        */
+        window.askConfirm = function (target, message, opts) {
+            opts = opts || {};
+            opts.message = message;
+            window.appConfirm(opts).then(function (ok) {
+                if (!ok || !target) return;
+                if (typeof target === 'function') { target(); return; }
+                if (target.tagName === 'FORM') { target.submit(); return; }
+                if (typeof target.click === 'function') { target.click(); }
+            });
+            return false;
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (!pending || overlay.hidden) return;
+            if (e.key === 'Escape') { e.preventDefault(); close(false); }
+            else if (e.key === 'Enter') { e.preventDefault(); close(true); }
+        });
+
+        /* Every native alert() becomes this dialog. Safe to replace:
+           alert()'s return value is never used anywhere in the system. */
+        window.alert = function (message) {
+            window.appAlert({ message: String(message == null ? '' : message) });
+        };
+    })();
+    </script>
 </body>
 </html>

@@ -458,7 +458,7 @@
                         <td class="td-supervisor">{{ row.supervisor|default:"—" }}</td>
                         <td class="td-actions">
                             <form method="POST" style="display:inline;"
-                                  onsubmit="return confirm('Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.');">
+                                  onsubmit="return askConfirm(this, 'Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.', {tone: 'danger', confirmText: 'Delete'});">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="delete_grade">
                                 <input type="hidden" name="grade_id" value="{{ row.id }}">
@@ -522,7 +522,7 @@
                             Class List
                         </a>
                         <form method="POST" style="flex:0;"
-                              onsubmit="return confirm('Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.');">
+                              onsubmit="return askConfirm(this, 'Delete {{ row.name|escapejs }} and ALL its streams? This cannot be undone.', {tone: 'danger', confirmText: 'Delete'});">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="delete_grade">
                             <input type="hidden" name="grade_id" value="{{ row.id }}">

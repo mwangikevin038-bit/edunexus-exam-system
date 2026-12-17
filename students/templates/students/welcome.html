@@ -854,6 +854,24 @@ html.force-mobile .lp-faq-list { gap: 10px; }
     .lp-doc-row { grid-template-columns: 1fr 44px 44px; font-size: .8rem; }
     .lp-menu { padding: 16px; border-radius: 20px; }
 }
+
+/* ── MAINA METRICS lock-up: per-context sizing + badge-rule overrides
+      (the old img rules forced a fixed square with radius/shadow) ── */
+.lp-nav-brand .brand-lockup { font-size: 1.16rem; }
+.lp-doc-brand .brand-lockup { font-size: .92rem; }
+.lp-footer-brand-row .brand-lockup { font-size: 1.14rem; }
+.lp-menu-brand .brand-lockup { font-size: 1.05rem; }
+
+.lp-doc-brand .brand-lockup-mark,
+.lp-footer-brand-row .brand-lockup-mark,
+.lp-menu-brand .brand-lockup-mark {
+    width: auto;
+    height: 1.65em;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    padding: 0;
+}
 </style>
 {% endblock %}
 
@@ -866,8 +884,13 @@ html.force-mobile .lp-faq-list { gap: 10px; }
     <nav class="lp-nav" id="lpNav" aria-label="Primary">
         <div class="lp-nav-inner">
             <a href="{% url 'welcome_page' %}" class="lp-nav-brand" aria-label="MAINAMETRICS home">
-                <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="" class="lp-nav-logo" width="40" height="40">
-                <span class="lp-nav-brand-text">MAINA<span>METRICS</span></span>
+                <span class="brand-lockup">
+                    <img class="brand-lockup-mark" src="{% static 'images/mainametrics_icon.svg' %}" alt="">
+                    <span class="brand-lockup-text">
+                        <span class="brand-lockup-main">MAINA</span>
+                        <span class="brand-lockup-accent">METRICS</span>
+                    </span>
+                </span>
             </a>
             <div class="lp-nav-links">
                 <a href="#modules" class="lp-nav-link">Modules</a>
@@ -1134,8 +1157,13 @@ html.force-mobile .lp-faq-list { gap: 10px; }
                         <div class="lp-doc-sheet" aria-hidden="true">
                             <div class="lp-doc-head">
                                 <span class="lp-doc-brand">
-                                    <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
-                                    <b>MAINA<span>METRICS</span></b>
+                                    <span class="brand-lockup">
+                                        <img class="brand-lockup-mark" src="{% static 'images/mainametrics_icon.svg' %}" alt="">
+                                        <span class="brand-lockup-text">
+                                            <span class="brand-lockup-main">MAINA</span>
+                                            <span class="brand-lockup-accent">METRICS</span>
+                                        </span>
+                                    </span>
                                 </span>
                                 <span class="lp-doc-chip">TERM 1 · GRADE 9</span>
                             </div>
@@ -1215,8 +1243,13 @@ html.force-mobile .lp-faq-list { gap: 10px; }
             <div class="lp-footer-grid">
                 <div class="lp-footer-brand">
                     <div class="lp-footer-brand-row">
-                        <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
-                        <b>MAINA<span>METRICS</span></b>
+                        <span class="brand-lockup">
+                            <img class="brand-lockup-mark" src="{% static 'images/mainametrics_icon.svg' %}" alt="">
+                            <span class="brand-lockup-text">
+                                <span class="brand-lockup-main">MAINA</span>
+                                <span class="brand-lockup-accent">METRICS</span>
+                            </span>
+                        </span>
                     </div>
                     <p class="lp-footer-blurb">Professional exam management and analytics for primary and junior secondary schools across Kenya.</p>
                     <div class="lp-footer-contact">
@@ -1253,8 +1286,13 @@ html.force-mobile .lp-faq-list { gap: 10px; }
     <dialog class="lp-menu" id="lpMenu" aria-label="Site menu">
         <div class="lp-menu-head">
             <a href="{% url 'welcome_page' %}" class="lp-menu-brand">
-                <img src="{% static 'images/mainametrics_logo_192.png' %}?v=2" alt="">
-                <b>MAINA<span>METRICS</span></b>
+                <span class="brand-lockup">
+                    <img class="brand-lockup-mark" src="{% static 'images/mainametrics_icon.svg' %}" alt="">
+                    <span class="brand-lockup-text">
+                        <span class="brand-lockup-main">MAINA</span>
+                        <span class="brand-lockup-accent">METRICS</span>
+                    </span>
+                </span>
             </a>
             <button class="lp-menu-close" id="lpMenuClose" type="button" aria-label="Close menu">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>

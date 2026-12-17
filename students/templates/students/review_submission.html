@@ -105,6 +105,60 @@
         box-shadow: 0 0 0 3px rgba(22,163,74,0.1);
     }
 
+    /* Subject Paper selector — full-width row like the target */
+    .edit-field-group.subject-paper-field {
+        grid-column: 1 / -1;
+    }
+
+    .edit-field-group.subject-paper-field .edit-field-input {
+        background: #f4fce8;
+        border-color: #c8e6c9;
+        -moz-appearance: auto;
+        appearance: auto;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    /* Score gear menu — convert the score to AB */
+    .score-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 60;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+        min-width: 190px;
+        padding: 6px;
+    }
+
+    .score-menu.show {
+        display: block;
+    }
+
+    .score-menu button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        padding: 10px 12px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #1f2937;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: inherit;
+    }
+
+    .score-menu button:hover {
+        background: #f1f5f9;
+    }
+
     .edit-field-input[readonly] {
         background: #f3f4f6;
         cursor: default;
@@ -818,7 +872,7 @@
 
 <div class="edit-results-page">
     <h1 class="edit-results-title">
-        Edit Results – {{ assignment.class_name }} {{ assignment.stream }} – <span>{{ subject_name }}</span>
+        Edit Results – {{ assignment.class_name }} {{ assignment.stream }} – <span>{{ subject_name }}</span>{% if selected_paper_name %}<span> – {{ selected_paper_name }}</span>{% endif %}
     </h1>
 
     <div class="edit-results-card">
@@ -854,6 +908,20 @@
                     </div>
                 </div>
             </div>
+            <div class="edit-field-group subject-paper-field">
+                <label class="edit-field-label">Subject Paper</label>
+                <div class="edit-field-input-wrap">
+                    <select id="subjectPaperSelect" class="edit-field-input" onchange="switchSubjectPaper(this)">
+                        {% if subject_papers %}
+                        {% for p in subject_papers %}
+                        <option value="{{ p.id }}" data-out-of="{{ p.out_of }}" data-name="{{ p.paper_name }}"{% if selected_paper and p.id == selected_paper.id %} selected{% endif %}>{{ p.paper_name }}</option>
+                        {% endfor %}
+                        {% else %}
+                        <option value="" disabled selected>No papers configured for this subject</option>
+                        {% endif %}
+                    </select>
+                </div>
+            </div>
         </div>
 
         <form method="POST" id="marksForm">
@@ -863,6 +931,7 @@
             <input type="hidden" name="action_type" value="save_admin_scores">
             <input type="hidden" name="admin_note" value="{{ submission.admin_note|default:'' }}">
             <input type="hidden" name="maximum_marks" id="maxMarksHidden" value="{{ current_maximum_marks }}">
+            <input type="hidden" name="subject_paper" id="subjectPaperHidden" value="{{ selected_paper_name }}">
 
             <div class="edit-results-table-wrap">
             <table class="edit-results-table">
@@ -893,10 +962,15 @@
                                     placeholder="AB"
                                     class="score-input"
                                 >
-                                <div class="score-gear-icon">
+                                <div class="score-gear-icon" onclick="toggleScoreMenu(event, {{ learner.student_id }})">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
                                         <path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872l-.1-.34zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
                                     </svg>
+                                </div>
+                                <div class="score-menu" id="scoreMenu_{{ learner.student_id }}">
+                                    <button type="button" onclick="markAsAB({{ learner.student_id }})">
+                                        <i class="ph ph-minus-circle" style="font-size:15px; color:#dc2626;"></i> Mark as AB (Absent)
+                                    </button>
                                 </div>
                             </div>
                         </td>
@@ -987,6 +1061,47 @@
 
     var originalScores = {};
 
+    // ── Subject Paper switcher: reload this page for the chosen paper ──
+    function switchSubjectPaper(sel) {
+        var opt = sel.options[sel.selectedIndex];
+        if (!opt || !opt.value) return;
+        var params = new URLSearchParams(window.location.search);
+        params.set('paper', opt.value);
+        // keep the assignment/exam context, drop anything stale
+        window.location.search = params.toString();
+    }
+
+    // ── Score gear menu — convert the score to AB ─────────────────
+    function toggleScoreMenu(e, id) {
+        e.stopPropagation();
+        document.querySelectorAll('.score-menu.show').forEach(function (m) {
+            if (m.id !== 'scoreMenu_' + id) m.classList.remove('show');
+        });
+        var menu = document.getElementById('scoreMenu_' + id);
+        if (menu) menu.classList.toggle('show');
+    }
+
+    document.addEventListener('click', function () {
+        document.querySelectorAll('.score-menu.show').forEach(function (m) {
+            m.classList.remove('show');
+        });
+    });
+
+    function markAsAB(id) {
+        var row = document.getElementById('row_' + id);
+        if (!row) return;
+        if (!row.classList.contains('editing') && typeof editRow === 'function') {
+            editRow(id);
+        }
+        var input = row.querySelector('.score-input');
+        if (input) {
+            input.value = 'AB';
+            input.focus();
+        }
+        var menu = document.getElementById('scoreMenu_' + id);
+        if (menu) menu.classList.remove('show');
+    }
+
     function editRow(id) {
         var row = document.getElementById('row_' + id);
         var scoreDisplay = row.querySelector('.score-display');
@@ -1020,6 +1135,7 @@
         formData.append('action_type', 'save_admin_scores');
         formData.append('admin_note', '');
         formData.append('maximum_marks', document.getElementById('maxMarksHidden').value);
+        formData.append('subject_paper', document.getElementById('subjectPaperHidden').value);
         formData.append('score_' + id, newVal);
 
         fetch(window.location.href, {

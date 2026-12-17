@@ -98,6 +98,117 @@
     flex-shrink: 0;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   EXAMS section: Zeraki-style items — narrow columns so labels
+   wrap to two lines beside the icon ("Manage / Exams"), a taller
+   bar, and a rounded active pill. Scoped by data-preset so every
+   other section keeps the original single-line bar unchanged.
+   ═══════════════════════════════════════════════════════════════ */
+.sub-nav-bar[data-preset="exams"],
+.sub-nav-bar[data-preset="exams_config"] {
+    height: 50px;
+}
+
+.sub-nav-bar[data-preset="exams"] .sub-nav-link,
+.sub-nav-bar[data-preset="exams_config"] .sub-nav-link {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    line-height: 1.25;
+    white-space: normal; /* labels wrap like the target: "Manage / Exams" */
+    max-width: 98px;
+    text-align: left;
+    gap: 6px;
+    align-items: center;
+}
+
+.sub-nav-bar[data-preset="exams"] .sub-nav-link i,
+.sub-nav-bar[data-preset="exams_config"] .sub-nav-link i {
+    font-size: 15px;
+}
+
+.sub-nav-bar[data-preset="exams"] .sub-nav-link.active,
+.sub-nav-bar[data-preset="exams_config"] .sub-nav-link.active {
+    border-radius: 6px;
+}
+
+/* The nav and .app-content are adjacent siblings (base.html), so the
+   content offset can follow the taller bar without touching the
+   global --subnav-height used by every other page.
+
+   DESKTOP ONLY. Below 1024px the header and the nav are both in
+   normal flow (layout.css makes .dm-subnav relative and zeroes
+   .app-content's margin-top), so adding this offset on top stacked
+   a second header's worth of space — a 128px hole between the nav
+   and the first card. */
+@media (min-width: 1024px) {
+    .sub-nav-bar[data-preset="exams"] + .app-content,
+    .sub-nav-bar[data-preset="exams_config"] + .app-content {
+        margin-top: calc(var(--global-header-height, 64px) + 50px) !important;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EDIT EXAM — the target's centred green title band: one item,
+   a white circle badge with the icon ABOVE the label, centred in
+   a full-width green bar (no pill, no left alignment).
+
+   MOBILE ONLY (≤1023px): the desktop keeps its original 35px
+   left-aligned pill bar untouched — every fix in this pass is
+   scoped to phone/tablet widths.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+    .sub-nav-bar[data-preset="edit_exam"] {
+        height: 62px;
+        justify-content: center;
+        align-items: center;
+        padding: 0 12px;
+    }
+
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-list {
+        justify-content: center;
+        width: 100%;
+        min-width: 0; /* no horizontal scroller for one centred item */
+    }
+
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-item {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-link {
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 0;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #fff;
+        text-align: center;
+        background: transparent;
+    }
+
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-link.active,
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-link:hover {
+        background: transparent;
+        color: #fff;
+    }
+
+    /* Icon in a white circle badge, like the target. */
+    .sub-nav-bar[data-preset="edit_exam"] .sub-nav-link i {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #ffffff;
+        color: #2e7d32;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+}
+
 /* ── Page Background (shared across all teacher pages) ──────── */
 .en-page-bg {
     background: #eaecf0 !important;
@@ -110,4 +221,58 @@ body.en-page-bg {
 
 @media (max-width: 1023px) {
     .sub-nav-bar { left: 0 !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ZERAKI-STYLE TABS (MOBILE ONLY) — the phosphor icon sits ON TOP
+   of the label, centred, instead of in front of it. Every preset's
+   bar gets the stacked treatment; bars size to their content.
+
+   This block must stay LAST: several earlier rules (the exams
+   preset's 50px height + left-aligned links, the phone ≤767px
+   padding/font) share or lose on specificity and are only
+   overridden by same-or-higher specificity appearing after them.
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 1023px) {
+    .sub-nav-bar,
+    .sub-nav-bar[data-preset="exams"],
+    .sub-nav-bar[data-preset="exams_config"] {
+        height: auto;
+    }
+
+    .sub-nav-list {
+        align-items: stretch;
+        min-width: 0;            /* tabs fit; scroller only if truly needed */
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .sub-nav-item { flex: 1 1 auto; min-width: 0; }  /* content-sized, stretched to fill — like the target */
+
+    .sub-nav-link,
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 6px 3px;
+        font-size: 10.5px;
+        line-height: 1.15;
+        text-align: center;
+        white-space: normal;     /* labels wrap: "Manage / Exams" */
+        max-width: none;
+    }
+
+    .sub-nav-link i { font-size: 15px; }
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link i,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link i { font-size: 15px; }
+
+    /* Active tab: full-height darker rectangle like the target —
+       must be preset-scoped to outrank the exams active-pill rule. */
+    .sub-nav-link.active,
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link.active,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link.active {
+        border-radius: 0;
+    }
 }

@@ -1,0 +1,57 @@
+/* ═══════════════════════════════════════════════════════════════
+   MAINA METRICS — brand lock-up
+   The Zeraki-style signature: mark left, MAINA over METRICS right.
+
+   Everything is sized in `em`, so a page only sets ONE font-size on
+   .brand-lockup and the whole lock-up scales with it:
+
+       .brand-lockup { font-size: 40px; }   → MAINA 40px, METRICS 31px,
+                                               mark 66px
+
+   Proportions match the header lock-up exactly:
+       accent = 0.78em  (18 / 23.2)   tracking 0.14em
+       mark   = 1.65em                gap 0.42em
+   ═══════════════════════════════════════════════════════════════ */
+
+.brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42em;
+    font-size: 23.2px; /* default: header scale */
+    vertical-align: middle;
+    text-decoration: none;
+}
+
+.brand-lockup-mark {
+    display: block;
+    height: 1.65em;
+    width: auto;
+    flex-shrink: 0;
+}
+
+.brand-lockup-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* MAINA — Zeraki blue, display word set tight */
+.brand-lockup-main {
+    font-size: 1em;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #4a90e2;
+    line-height: 1;
+}
+
+/* METRICS — system green, supporting word opened up */
+.brand-lockup-accent {
+    font-size: 0.78em;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #4CAF50;
+    line-height: 1;
+}

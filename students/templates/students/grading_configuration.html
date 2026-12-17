@@ -890,12 +890,18 @@ function saveScale(type) {
 }
 
 function resetScale(type) {
-    if (!confirm('Reset to default values? This will overwrite your current settings.')) return;
-    const formId = type === 'subject' ? 'subjectScaleForm' : 'totalScaleForm';
-    const form = document.getElementById(formId);
-    const actionInput = form.querySelector('input[name="action"]');
-    actionInput.value = 'reset_' + type + '_scale';
-    form.submit();
+    appConfirm({
+        message: 'Reset to default values? This will overwrite your current settings.',
+        tone: 'danger',
+        confirmText: 'Reset'
+    }).then(function (ok) {
+        if (!ok) return;
+        const formId = type === 'subject' ? 'subjectScaleForm' : 'totalScaleForm';
+        const form = document.getElementById(formId);
+        const actionInput = form.querySelector('input[name="action"]');
+        actionInput.value = 'reset_' + type + '_scale';
+        form.submit();
+    });
 }
 
 function addScaleRow(type) {
