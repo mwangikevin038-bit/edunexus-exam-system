@@ -195,6 +195,21 @@
         font-weight: 700;
     }
 
+    /* Target-style plain status text — phones show this instead of the
+       chip ("Pending publishing by <name in red>"); desktop keeps chips. */
+    .pub-status-plain {
+        display: none;
+        font-size: 13px;
+        font-weight: 500;
+        color: #334155;
+        white-space: normal;
+    }
+    .pub-status-plain.green { color: #16a34a; font-weight: 600; }
+    .pub-status-plain.blue { color: #2563eb; font-weight: 600; }
+    .pub-status-plain.red { color: #dc2626; font-weight: 600; }
+    .pub-status-plain.gray { color: #64748b; }
+    .pub-status-plain.orange b { color: #dc2626; font-weight: 700; }
+
     /* Zebra striping — same shade as the rest of the system */
     .pub-detail-table tbody tr:nth-child(even) td {
         background: #f8fafc;
@@ -292,7 +307,7 @@
 
     .pub-action-wrap {
         position: relative;
-        display: inline-block;
+        display: none; /* phones re-show it — the target's green Action button */
     }
 
     .pub-action-btn {
@@ -344,6 +359,24 @@
     .pub-action-menu a:hover {
         background: #f8fafc;
     }
+
+    /* Menu items are real POST forms (publish / approve / return) */
+    .pub-action-menu form { margin: 0; }
+    .pub-action-menu button {
+        display: block;
+        width: 100%;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #334155;
+        background: none;
+        border: none;
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.12s;
+    }
+    .pub-action-menu button:hover { background: #f8fafc; }
 
     /* ── Premium Publish button — unified brand lime (desktop + mobile) ── */
     .pub-publish-btn {
@@ -819,7 +852,7 @@
             margin-left: 0 !important;
         }
 
-        .app-content { background: linear-gradient(180deg, #C8E6C9 0%, #E8F5E9 40%, #f5f5f5 100%); }
+        .app-content { background: #ffffff; } /* target: plain white content area */
 
         .pub-detail-page { min-height: 100vh !important; background: transparent !important; }
 
@@ -828,48 +861,107 @@
             padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 24px) !important;
         }
 
-        /* ── Title ── */
+        /* ── Title — target: compact dark heading ── */
         .pub-detail-title {
-            font-size: 22px !important;
-            font-weight: 800 !important;
-            color: #1C1C1E !important;
-            letter-spacing: -0.02em !important;
-            margin-bottom: 16px !important;
-            line-height: 1.2 !important;
-        }
-
-        /* ── Main Card ── */
-        .pub-detail-card {
-            background: rgba(255, 255, 255, 0.85) !important;
-            backdrop-filter: blur(20px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-            border: none !important;
-            border-radius: 16px !important;
-            padding: 18px !important;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03), 0 4px 12px rgba(0,0,0,0.04) !important;
-            margin-bottom: 16px !important;
-        }
-
-        /* ── Exam label ── */
-        .pub-detail-exam-label {
-            font-size: 16px !important;
-            font-weight: 800 !important;
-            color: #1C1C1E !important;
-            margin-bottom: 14px !important;
+            font-size: 17px !important;
+            font-weight: 700 !important;
+            color: #1f2937 !important;
+            letter-spacing: normal !important;
+            margin-bottom: 12px !important;
             line-height: 1.3 !important;
         }
 
-        .pub-detail-exam-label span {
-            font-weight: 500 !important;
-            color: #6B7280 !important;
+        /* ── Main Card — target: content sits directly on the white
+              page (no glass card, no shadow) ── */
+        .pub-detail-card {
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            box-shadow: none !important;
+            margin-bottom: 0 !important;
         }
 
-        /* ── Hide desktop table ── */
-        .pub-detail-table { display: none !important; }
+        /* ── Exam label — target: dark name, grey term/year ── */
+        .pub-detail-exam-label {
+            font-size: 13.5px !important;
+            font-weight: 600 !important;
+            color: #1f2937 !important;
+            margin-bottom: 14px !important;
+            line-height: 1.4 !important;
+        }
 
-        /* ── Mobile subject cards ── */
-        .pub-subject-cards {
-            display: block !important;
+        .pub-detail-exam-label span {
+            font-weight: 400 !important;
+            color: #64748b !important;
+        }
+
+        /* ── The target shows the TABLES on phones — Class | Subject |
+              Subject Teacher | Student Without Marks | Status | View —
+              scrolling horizontally inside the page. The old subject
+              card list is gone. ── */
+        .pub-detail-table { display: table !important; }
+        .pub-subject-cards { display: none !important; }
+
+        .pub-detail-table-x {
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+            /* bleed to the screen edge like the target, with a 16px
+               end gutter so the View button has breathing room */
+            margin-right: -16px;
+            padding-right: 16px;
+            scrollbar-width: thin;
+        }
+
+        .pub-detail-table {
+            min-width: 720px;
+            border: none !important;
+        }
+
+        /* Column rhythm of the target (6 columns, all readable). */
+        .pub-detail-table th:nth-child(1) { width: 110px; }
+        .pub-detail-table th:nth-child(2) { width: 140px; }
+        .pub-detail-table th:nth-child(3) { width: 105px; }
+        .pub-detail-table th:nth-child(4) { width: 145px; }
+        .pub-detail-table th:nth-child(5) { width: 150px; }
+        .pub-detail-table th:nth-child(6) { width: 70px; }
+
+        /* Flat chrome: white header, light row rules, zebra kept. */
+        .pub-detail-table th {
+            background: #ffffff !important;
+            border: none !important;
+            border-bottom: 1px solid #e5e7eb !important;
+            font-size: 12.5px !important;
+            font-weight: 700 !important;
+            padding: 9px 10px !important;
+        }
+        .pub-detail-table td {
+            border: none !important;
+            border-bottom: 1px solid #eef1f5 !important;
+            padding: 8px 10px !important;
+            font-size: 13px !important;
+            vertical-align: middle !important;
+        }
+        .pub-detail-table tbody tr:last-child td { border-bottom: 1px solid #e5e7eb !important; }
+
+        /* Status cell: the chip hides, the target's plain text shows —
+           awaiting states read "Pending publishing by <name in red>". */
+        td.pub-status-cell { white-space: normal !important; }
+        .pub-status-cell .pub-role-tag { display: none !important; }
+        .pub-status-plain { display: inline !important; }
+
+        /* Target: pale grey-blue View button */
+        .pub-view-btn {
+            background: #e2e8f0 !important;
+            color: #334155 !important;
+            border: none !important;
+            border-radius: 6px !important;
+            padding: 6px 14px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
         }
 
         .pub-subject-card {
@@ -979,14 +1071,14 @@
 
         .pub-subject-upload i { font-size: 15px !important; }
 
-        /* ── Section title ── */
+        /* ── Section title — target: sentence case, bold, dark ── */
         .pub-detail-section-title {
             font-size: 14px !important;
             font-weight: 700 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.04em !important;
-            color: #6B7280 !important;
-            margin: 20px 0 10px !important;
+            text-transform: none !important;
+            letter-spacing: normal !important;
+            color: #1f2937 !important;
+            margin: 22px 0 10px !important;
         }
 
         /* ── Empty state ── */
@@ -998,14 +1090,17 @@
             font-weight: 500 !important;
         }
 
-        /* ── Actions Bar ── */
+        /* ── Actions Bar — target: ONE row — blue-navy Back + green
+              Action ▾ on the left; the ready pill is desktop-only. ── */
         .pub-detail-actions {
             display: flex !important;
-            flex-direction: column !important;
-            gap: 10px !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 8px !important;
             padding: 0 !important;
             position: static !important;
-            margin: 0 !important;
+            margin: 18px 0 0 !important;
             background: none !important;
             backdrop-filter: none !important;
             -webkit-backdrop-filter: none !important;
@@ -1017,52 +1112,50 @@
         .pub-detail-actions-left {
             display: flex !important;
             align-items: center !important;
-            gap: 10px !important;
-            width: 100% !important;
-        }
-
-        .pub-detail-actions-right {
-            align-items: stretch !important;
-            width: 100% !important;
             gap: 8px !important;
+            width: auto !important;
         }
 
-        .pub-ready-pill {
-            align-self: center !important;
-            font-size: 12px !important;
-        }
+        .pub-detail-actions-right { display: none !important; } /* target: no pill */
 
         .pub-back-btn {
-            flex: 1 !important;
-            height: 44px !important;
-            border-radius: 12px !important;
-            font-size: 14px !important;
+            flex: 0 0 auto !important;
+            height: 34px !important;
+            border-radius: 8px !important;
+            font-size: 12.5px !important;
             font-weight: 600 !important;
+            padding: 0 14px !important;
             justify-content: center !important;
-            background: rgba(255, 255, 255, 0.9) !important;
-            color: #1C1C1E !important;
-            border: 1.5px solid rgba(0,0,0,0.08) !important;
-            gap: 6px !important;
-        }
-
-        .pub-back-btn:active { background: rgba(0,0,0,0.04) !important; }
-
-        .pub-action-wrap { flex: 1 !important; }
-
-        .pub-action-btn {
-            width: 100% !important;
-            height: 44px !important;
-            border-radius: 12px !important;
-            font-size: 14px !important;
-            font-weight: 600 !important;
-            justify-content: center !important;
-            background: linear-gradient(135deg, #64748B 0%, #475569 100%) !important;
+            background: #1e3a8a !important;
             color: #fff !important;
             border: none !important;
-            box-shadow: 0 2px 8px rgba(100,116,139,0.25) !important;
+            gap: 5px !important;
+            box-shadow: none !important;
         }
 
-        .pub-action-btn:active { background: linear-gradient(135deg, #475569 0%, #334155 100%) !important; }
+        .pub-back-btn:active { background: #172e66 !important; }
+
+        .pub-action-wrap {
+            flex: 0 0 auto !important;
+            display: inline-block !important; /* re-shown: hidden on desktop */
+        }
+
+        .pub-action-btn {
+            width: auto !important;
+            height: 34px !important;
+            border-radius: 8px !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            padding: 0 14px !important;
+            justify-content: center !important;
+            background: #4CAF50 !important;
+            color: #fff !important;
+            border: none !important;
+            box-shadow: none !important;
+            gap: 5px !important;
+        }
+
+        .pub-action-btn:active { background: #43A047 !important; }
 
         .pub-action-menu {
             position: fixed !important;
@@ -1077,15 +1170,20 @@
             overflow: hidden !important;
         }
 
-        .pub-action-menu a {
+        .pub-action-menu a,
+        .pub-action-menu button {
             padding: 16px 18px !important;
             font-size: 15px !important;
             font-weight: 500 !important;
             border-bottom: 1px solid rgba(60,60,67,0.06) !important;
         }
 
-        .pub-action-menu a:last-child { border-bottom: none !important; }
-        .pub-action-menu a:active { background: #F2F2F7 !important; }
+        .pub-action-menu form { margin: 0 !important; }
+
+        .pub-action-menu a:last-child,
+        .pub-action-menu form:last-child button { border-bottom: none !important; }
+        .pub-action-menu a:active,
+        .pub-action-menu button:active { background: #F2F2F7 !important; }
 
         .pub-publish-btn {
             width: 100% !important;
@@ -1132,6 +1230,7 @@
             <p class="pub-detail-exam-label">{{ exam.name }} <span>– ({{ exam.year }} {{ exam.term }})</span></p>
 
             {% if submitted_rows %}
+            <div class="pub-detail-table-x">
             <table class="pub-detail-table">
                 <thead>
                     <tr>
@@ -1152,6 +1251,7 @@
                         <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                         <td class="pub-status-cell">
                             <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
+                            <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                         </td>
                         <td>
                             {# Admin may open any sheet: marks are visible from the moment the teacher starts capturing them. #}
@@ -1161,6 +1261,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+            </div>
 
             <!-- Mobile subject cards -->
             <div class="pub-subject-cards">
@@ -1185,6 +1286,7 @@
             {% if not_started_rows %}
             <div style="margin-top: {% if submitted_rows %}24px{% else %}0{% endif %};">
                 <p class="pub-detail-section-title">Subject without results</p>
+                <div class="pub-detail-table-x">
                 <table class="pub-detail-table">
                     <thead>
                         <tr>
@@ -1205,6 +1307,7 @@
                             <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                             <td class="pub-status-cell">
                                 <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
+                                <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                             </td>
                             <td style="text-align:right;">
                                 <a href="{% url 'upload_results' %}?exam_id={{ exam.id }}&assignment_id={{ row.assignment.id }}" class="pub-upload-btn">Upload Results</a>
@@ -1213,6 +1316,7 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
 
                 <!-- Mobile subject cards -->
                 <div class="pub-subject-cards">
@@ -1245,6 +1349,24 @@
                 <a href="{% url 'publish_results_overview' %}?exam_id={{ exam.id }}&class_name={{ class_name|urlencode }}" class="pub-back-btn">
                     <i class="ph ph-arrow-left" style="font-size:14px;"></i> Back
                 </a>
+                <div class="pub-action-wrap">
+                    <button type="button" class="pub-action-btn" onclick="togglePubDetailMenu(event)">
+                        Action <i class="ph ph-caret-down" style="font-size:13px;"></i>
+                    </button>
+                    <div class="pub-action-menu" id="pubDetailActionMenu">
+                        <button type="button" onclick="openPubPublishModal()">Publish Results</button>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action_type" value="approve_stream">
+                            <button type="submit">Approve Stream</button>
+                        </form>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action_type" value="return_stream">
+                            <button type="submit">Return to Teachers</button>
+                        </form>
+                    </div>
+                </div>
             </div>
             <div class="pub-detail-actions-right">
                 <span class="pub-ready-pill {% if all_published %}is-published{% elif all_ready %}is-ready{% else %}is-wait{% endif %}" id="pubReadyPill">
@@ -1252,7 +1374,61 @@
                 </span>
             </div>
         </div>
+
+        <!-- Premium publish confirm — no native dialogs -->
+        <div class="pub-modal-overlay" id="pubPublishModal"
+             onclick="if (event.target === this) closePubPublishModal()">
+            <div class="pub-modal" role="dialog" aria-modal="true" aria-labelledby="pubPublishTitle">
+                <div class="pub-modal-header">
+                    <div class="pub-modal-icon"><i class="ph ph-export"></i></div>
+                    <h3 class="pub-modal-title" id="pubPublishTitle">Publish results</h3>
+                    <p class="pub-modal-subtitle">{{ exam.name }} · {{ exam.year }} {{ exam.term }}</p>
+                </div>
+                <div class="pub-modal-body">
+                    <div class="pub-modal-stream-info">
+                        <div class="stream-icon"><i class="ph ph-graduation-cap"></i></div>
+                        <div class="stream-details">
+                            <div class="stream-name">{{ class_name }} {{ stream }}</div>
+                            <div class="stream-meta">{{ ready_label }}</div>
+                        </div>
+                    </div>
+                    <p style="margin:14px 0 0;font-size:14px;line-height:1.55;color:#475569;">
+                        Every ready subject sheet will be published to report cards and
+                        leaderboards. Teachers will no longer be able to edit these sheets.
+                    </p>
+                </div>
+                <div class="pub-modal-footer">
+                    <button class="pub-modal-btn-cancel" type="button" onclick="closePubPublishModal()">Cancel</button>
+                    <button class="pub-modal-btn-confirm" type="button"
+                            onclick="document.getElementById('pubPublishForm').submit()">
+                        <span class="btn-label">Publish</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <form method="POST" id="pubPublishForm" hidden>
+            {% csrf_token %}
+            <input type="hidden" name="action_type" value="publish_stream">
+        </form>
     </div>
 </div>
+
+<script>
+    function togglePubDetailMenu(e) {
+        e.stopPropagation();
+        document.getElementById('pubDetailActionMenu').classList.toggle('show');
+    }
+    document.addEventListener('click', function (ev) {
+        var m = document.getElementById('pubDetailActionMenu');
+        if (m && !m.contains(ev.target)) m.classList.remove('show');
+    });
+    function openPubPublishModal() {
+        document.getElementById('pubDetailActionMenu').classList.remove('show');
+        document.getElementById('pubPublishModal').classList.add('active');
+    }
+    function closePubPublishModal() {
+        document.getElementById('pubPublishModal').classList.remove('active');
+    }
+</script>
 
 {% endblock %}
