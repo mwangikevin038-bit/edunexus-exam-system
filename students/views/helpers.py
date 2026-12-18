@@ -898,14 +898,20 @@ def get_stream_submission_summary(class_name, stream, exam):
         if submission:
             totals[submission.status] = totals.get(submission.status, 0) + 1
             status_key = submission.status
-            status_label = "Returned" if submission.status == "returned" else submission.get_status_display()
+            # Premium vocabulary — same ladder as the publish screens.
+            status_label = {
+                "returned": "Needs Revision",
+                "submitted": "Pending Review",
+                "approved": "Approved",
+                "published": "Published",
+            }.get(submission.status, submission.get_status_display())
         elif captured_count == 0:
             totals["missing_subjects"] += 1
             status_key = "not_started"
             status_label = "Not Started"
         elif missing_count == 0:
             status_key = "ready"
-            status_label = "Ready"
+            status_label = "Awaiting Submission"
         else:
             status_key = "in_progress"
             status_label = "In Progress"
@@ -940,8 +946,8 @@ def get_stream_submission_summary(class_name, stream, exam):
     totals["stream_status"] = (
         "Published" if totals["published"] == totals["subjects"] and totals["subjects"]
         else "Approved" if totals["approved"] == totals["subjects"] and totals["subjects"]
-        else "Submitted" if totals["submitted"] == totals["subjects"] and totals["subjects"]
-        else "Returned" if totals["returned"]
+        else "Pending Review" if totals["submitted"] == totals["subjects"] and totals["subjects"]
+        else "Needs Revision" if totals["returned"]
         else "In Progress" if totals["captured"]
         else "Not Started"
     )

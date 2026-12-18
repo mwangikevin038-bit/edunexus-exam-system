@@ -2131,19 +2131,18 @@ def manage_exams(request):
             total_subjects_by_class[(row['class_name'], row['school_section'])] = row['cnt']
 
         def _compute_class_status(exam_name_norm, term, class_name, school_section):
-            """Exactly two display states: 'Released' or 'Pending Publishing'.
-
-            Every submission is either fully published (released to parents)
-            or still waiting to be published — the six intermediate states
-            (Not Started / In Progress / Returned / Approved / ...) all read
-            as Pending Publishing on the Manage Exams table.
-            """
+            """Three display states, matching the publish flow's ladder:
+            'Not Started' (nothing captured), 'In Progress' (work underway
+            but not every sheet published), 'Published' (every sheet
+            released). The six intermediate sheet states all read as
+            'In Progress' on the Manage Exams table — the detailed ladder
+            lives on the publish screens."""
             counts = sub_counts.get((exam_name_norm, term, class_name, school_section), None)
             if not counts or counts['total'] == 0:
-                return 'Pending Publishing'
+                return 'Not Started'
             if counts.get('published', 0) == counts['total']:
-                return 'Released'
-            return 'Pending Publishing'
+                return 'Published'
+            return 'In Progress'
 
         # Every grade in the school, fetched once. The per-exam lookup below
         # filters this list in Python instead of running a fresh Grade query
@@ -4121,44 +4120,60 @@ def review_stream_submission(request):
         missing = row["missing_count"]
         marks_complete = has_marks and missing == 0
 
-        # Compute display status — accurate, distinct labels per state
+        # ── Premium status ladder — one vocabulary for the whole section ──
+        #   Not Started → In Progress → Awaiting Submission → Pending
+        #   Review → Approved → Published, with Needs Revision as the
+        #   exception that bounces a sheet back to the teacher.
+        # Every stage maps 1:1 onto the real gates: publish_stream only
+        # accepts approved/published sheets (can_publish) and approval
+        # only accepts submitted + complete sheets (can_approve) — so the
+        # label can never promise readiness the buttons won't honour.
         if sub and sub.status == "published":
             row["display_status"] = "Published"
             row["status_color"] = "green"
         elif sub and sub.status == "returned":
-            row["display_status"] = "Returned for correction"
+            row["display_status"] = "Needs Revision"
             row["status_color"] = "red"
-        elif sub and sub.status in ("approved", "submitted") and marks_complete:
-            row["display_status"] = "Ready to publish"
-            row["status_color"] = "blue"
-        elif sub:
-            # Submission exists but marks are incomplete (or none yet)
-            row["display_status"] = "Awaiting marks"
+        elif not has_marks and not sub:
+            row["display_status"] = "Not Started"
+            row["status_color"] = "gray"
+        elif missing > 0:
+            row["display_status"] = "In Progress"
             row["status_color"] = "orange"
-        elif has_marks:
-            # Marks captured but no formal submission from the teacher
-            row["display_status"] = "Awaiting submission"
+        elif not sub:
+            row["display_status"] = "Awaiting Submission"
             row["status_color"] = "orange"
+        elif sub.status == "approved":
+            row["display_status"] = "Approved"
+            row["status_color"] = "indigo"
         else:
-            row["display_status"] = "Awaiting Subject Teacher"
-            row["status_color"] = "orange"
+            # submitted (or any legacy status) — now waiting on the admin
+            row["display_status"] = "Pending Review"
+            row["status_color"] = "blue"
 
-        # Readiness for the one-click publish action. A formal submission is
-        # NOT required: the admin can see and edit marks as soon as the
-        # teacher starts capturing them, so a complete sheet may be
-        # published directly even if the teacher never submitted it.
+        # Publish readiness mirrors can_publish exactly: a sheet is
+        # publishable once it is approved (or already published). The old
+        # rule counted complete-but-unsubmitted sheets as ready while
+        # publish_stream silently skipped them — the status said "ready"
+        # and the gate said no, which is why the column felt broken.
         if sub is not None and sub.status == "published":
             row["publish_ready"] = True
             row["publish_blocker"] = ""
-        elif has_marks and missing == 0:
+        elif sub is not None and sub.status == "approved" and missing == 0:
             row["publish_ready"] = True
             row["publish_blocker"] = ""
         else:
             row["publish_ready"] = False
-            if not has_marks:
-                row["publish_blocker"] = "No marks captured yet"
-            else:
+            if not has_marks and not sub:
+                row["publish_blocker"] = "Not started yet"
+            elif missing > 0:
                 row["publish_blocker"] = f"{missing} learner(s) missing marks"
+            elif not sub:
+                row["publish_blocker"] = "Awaiting submission"
+            elif sub.status == "returned":
+                row["publish_blocker"] = "Returned for revision"
+            else:
+                row["publish_blocker"] = "Awaiting approval"
 
         # Split: anything with marks — or a sheet the teacher already
         # lodged — belongs in the upper table so the admin can open it.
@@ -4193,7 +4208,7 @@ def review_stream_submission(request):
     elif all_ready:
         ready_label = f"{publish_total}/{publish_total} ready"
     elif ready_count == 0:
-        ready_label = f"0/{publish_total} ready — waiting for subject teachers"
+        ready_label = f"0/{publish_total} ready — nothing approved yet"
     else:
         noun = "subject" if not_ready == 1 else "subjects"
         ready_label = f"{ready_count}/{publish_total} ready · {not_ready} {noun} not ready"
@@ -6965,41 +6980,53 @@ def publish_results_overview(request):
         approved = totals.get("approved", 0)
         returned = totals.get("returned", 0)
 
+        # Class-level status = the highest rung any subject has reached,
+        # in the same premium vocabulary as the subject ladder:
+        # No Subjects → Not Started → In Progress → Pending Review →
+        # Partially Published → Approved → Published (+ Needs Revision
+        # whenever a sheet has been bounced back to a teacher).
         if total_subjects == 0:
             status_key = "no_assignments"
-            status_label = "No subject assignments"
-            status_icon = "x"
-            status_color = "red"
+            status_label = "No Subjects"
+            status_icon = "none"
+            status_color = "gray"
         elif published == total_subjects:
             status_key = "all_published"
-            status_label = "All subjects published"
+            status_label = "Published"
             status_icon = "check"
             status_color = "green"
-        elif published > 0 and published + approved == total_subjects:
+        elif published + approved == total_subjects:
             status_key = "all_approved_or_published"
-            status_label = "All subjects approved/published"
+            status_label = "Approved"
             status_icon = "check"
             status_color = "green"
+        elif returned > 0:
+            # A bounced sheet outranks every partial state — the admin
+            # must know something needs fixing.
+            status_key = "needs_revision"
+            status_label = "Needs Revision"
+            status_icon = "x"
+            status_color = "red"
         elif published > 0 or approved > 0:
             status_key = "partial"
-            status_label = "Some subjects don't have results"
-            status_icon = "x"
+            status_label = "Partially Published"
+            status_icon = "pending"
             status_color = "orange"
         elif submitted > 0 and submitted + approved == total_subjects:
             status_key = "all_submitted"
-            status_label = "All subjects submitted, awaiting review"
-            status_icon = "x"
-            status_color = "orange"
+            status_label = "Pending Review"
+            status_icon = "pending"
+            status_color = "blue"
         elif submitted > 0:
             status_key = "partial_submitted"
-            status_label = "Some subjects don't have results"
-            status_icon = "x"
+            status_label = "In Progress"
+            status_icon = "pending"
             status_color = "orange"
         else:
             status_key = "not_started"
-            status_label = "All subjects don't have results"
-            status_icon = "x"
-            status_color = "red"
+            status_label = "Not Started"
+            status_icon = "none"
+            status_color = "gray"
 
         stream_data.append({
             "stream": stream,

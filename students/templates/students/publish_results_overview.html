@@ -192,6 +192,14 @@
         color: #16a34a;
     }
 
+    .pub-status-icon.blue {
+        color: #2563eb;
+    }
+
+    .pub-status-icon.gray {
+        color: #94a3b8;
+    }
+
     .pub-status-label {
         color: #6b7280;
         font-size: 13.5px;
@@ -1063,7 +1071,7 @@
                     <td>
                         <div class="pub-status-cell">
                             <span class="pub-status-icon {{ s.status_color }}">
-                                {% if s.status_icon == 'check' %}&#10003;{% else %}&#10007;{% endif %}
+                                {% if s.status_icon == 'check' %}&#10003;{% elif s.status_icon == 'pending' %}&#9685;{% elif s.status_icon == 'none' %}&#8211;{% else %}&#10007;{% endif %}
                             </span>
                             <span class="pub-status-label">({{ s.status_label }})</span>
                         </div>
@@ -1087,7 +1095,7 @@
                 <div class="pub-stream-card-top">
                     <div class="pub-stream-info">
                         <span class="pub-stream-icon {{ s.status_color }}">
-                            {% if s.status_icon == 'check' %}&#10003;{% else %}&#10007;{% endif %}
+                            {% if s.status_icon == 'check' %}&#10003;{% elif s.status_icon == 'pending' %}&#9685;{% elif s.status_icon == 'none' %}&#8211;{% else %}&#10007;{% endif %}
                         </span>
                         <span class="pub-stream-name">{{ s.display_name }}</span>
                     </div>

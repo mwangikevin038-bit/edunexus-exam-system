@@ -259,9 +259,9 @@
         color: #1e40af;
     }
 
-    .status-pending-publishing {
-        background: #dbeafe;
-        color: #1e40af;
+    .status-in-progress {
+        background: #fef3c7;
+        color: #92400e;
     }
 
     .status-returned {
@@ -1749,7 +1749,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                                     </a>
                                 </td>
                                 <td style="text-align: center;">
-                                    {% if class_row.status == 'Released' %}
+                                    {% if class_row.status == 'Published' %}
                                     <span class="btn-action btn-subject-papers is-disabled" aria-disabled="true">
                                         <i class="ph ph-network"></i> Subject Papers
                                     </span>
@@ -1759,7 +1759,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                                     </a>
                                     {% endif %}
                                 </td>
-                                {% if class_row.status == 'Released' %}
+                                {% if class_row.status == 'Published' %}
                                 <td style="text-align: center;">
                                     <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
                                         <i class="ph ph-chart-bar"></i> Analyze Results
@@ -1863,7 +1863,7 @@ if (GS_PREFILL && typeof GS_PREFILL === 'object' && !Array.isArray(GS_PREFILL)) 
                             <a href="{% url 'edit_exam' %}?exam_id={{ class_row.exam_id }}" class="btn-action btn-edit">
                                 <i class="ph ph-pencil-simple"></i> Edit Exam
                             </a>
-                            {% if class_row.status == 'Released' %}
+                            {% if class_row.status == 'Published' %}
                             <a href="{% url 'analyse_exam' %}?exam_id={{ class_row.exam_id }}&class_name={{ class_row.class_name|urlencode }}" class="btn-action btn-analyze">
                                 <i class="ph ph-chart-bar"></i> Analyse Exam
                             </a>

@@ -143,6 +143,11 @@
         color: #475569;
     }
 
+    .pub-role-tag.indigo {
+        background: #e0e7ff;
+        color: #3730a3;
+    }
+
     td.pub-status-cell {
         white-space: nowrap;
     }
@@ -208,6 +213,7 @@
     .pub-status-plain.blue { color: #2563eb; font-weight: 600; }
     .pub-status-plain.red { color: #dc2626; font-weight: 600; }
     .pub-status-plain.gray { color: #64748b; }
+    .pub-status-plain.indigo { color: #4f46e5; font-weight: 600; }
     .pub-status-plain.orange b { color: #dc2626; font-weight: 700; }
 
     /* Zebra striping — same shade as the rest of the system */
@@ -1010,6 +1016,7 @@
         .pub-role-tag.orange { background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(217,119,6,0.08)) !important; color: #92400E !important; }
         .pub-role-tag.red { background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(220,38,38,0.08)) !important; color: #991B1B !important; }
         .pub-role-tag.gray { background: rgba(0,0,0,0.04) !important; color: #6B7280 !important; }
+        .pub-role-tag.indigo { background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08)) !important; color: #3730A3 !important; }
 
         .pub-subject-meta {
             display: flex !important;
@@ -1253,7 +1260,7 @@
                         <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                         <td class="pub-status-cell">
                             <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
-                            <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
+                            <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                         </td>
                         <td>
                             {# Admin may open any sheet: marks are visible from the moment the teacher starts capturing them. #}
@@ -1309,7 +1316,7 @@
                             <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                             <td class="pub-status-cell">
                                 <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
-                                <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
+                                <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                             </td>
                             <td style="text-align:right;">
                                 <a href="{% url 'upload_results' %}?exam_id={{ exam.id }}&assignment_id={{ row.assignment.id }}" class="pub-upload-btn">Upload Results</a>

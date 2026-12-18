@@ -357,18 +357,18 @@ class TestDisplayScoping(ExamSpaceBase):
         )
         self.make_submission("Grade 6", "Statused", status="submitted")
         row = self.row_named("Statused", "Upper Primary")
-        self.assertEqual(row[4]["Grade 6"], "Pending Publishing")
+        self.assertEqual(row[4]["Grade 6"], "In Progress")
 
         self.make_submission("Grade 6", "Statused", status="published", subject=science)
         row = self.row_named("Statused", "Upper Primary")
-        self.assertEqual(row[4]["Grade 6"], "Pending Publishing",
+        self.assertEqual(row[4]["Grade 6"], "In Progress",
                          "1 published + 1 submitted => not all published")
 
         # NB: MarkSubmission.objects is SchoolScopedManager and yields an
         # empty qs when no tenant is bound — use all_objects for test writes.
         MarkSubmission.all_objects.filter(exam_name="Statused").update(status="published")
         row = self.row_named("Statused", "Upper Primary")
-        self.assertEqual(row[4]["Grade 6"], "Released")
+        self.assertEqual(row[4]["Grade 6"], "Published")
 
     def test_section_label_values(self):
         for name, classes, expect in (
@@ -1477,3 +1477,184 @@ class TestCaptureGateRender(ExamSpaceBase):
                       "submitted sheet must be read-only")
         self.assertNotIn("submitBar.remove()", html)
         self.assertIn("submitBar.style.display = 'none'", html)
+
+
+# ══════════════════════════════════════════════════════════════════════
+# F. Premium status ladder — one vocabulary, start to end
+# ══════════════════════════════════════════════════════════════════════
+class TestPremiumStatusLadder(ExamSpaceBase):
+    """The status column's stages, in order:
+
+    subject sheets — Not Started -> In Progress -> Awaiting Submission
+    -> Pending Review -> Approved -> Published, plus Needs Revision when
+    an admin bounces a sheet back to the teacher.
+
+    Publish readiness mirrors can_publish exactly: only approved or
+    published sheets count as ready. The old rule counted
+    complete-but-unsubmitted sheets as ready while publish_stream
+    silently skipped them — the status promised readiness the gate
+    refused, which is what made the column feel broken.
+    """
+
+    def _assign(self, exam):
+        from .models import SubjectAssignment
+
+        return SubjectAssignment.objects.create(
+            school=self.school, teacher_profile=self.teacher,
+            subject=self.subject, class_name="Grade 6", stream="Main",
+            school_section="PRIMARY", sub_section=exam.sub_section or "UPPER",
+        )
+
+    def _learner(self, tag):
+        from .models import Student
+
+        return Student.objects.create(
+            school=self.school, name=f"Ladder {tag}",
+            admission_no=f"LAD-{tag}", guardian=self.guardian,
+            school_section="PRIMARY", sub_section="UPPER",
+            class_name="Grade 6", stream="Main",
+        )
+
+    def _mark(self, learner, score):
+        from .models import Mark
+
+        Mark.objects.create(
+            school=self.school, student=learner, subject=self.subject,
+            score=score, raw_score=score // 2, maximum_marks=50,
+            term="Term 3", year=2026, exam_type="Ladder",
+            school_section="PRIMARY", sub_section="UPPER",
+        )
+
+    def _sheet(self, status):
+        from .models import MarkSubmission
+
+        return MarkSubmission.all_objects.filter(exam_name="Ladder").update(
+            status=status
+        )
+
+    def _rows(self, exam):
+        resp = self.client.get(reverse("review_stream_submission"), {
+            "exam_id": exam.pk, "class_name": "Grade 6", "stream": "Main",
+        })
+        self.assertEqual(resp.status_code, 200, self.messages_of(resp))
+        return resp.context["rows"]
+
+    def _stream_status(self, exam):
+        resp = self.client.get(reverse("publish_results_overview"), {
+            "exam_id": exam.pk, "class_name": "Grade 6",
+        })
+        self.assertEqual(resp.status_code, 200, self.messages_of(resp))
+        return resp.context["stream_data"][0]
+
+    def test_subject_sheet_walks_the_whole_ladder(self):
+        from .models import MarkSubmission
+
+        self.create("Ladder", classes=["Grade 6"])
+        exam = self.exams.get(name="Ladder")
+        self._assign(exam)
+
+        # Both learners exist before any mark, so the first mark leaves
+        # the sheet genuinely incomplete.
+        learner_1 = self._learner("1")
+        learner_2 = self._learner("2")
+
+        # 1 — nothing captured
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("Not Started", "gray"))
+        self.assertFalse(r["publish_ready"])
+        self.assertEqual(r["publish_blocker"], "Not started yet")
+
+        # 2 — one of two marks captured
+        self._mark(learner_1, 55)
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("In Progress", "orange"))
+        self.assertFalse(r["publish_ready"])
+
+        # 3 — every mark captured, teacher has not submitted: NOT ready
+        self._mark(learner_2, 65)
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]),
+            ("Awaiting Submission", "orange"))
+        self.assertFalse(
+            r["publish_ready"],
+            "an unsubmitted sheet must never read as publish-ready")
+        self.assertEqual(r["publish_blocker"], "Awaiting submission")
+
+        # 4 — teacher submitted: waiting on the admin's approval
+        MarkSubmission.objects.create(
+            school=self.school, teacher=self.teacher, subject=self.subject,
+            school_section="PRIMARY", sub_section="UPPER",
+            class_name="Grade 6", stream="Main",
+            exam_name="Ladder", term="Term 3", year=2026, status="submitted",
+        )
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("Pending Review", "blue"))
+        self.assertFalse(r["publish_ready"])
+        self.assertEqual(r["publish_blocker"], "Awaiting approval")
+
+        # 5 — approved: the publish gate opens
+        self._sheet("approved")
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("Approved", "indigo"))
+        self.assertTrue(r["publish_ready"])
+        self.assertEqual(r["publish_blocker"], "")
+
+        # 6 — published: terminal
+        self._sheet("published")
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("Published", "green"))
+        self.assertTrue(r["publish_ready"])
+
+        # 7 — bounced back: the exception state
+        self._sheet("returned")
+        r = self._rows(exam)[0]
+        self.assertEqual(
+            (r["display_status"], r["status_color"]), ("Needs Revision", "red"))
+        self.assertFalse(r["publish_ready"])
+        self.assertEqual(r["publish_blocker"], "Returned for revision")
+
+    def test_class_status_aggregates_the_same_ladder(self):
+        from .models import MarkSubmission
+
+        self.create("Agg", classes=["Grade 6"])
+        exam = self.exams.get(name="Agg")
+        self._assign(exam)
+
+        # No sheets yet
+        s = self._stream_status(exam)
+        self.assertEqual((s["status_label"], s["status_icon"]),
+                         ("Not Started", "none"))
+
+        # One submitted sheet: everything is in, nothing approved — the
+        # stream reads Pending Review (an amber/blue tick, never a red X).
+        MarkSubmission.objects.create(
+            school=self.school, teacher=self.teacher, subject=self.subject,
+            school_section="PRIMARY", sub_section="UPPER",
+            class_name="Grade 6", stream="Main",
+            exam_name="Agg", term="Term 3", year=2026, status="submitted",
+        )
+        s = self._stream_status(exam)
+        self.assertEqual((s["status_label"], s["status_icon"]),
+                         ("Pending Review", "pending"))
+
+        # Every sheet approved -> Approved (green tick), even before the
+        # first sheet is published.
+        MarkSubmission.all_objects.filter(exam_name="Agg").update(
+            status="approved")
+        s = self._stream_status(exam)
+        self.assertEqual((s["status_label"], s["status_icon"]),
+                         ("Approved", "check"))
+        self.assertEqual(s["status_color"], "green")
+
+        # Every sheet published -> Published
+        MarkSubmission.all_objects.filter(exam_name="Agg").update(
+            status="published")
+        s = self._stream_status(exam)
+        self.assertEqual((s["status_label"], s["status_icon"]),
+                         ("Published", "check"))
