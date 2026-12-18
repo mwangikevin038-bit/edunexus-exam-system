@@ -103,49 +103,46 @@
    wrap to two lines beside the icon ("Manage / Exams"), a taller
    bar, and a rounded active pill. Scoped by data-preset so every
    other section keeps the original single-line bar unchanged.
+
+   MOBILE ONLY (≤1023px): the desktop/laptop bar keeps its ORIGINAL
+   look — single-line labels, 35px bar, 16px icons, square active
+   state — exactly as it was before this styling existed.
    ═══════════════════════════════════════════════════════════════ */
-.sub-nav-bar[data-preset="exams"],
-.sub-nav-bar[data-preset="exams_config"] {
-    height: 50px;
-}
+@media (max-width: 1023px) {
+    .sub-nav-bar[data-preset="exams"],
+    .sub-nav-bar[data-preset="exams_config"] {
+        height: 50px;
+    }
 
-.sub-nav-bar[data-preset="exams"] .sub-nav-link,
-.sub-nav-bar[data-preset="exams_config"] .sub-nav-link {
-    padding: 6px 10px;
-    font-size: 11.5px;
-    line-height: 1.25;
-    white-space: normal; /* labels wrap like the target: "Manage / Exams" */
-    max-width: 98px;
-    text-align: left;
-    gap: 6px;
-    align-items: center;
-}
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link {
+        padding: 6px 10px;
+        font-size: 11.5px;
+        line-height: 1.25;
+        white-space: normal; /* labels wrap like the target: "Manage / Exams" */
+        max-width: 98px;
+        text-align: left;
+        gap: 6px;
+        align-items: center;
+    }
 
-.sub-nav-bar[data-preset="exams"] .sub-nav-link i,
-.sub-nav-bar[data-preset="exams_config"] .sub-nav-link i {
-    font-size: 15px;
-}
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link i,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link i {
+        font-size: 15px;
+    }
 
-.sub-nav-bar[data-preset="exams"] .sub-nav-link.active,
-.sub-nav-bar[data-preset="exams_config"] .sub-nav-link.active {
-    border-radius: 6px;
-}
-
-/* The nav and .app-content are adjacent siblings (base.html), so the
-   content offset can follow the taller bar without touching the
-   global --subnav-height used by every other page.
-
-   DESKTOP ONLY. Below 1024px the header and the nav are both in
-   normal flow (layout.css makes .dm-subnav relative and zeroes
-   .app-content's margin-top), so adding this offset on top stacked
-   a second header's worth of space — a 128px hole between the nav
-   and the first card. */
-@media (min-width: 1024px) {
-    .sub-nav-bar[data-preset="exams"] + .app-content,
-    .sub-nav-bar[data-preset="exams_config"] + .app-content {
-        margin-top: calc(var(--global-header-height, 64px) + 50px) !important;
+    .sub-nav-bar[data-preset="exams"] .sub-nav-link.active,
+    .sub-nav-bar[data-preset="exams_config"] .sub-nav-link.active {
+        border-radius: 6px;
     }
 }
+
+/* The nav and .app-content are adjacent siblings (base.html). On
+   desktop the bar is its original 35px, so layout.css's default
+   offset (header + --subnav-height) already fits — no override is
+   needed. Below 1024px both the header and the nav are in normal
+   flow (layout.css makes .dm-subnav relative and zeroes
+   .app-content's margin-top). */
 
 /* ═══════════════════════════════════════════════════════════════
    EDIT EXAM — the target's centred green title band: one item,
