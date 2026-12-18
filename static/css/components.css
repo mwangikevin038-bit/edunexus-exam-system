@@ -1304,3 +1304,49 @@
 .skeleton-table td {
     border-bottom: 1px solid var(--en-border-light);
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   EDIT RESULTS — premium table overrides.
+   Deliberately lives in this UNVERSIONED stylesheet: pages already
+   open in a browser tab still link it and re-fetch it fresh, so the
+   fixes land even where a stale copy of the page's inline <style>
+   is being shown. The .edit-results-page parent selector raises
+   specificity above those older inline !important rules.
+   ═══════════════════════════════════════════════════════════════ */
+.edit-results-page .edit-results-table .editing .score-display {
+    display: none !important; /* never show the score twice while editing */
+}
+
+.edit-results-page .edit-results-table th {
+    background: #eef2f7 !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+    font-size: 13px !important;
+}
+
+.edit-results-page .edit-results-table tbody tr:nth-child(even) {
+    background: #e2e8f0 !important;
+}
+
+.edit-results-page .edit-results-table .score-input {
+    background: #ffffff !important;
+    border: 2px solid #22C55E !important;
+    border-right: none !important;
+    border-radius: 6px 0 0 6px !important;
+    width: 60px !important;
+}
+
+.edit-results-page .score-gear-icon {
+    background: #4CAF50 !important;
+    border-radius: 0 6px 6px 0 !important;
+}
+
+.edit-results-page .save-row-btn {
+    background: #4CAF50 !important;
+}
+
+.edit-results-page .cancel-row-btn {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+}
