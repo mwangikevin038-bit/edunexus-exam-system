@@ -918,7 +918,8 @@
 
         .pub-detail-table {
             min-width: 720px;
-            border: none !important;
+            border: 1.5px solid #94a3b8 !important; /* visible outline */
+            border-radius: 0 !important;
         }
 
         /* Column rhythm of the target (6 columns, all readable). */
@@ -929,23 +930,24 @@
         .pub-detail-table th:nth-child(5) { width: 150px; }
         .pub-detail-table th:nth-child(6) { width: 70px; }
 
-        /* Flat chrome: white header, light row rules, zebra kept. */
+        /* Target: visible dark-grey grid on every cell, tightly
+           compacted rows, and a clear GREY zebra. */
         .pub-detail-table th {
             background: #ffffff !important;
-            border: none !important;
-            border-bottom: 1px solid #e5e7eb !important;
+            border: 1px solid #94a3b8 !important;
+            border-radius: 0 !important;
             font-size: 12.5px !important;
             font-weight: 700 !important;
-            padding: 9px 10px !important;
+            padding: 6px 8px !important;
         }
         .pub-detail-table td {
-            border: none !important;
-            border-bottom: 1px solid #eef1f5 !important;
-            padding: 8px 10px !important;
+            border: 1px solid #94a3b8 !important;
+            border-radius: 0 !important;
+            padding: 5px 8px !important;
             font-size: 13px !important;
             vertical-align: middle !important;
         }
-        .pub-detail-table tbody tr:last-child td { border-bottom: 1px solid #e5e7eb !important; }
+        .pub-detail-table tbody tr:nth-child(even) td { background: #e9edf2 !important; }
 
         /* Status cell: the chip hides, the target's plain text shows —
            awaiting states read "Pending publishing by <name in red>". */
