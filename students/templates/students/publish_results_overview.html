@@ -705,28 +705,33 @@
         .pub-table { display: table !important; }
         .pub-stream-cards { display: none !important; }
 
-        /* Flat table chrome: horizontal rules only, light zebra. */
+        /* Target: square-cornered, tightly compacted rows, zebra that
+           actually reads (the base #f8fafc is nearly invisible), and
+           clearly defined dark-grey outlines around every cell. */
+        .pub-table,
+        .pub-table th,
+        .pub-table td { border-radius: 0 !important; }
+
+        .pub-table {
+            border: 1.5px solid #94a3b8 !important;
+        }
+
         .pub-table thead th {
-            border-top: none !important;
-            border-left: none !important;
-            border-right: none !important;
-            border-bottom: 1px solid #e5e7eb !important;
-            background: transparent !important;
-            padding: 10px !important;
-            font-size: 13.5px !important;
+            border: 1px solid #94a3b8 !important;
+            background: #ffffff !important;
+            padding: 7px 8px !important;
+            font-size: 13px !important;
         }
 
         .pub-table tbody td,
         .pub-table tbody td:first-child,
         .pub-table tbody td:last-child {
-            border-left: none !important;
-            border-right: none !important;
-            border-bottom: 1px solid #eef1f5 !important;
-            padding: 9px 10px !important;
-            font-size: 13.5px !important;
+            border: 1px solid #94a3b8 !important;
+            padding: 6px 8px !important;
+            font-size: 13px !important;
         }
 
-        .pub-table tbody tr:last-child td { border-bottom: 1px solid #e5e7eb !important; }
+        .pub-table tbody tr:nth-child(even) td { background: #f4f7fa !important; }
 
         /* Class names stay on ONE line like the target ("Form 4 Blue"). */
         .pub-table thead th:first-child { width: 44% !important; }
@@ -741,15 +746,15 @@
             color: #1e3a8a !important;
             border: none !important;
             border-radius: 6px !important;
-            padding: 7px 16px !important;
-            font-size: 12.5px !important;
+            padding: 5px 12px !important;
+            font-size: 12px !important;
         }
 
         /* Grading selects inside the table: compact, no clear-button
-           gutter, mint like the target. */
+           gutter, mint like the target — sized for tight rows. */
         .pub-table .pub-exam-select-wrap { margin-bottom: 0 !important; }
-        .pub-table .pub-exam-select { height: 34px !important; font-size: 13px !important; padding: 0 36px 0 10px !important; }
-        .pub-table .pub-grade-select { padding-right: 32px !important; }
+        .pub-table .pub-exam-select { height: 30px !important; font-size: 12.5px !important; padding: 0 30px 0 8px !important; }
+        .pub-table .pub-grade-select { padding-right: 28px !important; }
 
         .pub-stream-card {
             display: flex !important;
