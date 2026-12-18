@@ -722,17 +722,24 @@
             border-radius: 0 !important;
             min-width: 0 !important;
             text-align: left !important;
-            display: inline-block !important;
+            /* NB: no display declaration here — a phone-level
+               display:inline-block !important used to outrank the
+               editing-hide rule below and left the score showing
+               TWICE (plain number above the input). */
         }
 
+        /* Target architecture: while editing, ONLY the input + gear
+           show — the plain score disappears. */
+        .edit-results-table .editing .score-display { display: none !important; }
+
         .score-input {
-            width: 52px !important;
+            width: 60px !important;
             height: 36px !important;
-            border-radius: 8px 0 0 8px !important;
+            border-radius: 6px 0 0 6px !important;
             font-size: 15px !important;
             font-weight: 700 !important;
             border: 2px solid #22C55E !important;
-            background: #F0FDF4 !important;
+            background: #ffffff !important; /* target: white field */
             text-align: center !important;
             padding: 0 4px !important;
             flex-shrink: 0 !important;
@@ -741,8 +748,8 @@
         .score-gear-icon {
             width: 36px !important;
             height: 36px !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
-            border-radius: 0 !important;
+            background: #4CAF50 !important; /* flat green like the target */
+            border-radius: 0 6px 6px 0 !important;
             flex-shrink: 0 !important;
         }
 
@@ -761,7 +768,7 @@
             border-radius: 0 8px 8px 0 !important;
             font-size: 12px !important;
             font-weight: 700 !important;
-            background: linear-gradient(135deg, #24E55E 0%, #199E41 100%) !important;
+            background: #4CAF50 !important; /* flat green like the target */
             color: #fff !important;
             white-space: nowrap !important;
             flex-shrink: 0 !important;
@@ -773,9 +780,9 @@
             font-size: 12px !important;
             font-weight: 600 !important;
             background: #fff !important;
-            border: 1px solid rgba(0,0,0,0.1) !important;
+            border: 1px solid #cbd5e1 !important;
             border-right: none !important;
-            color: #1C1C1E !important;
+            color: #334155 !important;
             white-space: nowrap !important;
             flex-shrink: 0 !important;
         }
