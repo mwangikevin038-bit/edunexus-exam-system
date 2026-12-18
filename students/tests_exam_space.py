@@ -350,6 +350,24 @@ class TestDisplayScoping(ExamSpaceBase):
         self.assertEqual(row[2], "active", "exam-level status is the DB field")
         self.assertEqual(row[4]["Grade 6"], "Not Started")
 
+        # Marks captured with NO submission yet: real progress — the
+        # Manage table must read In Progress, not Not Started.
+        marker = Student.objects.create(
+            school=self.school, name="Mgmt Marker", admission_no="MGMT-1",
+            guardian=self.guardian, school_section="PRIMARY",
+            sub_section="UPPER", class_name="Grade 6", stream="Main",
+        )
+        Mark.objects.create(
+            school=self.school, student=marker,
+            subject=self.subject, score=50, raw_score=25,
+            maximum_marks=50, term="Term 3", year=2026,
+            exam_type="Statused", school_section="PRIMARY",
+            sub_section="UPPER",
+        )
+        row = self.row_named("Statused", "Upper Primary")
+        self.assertEqual(row[4]["Grade 6"], "In Progress",
+                         "captured marks must count as progress")
+
         # One submission per (class, exam, subject) — a second subject is what
         # actually produces a partial-progress state.
         science = Subject.objects.create(
@@ -1515,13 +1533,13 @@ class TestPremiumStatusLadder(ExamSpaceBase):
             class_name="Grade 6", stream="Main",
         )
 
-    def _mark(self, learner, score):
+    def _mark(self, learner, score, exam_type="Ladder"):
         from .models import Mark
 
         Mark.objects.create(
             school=self.school, student=learner, subject=self.subject,
             score=score, raw_score=score // 2, maximum_marks=50,
-            term="Term 3", year=2026, exam_type="Ladder",
+            term="Term 3", year=2026, exam_type=exam_type,
             school_section="PRIMARY", sub_section="UPPER",
         )
 
@@ -1630,6 +1648,15 @@ class TestPremiumStatusLadder(ExamSpaceBase):
         s = self._stream_status(exam)
         self.assertEqual((s["status_label"], s["status_icon"]),
                          ("Not Started", "none"))
+
+        # Marks captured but nothing submitted — real progress, so the
+        # class reads In Progress. The old fall-through called exactly
+        # this "Not Started" (the user's 2-teachers-captured bug).
+        self._mark(self._learner("M1"), 50, exam_type="Agg")
+        s = self._stream_status(exam)
+        self.assertEqual((s["status_label"], s["status_icon"]),
+                         ("In Progress", "pending"))
+        self.assertEqual(s["status_color"], "orange")
 
         # One submitted sheet: everything is in, nothing approved — the
         # stream reads Pending Review (an amber/blue tick, never a red X).

@@ -214,7 +214,11 @@
     .pub-status-plain.red { color: #dc2626; font-weight: 600; }
     .pub-status-plain.gray { color: #64748b; }
     .pub-status-plain.indigo { color: #4f46e5; font-weight: 600; }
-    .pub-status-plain.orange b { color: #dc2626; font-weight: 700; }
+    /* Pending stages: the stage name carries the colour, the teacher
+       stays a neutral attribution after the middot. */
+    .pub-status-plain.orange { color: #ea580c; font-weight: 600; }
+    .pub-status-plain.orange b,
+    .pub-status-plain.gray b { color: #334155; font-weight: 500; }
 
     /* Zebra striping — same shade as the rest of the system */
     .pub-detail-table tbody tr:nth-child(even) td {
@@ -1260,7 +1264,7 @@
                         <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                         <td class="pub-status-cell">
                             <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
-                            <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
+                            <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}{{ row.display_status }} · <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                         </td>
                         <td>
                             {# Admin may open any sheet: marks are visible from the moment the teacher starts capturing them. #}
@@ -1316,7 +1320,7 @@
                             <td>{% if row.missing_count %}<span class="pub-missing-count">{{ row.missing_count }}</span> / {{ row.total_students }} Don't have marks{% else %}All {{ row.total_students }} have marks{% endif %}</td>
                             <td class="pub-status-cell">
                                 <span class="pub-role-tag {{ row.status_color }}">{{ row.display_status }}</span>
-                                <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}Pending publishing by <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
+                                <span class="pub-status-plain {{ row.status_color }}">{% if row.status_color == 'orange' or row.status_color == 'gray' %}{{ row.display_status }} · <b>{{ row.teacher_name }}</b>{% else %}{{ row.display_status }}{% endif %}</span>
                             </td>
                             <td style="text-align:right;">
                                 <a href="{% url 'upload_results' %}?exam_id={{ exam.id }}&assignment_id={{ row.assignment.id }}" class="pub-upload-btn">Upload Results</a>

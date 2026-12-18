@@ -2108,6 +2108,22 @@ def manage_exams(request):
             if sub.status in sub_counts[key]:
                 sub_counts[key][sub.status] += 1
 
+        # Marks captured for the year, keyed exactly like sub_counts, so
+        # a class whose teachers have STARTED capturing (but nothing has
+        # been submitted yet) reads In Progress instead of Not Started.
+        # One grouped query — the same Mark matching the publish summary
+        # uses (exam_type = raw exam name, term, class, section).
+        marks_progress = {}
+        for mp in Mark.all_objects.filter(
+            school=school, year=selected_year,
+        ).values('exam_type', 'term', 'class_name', 'school_section').annotate(
+            captured=Count('id')):
+            mkey = (
+                _normalize_exam_name(mp['exam_type']), mp['term'],
+                mp['class_name'], mp['school_section'],
+            )
+            marks_progress[mkey] = mp['captured']
+
         # Classes whose results an admin withdrew (and hasn't re-released
         # yet) — these are the only rows that offer "Release exam".
         withdrawn_keys = set()
@@ -2132,17 +2148,23 @@ def manage_exams(request):
 
         def _compute_class_status(exam_name_norm, term, class_name, school_section):
             """Three display states, matching the publish flow's ladder:
-            'Not Started' (nothing captured), 'In Progress' (work underway
-            but not every sheet published), 'Published' (every sheet
-            released). The six intermediate sheet states all read as
-            'In Progress' on the Manage Exams table — the detailed ladder
-            lives on the publish screens."""
-            counts = sub_counts.get((exam_name_norm, term, class_name, school_section), None)
-            if not counts or counts['total'] == 0:
-                return 'Not Started'
-            if counts.get('published', 0) == counts['total']:
+            'Not Started' (nothing captured AT ALL), 'In Progress' (work
+            underway — marks captured and/or sheets submitted, but not
+            every sheet published), 'Published' (every sheet released).
+
+            Marks count as progress: a class whose teachers have begun
+            capturing but never submitted must not read Not Started —
+            the old submission-only counts got that wrong.
+            """
+            key = (exam_name_norm, term, class_name, school_section)
+            counts = sub_counts.get(key, None)
+            if counts and counts['total'] and counts.get('published', 0) == counts['total']:
                 return 'Published'
-            return 'In Progress'
+            if counts and counts['total']:
+                return 'In Progress'
+            if marks_progress.get(key, 0) > 0:
+                return 'In Progress'
+            return 'Not Started'
 
         # Every grade in the school, fetched once. The per-exam lookup below
         # filters this list in Python instead of running a fresh Grade query
@@ -2259,7 +2281,13 @@ def manage_exams(request):
                 if g.name not in classes_seen:
                     class_rows.append({
                         'class_name': g.name,
-                        'status': 'Not Started',
+                        # Same ladder as the submitted path: marks
+                        # captured with no submission yet = In Progress,
+                        # nothing at all = Not Started.
+                        'status': _compute_class_status(
+                            exam_normalized_names[exam.id], exam.term,
+                            g.name, exam.school_section,
+                        ),
                         'updated_by': '',
                         'updated_on': exam.created_at,
                         'exam_id': exam.id,
@@ -7019,6 +7047,14 @@ def publish_results_overview(request):
             status_color = "blue"
         elif submitted > 0:
             status_key = "partial_submitted"
+            status_label = "In Progress"
+            status_icon = "pending"
+            status_color = "orange"
+        elif totals.get("captured", 0) > 0:
+            # Teachers have captured marks but nothing has been submitted
+            # yet — that is real progress. The old fall-through called
+            # this "Not Started" even with dozens of marks on file.
+            status_key = "marks_captured"
             status_label = "In Progress"
             status_icon = "pending"
             status_color = "orange"
